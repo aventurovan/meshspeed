@@ -10,6 +10,9 @@
   for (let i = 0; i < 198; i++) { const k = key(i + 10); contacts.push({ k, type: i % 5 === 0 ? 2 : 1, name: (i % 5 === 0 ? 'RPT ' : 'Node ') + i }); }
   contacts[0].k[0] = 0x7c; contacts[0].k[1] = 0x02; contacts[0].name = 'Repeater Skrzyczne';
   let emit = null, drop = null, timers = [];
+  const H = { pub: 17, test: 75 };
+  const rx = (code, snr, rssi, pkt) => emit && emit(Uint8Array.from([code, snr & 255, rssi & 255, ...pkt]));
+  const queue = [];
   const now = () => Math.floor(Date.now() / 1000);
   function contactFrame(code, c) {
     return [code, ...c.k, c.type, 0, 0xff, ...new Array(64).fill(0), ...pad(c.name, 32), ...le32(now() - 600), ...le32(49865100), ...le32(18995800), ...le32(now())];
@@ -30,6 +33,16 @@
       case 40: out([21, ...enc.encode('gps:1,gps_interval:0')]); break;
       case 4: out([2, ...le32(contacts.length)]); contacts.forEach((c, i) => setTimeout(() => emit && emit(Uint8Array.from(contactFrame(3, c))), 20 + i)); setTimeout(() => emit && emit(Uint8Array.from([4, ...le32(now())])), 40 + contacts.length); break;
       case 7: out([0]); window.__adverts = (window.__adverts || 0) + 1; break;
+      case 31: {
+        const chs = { 0: ['Public', '8b3387e9c5cdea6ac9e5edbaa115cd72'], 1: ['#test', '11223344556677889900aabbccddeeff'] };
+        const c = chs[b[1]];
+        if (b[1] >= 40) out([1, 2]);
+        else out([18, b[1], ...pad(c ? c[0] : '', 32), ...(c ? c[1].match(/../g).map((x) => parseInt(x, 16)) : new Array(16).fill(0))]);
+        break;
+      }
+      case 10: { const m = queue.shift(); out(m || [10]); break; }
+      case 3: out([0]); setTimeout(() => rx(0x88, 30, -70, [(5 << 2) | 1, (1 << 6) | 1, 0x7c, 0x02, H.test, 9, 9, 42, 42, 42]), 600); setTimeout(() => rx(0x88, 20, -80, [(5 << 2) | 1, (1 << 6) | 2, 0xa3, 0xf1, 0x7c, 0x02, H.test, 9, 9, 42, 42, 42]), 900); break;
+      case 2: { const ack = [0xde, 0xad, 0xbe, b[2] + 1]; out([6, 0, ...ack, ...le32(5000)]); if (b[2] >= 1) setTimeout(() => emit && emit(Uint8Array.from([0x82, ...ack, ...le32(2300)])), 400); window.__dmAttempts = b[2] + 1; break; }
       default: out([1, 1]);
     }
   }
@@ -39,6 +52,15 @@
       emit = onFrame; drop = onDrop;
       timers.push(setTimeout(() => emit && emit(Uint8Array.from([0x88, 35, -61 & 255, ...advertPacket(contacts[0], 0, [])])), 1500));
       timers.push(setTimeout(() => emit && emit(Uint8Array.from([0x88, 10, -90 & 255, (5 << 2) | 1, (1 << 6) | 2, 0xa3, 0xf1, 0xe4, 0x0d, 1, 2, 3, 4, 5])), 1800));
+      // wiadomość na #test: najpierw log odbioru (trasa E40D→A3F1→7C02), potem w kolejce radia, potem kopie
+      timers.push(setTimeout(() => {
+        rx(0x88, 18, -88, [(5 << 2) | 1, (1 << 6) | 3, 0xe4, 0x0d, 0xa3, 0xf1, 0x7c, 0x02, H.test, 1, 2, 77, 77, 77]);
+        queue.push([17, 18, 0, 0, 1, 3, 0, ...le32(now() - 5), ...enc.encode('Wojtek: Test @[Pawlo_Bielsko] słyszysz?')]);
+        queue.push([16, 36, 0, 0, ...contacts[1].k.slice(0, 6), 1, 0, ...le32(now() - 3), ...enc.encode('Cześć, tu Node 1')]);
+        emit && emit(Uint8Array.from([0x83]));
+      }, 2600));
+      timers.push(setTimeout(() => rx(0x88, 10, -95, [(5 << 2) | 1, (1 << 6) | 2, 0xe4, 0x0d, 0x19, 0xbe, H.test, 1, 2, 77, 77, 77]), 3200));
+      timers.push(setTimeout(() => rx(0x88, 8, -97, [(5 << 2) | 1, (1 << 6) | 4, 0xe4, 0x0d, 0xa3, 0xf1, 0x7c, 0x02, 0x55, 0x55, H.test, 1, 2, 77, 77, 77]), 3600));
     },
     write(b) { reply(b); return Promise.resolve(); },
     disconnect() { timers.forEach(clearTimeout); timers = []; emit = null; },

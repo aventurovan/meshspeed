@@ -17,6 +17,9 @@ www/                 aplikacja (HTML/CSS/JS bez frameworka i bez budowania)
   js/protocol.js     ramki companiona MeshCore (wg firmware MyMesh.cpp)
   js/ble.js          Bluetooth: wtyczka natywna w aplikacji, Web Bluetooth w Chrome
   js/radio.js        sesja z radiem: powitanie, odczyty, kontakty, log odbioru
+  js/db.js           historia wiadomości na telefonie (IndexedDB)
+  js/chat.js         czat: kanały, odbiór, wysyłka z potwierdzeniem, trasa z logu odbioru
+  js/ui-chat.js      ekrany Czaty, Rozmowa, Węzły, Ustawienia → Czaty
   js/app.js          ekrany i nawigacja
   vendor/            Capacitor i wtyczka Bluetooth (kopie z node_modules)
   fonts/             IBM Plex Sans/Mono (licencja OFL w OFL-IBM-Plex.txt)
@@ -44,11 +47,24 @@ tests/               atrapa radia i test w Playwright (nie trafia do aplikacji)
 
 ## Test w przeglądarce
 
-`python3 tests/test_etap0.py` — uruchamia stronę z atrapą radia (`tests/mock-ble.js`) i sprawdza Parowanie,
+`python3 tests/test_etap0.py` i `tests/test_etap1.py` — uruchamiają stronę z atrapą radia (`tests/mock-ble.js`) i sprawdza Parowanie,
 Pulpit, advert, Ustawienia i ponowne łączenie. W Chrome na komputerze aplikację można też otworzyć z prawdziwym
 radiem przez Web Bluetooth (wybór radia w oknie systemowym).
 
 ## Historia zmian
+
+### 0.2.0 — etap 1, część 1 (czat i węzły)
+- Kanały z radia (Public, hashtagi, prywatne), wiadomości prywatne i z roomów; pobieranie wiadomości z radia
+  od razu po powiadomieniu.
+- Historia wiadomości na telefonie (lokalna baza w aplikacji), licznik nieprzeczytanych, filtry Wszystkie / Kanały /
+  Prywatne / Roomy, trzy ostatnie rozmowy na Pulpicie.
+- Rozmowa: dymki z nadawcą, wyróżnione @wzmianki, licznik bajtów (limit pakietu), wysyłka Enterem.
+- Pod wiadomością: godzina, liczba hopów, trasa (kody repeaterów), ile razy odebrano (×N), SNR — z logu odbioru radia.
+  Własne wiadomości: na kanale „Powtórzone ×N” (ile powtórzeń repeaterów usłyszano), prywatne „Doręczono · czas”
+  z potwierdzeniem odbiorcy i do 3 prób.
+- Ustawienia → Czaty: włączanie i wyłączanie tych informacji z podglądem.
+- Węzły: lista kontaktów z radia z kodem, typem, ostatnim advertem, trasą i znacznikiem „w zasięgu”, wyszukiwanie,
+  filtry, „Napisz” dla companionów i roomów.
 
 ### 0.1.0 — etap 0
 - Parowanie: lista radiów MeshCore znalezionych przez Bluetooth (z siłą sygnału), opcja „Pokaż wszystkie urządzenia”.

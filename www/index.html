@@ -50,9 +50,7 @@
       <div class="grid3" id="shortcuts"></div>
 
       <div class="row-head"><span class="label">ROZMOWY</span><button class="link" data-go="czaty">Wszystkie</button></div>
-      <section class="card list" id="chatList">
-        <p class="empty">Czat pojawi się w następnej wersji aplikacji (etap 1).</p>
-      </section>
+      <section class="card list" id="chatList"></section>
 
       <span class="label">OSTATNIO USŁYSZANY ADVERT</span>
       <div id="lastAdvert"></div>
@@ -65,6 +63,8 @@
     <div class="scroll pad">
       <span class="label">RADIO</span>
       <div class="card rows" id="radioRows"></div>
+      <span class="label">APLIKACJA</span>
+      <div class="card rows"><button class="row-btn chev" data-go="ustczaty">Czaty<span class="v">hopy, trasa, odbiory</span></button></div>
       <span class="label">POŁĄCZENIE</span>
       <div class="card rows">
         <button class="row-btn" id="btnDisconnect">Rozłącz</button>
@@ -72,6 +72,49 @@
       </div>
       <span class="label">O APLIKACJI</span>
       <div class="card rows" id="aboutRows"></div>
+    </div>
+  </section>
+
+  <!-- ===== Czaty ===== -->
+  <section class="screen" id="scr-czaty" hidden>
+    <div class="pad head-pad">
+      <h1 class="h1">Czaty</h1>
+      <div class="chips" id="chatChips"></div>
+    </div>
+    <div class="scroll"><div class="conv-list" id="convList"></div></div>
+  </section>
+
+  <!-- ===== Rozmowa ===== -->
+  <section class="screen" id="scr-rozmowa" hidden>
+    <header class="bar"><button class="back" data-go="back" aria-label="Wróć"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><div class="bar-t"><h1 id="convTitle"></h1><span id="convSub" class="sub"></span></div></header>
+    <div class="scroll msgs" id="msgList"></div>
+    <div class="composer">
+      <label for="msgInput" class="sr">Wiadomość</label>
+      <textarea id="msgInput" rows="1" placeholder="Wiadomość"></textarea>
+      <span class="count" id="msgCount"></span>
+      <button class="send" id="msgSend" aria-label="Wyślij"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg></button>
+    </div>
+  </section>
+
+  <!-- ===== Węzły ===== -->
+  <section class="screen" id="scr-wezly" hidden>
+    <div class="pad head-pad">
+      <h1 class="h1">Węzły</h1>
+      <label for="nodeSearch" class="sr">Szukaj węzła</label>
+      <input id="nodeSearch" class="search" placeholder="Szukaj po nazwie lub kodzie">
+      <div class="chips" id="nodeChips"></div>
+    </div>
+    <div class="scroll"><div class="pad node-list" id="nodeList"></div></div>
+  </section>
+
+  <!-- ===== Ustawienia → Czaty ===== -->
+  <section class="screen" id="scr-ustczaty" hidden>
+    <header class="bar"><button class="back" data-go="back" aria-label="Wróć"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1>Czaty</h1></header>
+    <div class="scroll pad">
+      <span class="label">PODGLĄD</span>
+      <div class="card"><div class="msg"><span class="who">Jacek</span><div class="bubble">Ktoś słyszy z okolic Skrzycznego?</div><div class="meta" id="metaPreview"></div></div></div>
+      <span class="label">POKAZUJ POD WIADOMOŚCIĄ</span>
+      <div class="card rows" id="metaToggles"></div>
     </div>
   </section>
 

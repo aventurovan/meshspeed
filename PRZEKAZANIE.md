@@ -30,8 +30,11 @@ Makieta wszystkich ekranów: artefakt „MeshSpeed – makieta” (strona „Ekr
 ## 3. Kolejność prac
 
 0. ✅ Szkielet: repo, buildy, Parowanie, Pulpit z prawdziwymi danymi, Ustawienia (wersja 0.1.0).
-1. Czat i węzły: kanały, DM, roomy, ACK i ponawianie, informacje pod wiadomością, opcje wiadomości, reakcje,
-   szybkie wiadomości, trasa na mapie, lista węzłów, Ustawienia → Czaty. Baza SQLite na telefonie.
+1. Czat i węzły.
+   - ✅ Część 1 (0.2.0): kanały, DM, roomy (odbiór), ACK i 3 próby, informacje pod wiadomością, lista węzłów,
+     Ustawienia → Czaty. Historia w IndexedDB (zamiast SQLite — bez dodatkowej wtyczki natywnej).
+   - Część 2: opcje wiadomości (reakcje, Wspomnij, DM, Kopiuj, Przekaż, Zablokuj), trasa na mapie (Leaflet),
+     szybkie wiadomości, logowanie do roomu, powiadomienia.
 2. Narzędzia: Discovery, Trace, Widmo (log RX, szum), adverty.
 3. Moje repeatery: logowanie, status, sąsiedzi, telemetria, CLI, hasła w pęku kluczy / Keystore.
 4. Mapper SF6 (logika i API z Mappera SF6, GPS w tle).
@@ -43,7 +46,12 @@ Makieta wszystkich ekranów: artefakt „MeshSpeed – makieta” (strona „Ekr
 - Nowe wersje APK/IPA tylko na wyraźne polecenie.
 - Testy: Playwright z atrapą radia (`tests/mock-ble.js`); ramki budowane wg `examples/companion_radio/MyMesh.cpp`.
 
-## 5. Stan techniczny (0.1.0)
+## 5. Stan techniczny (0.2.0)
+
+- Repozytorium: `aventurovan/meshspeed` (prywatne). Kod wrzucany bezpośrednio do repo.
+- Trasa / ×N pod wiadomością: łączenie wiadomości z logiem odbioru (0x88) po hashu kanału (pierwszy bajt SHA-256
+  klucza) albo bajcie nadawcy i liczbie hopów; kolejne identyczne pakiety zwiększają ×N. Echo własnej wiadomości
+  na kanale: pierwszy pakiet z tym hashem kanału i hops > 0 w ciągu 15 s po wysłaniu. **Sprawdzić na radiu.**
 
 - `protocol.js`: kody komend/odpowiedzi/pushy z aktualnego firmware, parsowanie SELF_INFO, DEVICE_INFO, baterii,
   statystyk, zmiennych (`gps`), kontaktów, logu RX (0x88) i advertów.

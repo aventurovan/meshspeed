@@ -30,7 +30,7 @@ try:
         pg.click('[data-go=ustawienia]'); pg.wait_for_timeout(300); pg.screenshot(path='/tmp/s4_ustawienia.png')
         print(pg.inner_text('#scr-ustawienia'))
         pg.click('[data-go=back]'); pg.click('#tabs [data-go=czaty]'); pg.wait_for_timeout(200)
-        assert 'etap 1' in pg.inner_text('#scr-wkrotce')
+        assert pg.is_visible('#scr-czaty')
         pg.click('#tabs [data-go=pulpit]')
         pg.evaluate('window.__MS_MOCK_BLE.kill()'); pg.wait_for_timeout(500)
         pg.screenshot(path='/tmp/s5_zerwane.png')

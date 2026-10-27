@@ -3,8 +3,10 @@ import { ble, startScan, stopScan, connect, disconnect } from './ble.js';
 import { radio, R, nearCount, sendAdvert } from './radio.js';
 import { ADV_TYPE } from './protocol.js';
 import { $, esc, nf, ago, uptime, battPct, distBearing, fmtDist, store, plural } from './util.js';
+import { chat } from './chat.js';
+import { initChatUi, renderCzaty, renderWezly, renderUstCzaty, renderPulpitChats, leaveConversation } from './ui-chat.js';
 
-export const VERSION = '0.1.0';
+export const VERSION = '0.2.0';
 
 /* ---------- ikony (jedna ścieżka SVG każda) ---------- */
 const I = {
@@ -24,14 +26,12 @@ const icon = (d, w = 22) => `<svg width="${w}" height="${w}" viewBox="0 0 24 24"
 
 /* ---------- ekrany jeszcze w budowie ---------- */
 const SOON = {
-  czaty: ['Czaty', 'Kanały, wiadomości prywatne, roomy, reakcje i informacje pod wiadomością (hopy, trasa, ile razy odebrano) — etap 1.'],
-  wezly: ['Węzły', 'Lista węzłów z kontaktów radia, szczegóły i trasa na mapie — etap 1.'],
   narzedzia: ['Narzędzia', 'Discovery, Trace i Widmo kanału — etap 2.'],
   mapper: ['Mapper', 'Mapowanie zasięgu SF6 z zapisem do bazy Mappera SF6 — etap 4.'],
   discovery: ['Discovery', 'Sprawdzanie, kto słyszy Twoje radio bezpośrednio — etap 2.'],
   trace: ['Trace', 'Śledzenie trasy z SNR na każdym hopie — etap 2.'],
   widmo: ['Widmo', 'Szum, zajętość eteru, pakiety na minutę i log ruchu — etap 2.'],
-  szybkie: ['Szybkie wiadomości', 'Własne szablony i wstawianie pozycji — etap 1.'],
+  szybkie: ['Szybkie wiadomości', 'Własne szablony i wstawianie pozycji — w następnej części etapu 1.'],
   repeatery: ['Moje repeatery', 'Logowanie, status, sąsiedzi, telemetria i CLI z zapisanymi hasłami — etap 3.'],
 };
 
@@ -46,12 +46,18 @@ function show(name, push = true) {
   for (const s of document.querySelectorAll('.screen')) s.hidden = s.id !== 'scr-' + scr;
   current = name;
   const tabbed = TABS.some(([t]) => t === name);
-  $('tabs').hidden = name === 'parowanie';
+  $('tabs').hidden = name === 'parowanie' || name === 'rozmowa';
   for (const b of $('tabs').children) b.classList.toggle('on', b.dataset.go === (tabbed ? name : ''));
   if (name === 'parowanie') enterPairing(); else stopScan();
+  if (name !== 'rozmowa') leaveConversation();
   if (name === 'pulpit') renderPulpit();
   if (name === 'ustawienia') renderSettings();
+  if (name === 'czaty') renderCzaty();
+  if (name === 'wezly') renderWezly();
+  if (name === 'ustczaty') renderUstCzaty();
 }
+initChatUi(show);
+chat.on('convs', () => { if (current === 'czaty') renderCzaty(); if (current === 'pulpit') renderPulpitChats(); });
 function back() { show(history.pop() || 'pulpit', false); }
 
 $('tabs').innerHTML = TABS.map(([k, l]) => `<button data-go="${k}">${icon(I[k])}${l}</button>`).join('');
@@ -173,6 +179,7 @@ function renderPulpit() {
   ring($('ringNear'), { label: 'Węzły', val: near == null ? '—' : String(near), sub: 'w zasięgu teraz', pct: near ? Math.min(1, near / 8) : 0, color: '#6CB6FF' });
 
   renderAdvert();
+  renderPulpitChats();
 }
 
 function renderAdvert() {
@@ -201,7 +208,9 @@ $('connBanner').addEventListener('click', () => {
   else doConnect(null);
 });
 
-radio.on('change', () => { renderPulpit(); if (current === 'ustawienia') renderSettings(); });
+radio.on('change', () => { renderPulpit(); if (current === 'ustawienia') renderSettings(); if (current === 'wezly') renderWezlySoon(); });
+let wzT = 0;
+function renderWezlySoon() { clearTimeout(wzT); wzT = setTimeout(renderWezly, 500); }
 ble.on('state', () => { renderPulpit(); if (current === 'ustawienia') renderSettings(); });
 
 /* ---------- arkusz: advert ---------- */
@@ -233,7 +242,7 @@ function renderSettings() {
     ['Połączenie', ble.state === 'on' ? 'Bluetooth' : ble.state === 'off' ? 'rozłączone' : 'łączenie…'],
   ];
   $('radioRows').innerHTML = rows.map(([k, v]) => `<div class="r"><span class="k">${esc(k)}</span><span class="v">${esc(v)}</span></div>`).join('');
-  $('aboutRows').innerHTML = `<div class="r"><span class="k">Wersja</span><span class="v">${VERSION} (etap 0)</span></div>`;
+  $('aboutRows').innerHTML = `<div class="r"><span class="k">Wersja</span><span class="v">${VERSION} (etap 1, część 1)</span></div>`;
   $('btnDisconnect').textContent = ble.state === 'off' ? 'Połącz ponownie' : 'Rozłącz';
 }
 $('btnDisconnect').addEventListener('click', () => {

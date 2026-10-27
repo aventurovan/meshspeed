@@ -1,0 +1,226 @@
+/* MeshSpeed — czat: kanały, wiadomości prywatne i z roomów, wysyłka z potwierdzeniem, informacje o trasie.
+ *
+ * Skąd biorą się „hopy / trasa / ×odebrano / SNR” pod wiadomością:
+ *  - radio podaje przy wiadomości tylko liczbę hopów i SNR ostatniego skoku,
+ *  - trasę i liczbę kopii bierzemy z logu odbioru (0x88): ten sam zaszyfrowany pakiet przychodzi kilka razy
+ *    (różnymi drogami) — pierwszą kopię łączymy z wiadomością, kolejne zwiększają licznik „×N”.
+ *  - przy własnej wiadomości na kanale „×N” to liczba usłyszanych powtórzeń przez repeatery. */
+import { ble } from './ble.js';
+import { radio, R, ask } from './radio.js';
+import { RESP, PUSH, PAYLOAD } from './protocol.js';
+import { Emitter, hex, s8, cstr } from './util.js';
+import * as db from './db.js';
+
+export const chat = new Emitter(); // zdarzenia: convs, msg (wiadomość dodana/zmieniona)
+export const C = { channels: new Map(), convs: new Map() };
+
+const enc = new TextEncoder();
+export const MAX_TEXT = 160; // bajtów tekstu w jednym pakiecie (firmware: 10 bloków × 16 B)
+export const textLimit = (conv) => (conv && conv.kind === 'ch' && R.self ? MAX_TEXT - enc.encode(R.self.name + ': ').length : MAX_TEXT);
+export const byteLen = (s) => enc.encode(s).length;
+
+/* ---------- rozmowy ---------- */
+async function loadConvs() {
+  for (const c of await db.getConvs()) C.convs.set(c.key, c);
+  chat.emit('convs');
+}
+loadConvs();
+
+function convFor(key, init) {
+  let c = C.convs.get(key);
+  if (!c) { c = { key, unread: 0, lastTs: 0, ...init }; C.convs.set(key, c); }
+  else Object.assign(c, Object.fromEntries(Object.entries(init).filter(([, v]) => v != null)));
+  return c;
+}
+async function touchConv(c, m) {
+  c.lastTs = m.ts; c.lastText = m.text; c.lastFrom = m.mine ? 'Ty' : m.from;
+  if (!m.mine && openConv !== c.key) c.unread = (c.unread || 0) + 1;
+  await db.putConv(c);
+  chat.emit('convs');
+}
+let openConv = null;
+export async function markRead(key) {
+  openConv = key;
+  const c = C.convs.get(key);
+  if (c && c.unread) { c.unread = 0; await db.putConv(c); chat.emit('convs'); }
+}
+export const closeConv = () => { openConv = null; };
+export const sortedConvs = () => [...C.convs.values()].sort((a, b) => (b.lastTs || 0) - (a.lastTs || 0));
+export const getMessages = (key) => db.getMsgs(key);
+
+export function openDm(contact) {
+  const c = convFor('dm:' + contact.pubKey, { kind: contact.type === 3 ? 'room' : 'dm', title: contact.name, pubKey: contact.pubKey });
+  db.putConv(c); chat.emit('convs');
+  return c;
+}
+
+/* ---------- kanały ---------- */
+async function sha1st(bytes) { const h = await crypto.subtle.digest('SHA-256', bytes); return new Uint8Array(h)[0]; }
+
+async function loadChannels() {
+  const max = (R.dev && R.dev.maxChannels) || 8;
+  for (let i = 0; i < max; i++) {
+    let b;
+    try { b = await ask(Uint8Array.of(31, i), [RESP.CHANNEL_INFO, RESP.ERR], 2500); } catch { break; }
+    if (b[0] !== RESP.CHANNEL_INFO) break;
+    const name = cstr(b.subarray(2, 34)), secret = b.subarray(34, 50);
+    if (!name && secret.every((x) => x === 0)) continue; // pusty slot
+    const ch = { idx: i, name: name || `Kanał ${i}`, hash: await sha1st(secret) };
+    C.channels.set(i, ch);
+    const c = convFor('ch:' + i, { kind: 'ch', title: ch.name, idx: i });
+    await db.putConv(c);
+  }
+  chat.emit('convs');
+}
+
+/* ---------- log odbioru: kopie pakietów ---------- */
+const rxSeen = new Map(); // zawartość pakietu (hex) → wpis
+const RX_KEEP = 3 * 60 * 1000;
+radio.on('rx', (p) => {
+  if (p.type !== PAYLOAD.GRP_TXT && p.type !== PAYLOAD.TXT_MSG) return;
+  const now = Date.now(), k = hex(p.payload);
+  for (const [kk, e] of rxSeen) if (now - e.ts > RX_KEEP) rxSeen.delete(kk);
+  const e = rxSeen.get(k);
+  if (e) {
+    e.count++;
+    if (e.msg) { e.msg.rx = e.count; if (e.msg.mine && e.msg.status === 'sent') e.msg.status = 'heard'; saveSoon(e.msg); }
+    return;
+  }
+  const entry = { ts: now, count: 1, type: p.type, hops: p.hops, path: p.path, hs: p.hs, snr: p.snr, flood: p.flood, first: p.payload[0], src: p.payload[1], msg: null };
+  rxSeen.set(k, entry);
+  // czy to echo naszej świeżo wysłanej wiadomości na kanale?
+  if (p.type === PAYLOAD.GRP_TXT && p.hops > 0) {
+    const mine = pendingEcho.find((x) => x.hash === p.payload[0] && now - x.at < 15000);
+    if (mine) { pendingEcho.splice(pendingEcho.indexOf(mine), 1); entry.msg = mine.msg; mine.msg.rx = 1; mine.msg.status = 'heard'; mine.msg.path = p.path; mine.msg.hs = p.hs; saveSoon(mine.msg); }
+  }
+});
+const pendingEcho = [];
+
+function claimRx(match) {
+  const now = Date.now();
+  let best = null;
+  for (const e of rxSeen.values()) if (!e.msg && now - e.ts < 30000 && match(e) && (!best || e.ts > best.ts)) best = e;
+  return best;
+}
+
+const saveT = new Map();
+function saveSoon(m) {
+  chat.emit('msg', m);
+  clearTimeout(saveT.get(m.id));
+  saveT.set(m.id, setTimeout(() => { saveT.delete(m.id); if (m.id != null) db.putMsg(m); }, 800));
+}
+
+/* ---------- odbiór wiadomości ---------- */
+async function onChannelMsg(b) {
+  // [17][snr×4][0][0][kanał][dł. ścieżki][typ][czas 4][tekst „Nadawca: treść”]
+  const idx = b[4], pathLen = b[5], ts = new DataView(b.buffer, b.byteOffset).getUint32(7, true);
+  const raw = new TextDecoder().decode(b.subarray(11));
+  const cut = raw.indexOf(': ');
+  const from = cut > 0 ? raw.slice(0, cut) : '?', text = cut > 0 ? raw.slice(cut + 2) : raw;
+  const ch = C.channels.get(idx);
+  const hops = pathLen === 0xff ? null : pathLen & 63;
+  const m = { conv: 'ch:' + idx, ts: Date.now(), sentTs: ts, from, text, mine: false, snr: s8(b[1]) / 4, hops, rx: 1 };
+  if (ch) {
+    const e = claimRx((x) => x.type === PAYLOAD.GRP_TXT && x.first === ch.hash && (hops == null || x.hops === hops));
+    if (e) { e.msg = m; m.path = e.path; m.hs = e.hs; m.rx = e.count; }
+  }
+  await db.addMsg(m);
+  await touchConv(convFor(m.conv, { kind: 'ch', title: ch ? ch.name : `Kanał ${idx}`, idx }), m);
+  chat.emit('msg', m);
+}
+
+async function onContactMsg(b) {
+  // [16][snr×4][0][0][prefiks klucza 6][dł. ścieżki][typ][czas 4][dodatek?][tekst]
+  const prefix = hex(b.subarray(4, 10)), pathLen = b[10], type = b[11], ts = new DataView(b.buffer, b.byteOffset).getUint32(12, true);
+  let i = 16, author = null;
+  if (type === 2) { author = hex(b.subarray(16, 20)); i = 20; } // wiadomość z roomu: 4 B prefiksu autora
+  const text = new TextDecoder().decode(b.subarray(i));
+  const contact = [...R.contacts.values()].find((c) => c.pubKey.startsWith(prefix));
+  const key = contact ? contact.pubKey : prefix;
+  let from = contact ? contact.name : prefix.toUpperCase();
+  if (author) { const a = [...R.contacts.values()].find((c) => c.pubKey.startsWith(author)); from = a ? a.name : author.toUpperCase(); }
+  const hops = pathLen === 0xff ? null : pathLen & 63;
+  const m = { conv: 'dm:' + key, ts: Date.now(), sentTs: ts, from, text, mine: false, snr: s8(b[1]) / 4, hops, rx: 1, direct: pathLen === 0xff };
+  const e = claimRx((x) => x.type === PAYLOAD.TXT_MSG && x.src === parseInt(prefix.slice(0, 2), 16) && (hops == null || x.hops === hops));
+  if (e) { e.msg = m; m.path = e.path; m.hs = e.hs; m.rx = e.count; }
+  if (type === 1) return; // odpowiedź CLI — trafi do ekranu repeatera (etap 3)
+  await db.addMsg(m);
+  const kind = contact && contact.type === 3 ? 'room' : 'dm';
+  await touchConv(convFor(m.conv, { kind, title: contact ? contact.name : prefix.toUpperCase(), pubKey: key }), m);
+  chat.emit('msg', m);
+}
+
+let syncingMsgs = false, again = false;
+async function syncMessages() {
+  if (syncingMsgs) { again = true; return; }
+  syncingMsgs = true;
+  try {
+    for (let n = 0; n < 200 && R.connected; n++) {
+      const b = await ask(Uint8Array.of(10), [RESP.CONTACT_MSG_V3, RESP.CHANNEL_MSG_V3, RESP.NO_MORE_MESSAGES, RESP.ERR, 7, 8], 4000);
+      if (b[0] === RESP.CHANNEL_MSG_V3) await onChannelMsg(b);
+      else if (b[0] === RESP.CONTACT_MSG_V3) await onContactMsg(b);
+      else break;
+    }
+  } catch { /* radio nie odpowiedziało — spróbujemy przy następnym powiadomieniu */ }
+  syncingMsgs = false;
+  if (again) { again = false; syncMessages(); }
+}
+
+/* ---------- wysyłka ---------- */
+const acks = new Map(); // kod ACK → {msg, res}
+ble.on('frame', (b) => {
+  if (b[0] === PUSH.MSG_WAITING) syncMessages();
+  if (b[0] === PUSH.SEND_CONFIRMED && b.length >= 9) {
+    const ack = hex(b.subarray(1, 5)), w = acks.get(ack);
+    if (w) { acks.delete(ack); w.res(new DataView(b.buffer, b.byteOffset).getUint32(5, true)); }
+  }
+});
+
+export async function sendText(conv, text) {
+  text = text.trim();
+  if (!text) return;
+  if (!R.connected) throw new Error('radio rozłączone');
+  if (byteLen(text) > textLimit(conv)) throw new Error('wiadomość jest za długa');
+  const ts = Math.floor(Date.now() / 1000);
+  const m = { conv: conv.key, ts: Date.now(), sentTs: ts, from: R.self ? R.self.name : 'Ty', text, mine: true, status: 'sending', rx: 0 };
+  await db.addMsg(m);
+  await touchConv(conv, m);
+  chat.emit('msg', m);
+  const tsb = new Uint8Array(4); new DataView(tsb.buffer).setUint32(0, ts, true);
+
+  if (conv.kind === 'ch') {
+    const ch = C.channels.get(conv.idx);
+    try {
+      const r = await ask(Uint8Array.of(3, 0, conv.idx, ...tsb, ...enc.encode(text)), [RESP.OK, RESP.ERR], 4000);
+      m.status = r[0] === RESP.OK ? 'sent' : 'failed';
+      if (ch && m.status === 'sent') pendingEcho.push({ hash: ch.hash, at: Date.now(), msg: m });
+    } catch { m.status = 'failed'; }
+    saveSoon(m);
+    return m;
+  }
+
+  // wiadomość prywatna: do 3 prób, każda czeka na potwierdzenie odbiorcy
+  const prefix = conv.pubKey.slice(0, 12).match(/../g).map((x) => parseInt(x, 16));
+  for (let attempt = 0; attempt < 3; attempt++) {
+    m.attempt = attempt + 1; m.status = 'sending'; saveSoon(m);
+    let r;
+    try { r = await ask(Uint8Array.of(2, 0, attempt, ...tsb, ...prefix, ...enc.encode(text)), [RESP.SENT, RESP.ERR], 5000); }
+    catch { continue; }
+    if (r[0] !== RESP.SENT) { m.status = 'failed'; break; }
+    const ack = hex(r.subarray(2, 6)), wait = Math.max(8000, Math.min(40000, new DataView(r.buffer, r.byteOffset).getUint32(6, true) * 1.3));
+    m.flood = r[1] === 1;
+    const got = await new Promise((res) => { acks.set(ack, { res }); setTimeout(() => { if (acks.delete(ack)) res(null); }, wait); });
+    if (got != null) { m.status = 'delivered'; m.rtt = got; break; }
+    m.status = attempt < 2 ? 'retry' : 'failed';
+  }
+  saveSoon(m);
+  return m;
+}
+
+/* ---------- start po połączeniu ---------- */
+radio.on('ready', async () => {
+  try { await loadChannels(); } catch { /* starsze radio */ }
+  syncMessages();
+});
+ble.on('state', (s) => { if (s !== 'on') for (const [k, w] of acks) { acks.delete(k); w.res(null); } });
+export { syncMessages };

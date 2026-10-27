@@ -29,7 +29,7 @@ const changed = () => { cancelAnimationFrame(changeT); changeT = requestAnimatio
 
 /* ---------- oczekiwanie na odpowiedź ---------- */
 const waiters = [];
-function waitFrame(pred, ms = 3000) {
+export function waitFrame(pred, ms = 3000) {
   const p = new Promise((res, rej) => {
     const w = { pred, res, t: setTimeout(() => { waiters.splice(waiters.indexOf(w), 1); rej(new Error('brak odpowiedzi radia')); }, ms) };
     waiters.push(w);
@@ -37,7 +37,7 @@ function waitFrame(pred, ms = 3000) {
   p.catch(() => {});
   return p;
 }
-async function ask(bytes, codes, ms) {
+export async function ask(bytes, codes, ms) {
   const w = waitFrame((b) => codes.includes(b[0]), ms);
   await send(bytes);
   return w;
@@ -80,6 +80,7 @@ function onRx(b) {
   const p = parseRxLog(b);
   if (!p) return;
   const now = Date.now();
+  radio.emit('rx', p);
   if (p.flood && p.hops > 0) {
     // ostatni hop ścieżki to repeater, którego słyszymy bezpośrednio
     const code = p.path[p.path.length - 1].toUpperCase();
@@ -143,6 +144,7 @@ async function handshake() {
   await quiet(() => ask(cmd.customVars(), [RESP.CUSTOM_VARS, RESP.ERR, RESP.DISABLED], 3000));
   syncing = true;
   try { await syncContacts(); } catch (e) { log('Nie udało się pobrać kontaktów: ' + e.message); } finally { syncing = false; }
+  radio.emit('ready');
 }
 
 ble.on('state', async (s) => {
