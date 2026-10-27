@@ -21,6 +21,8 @@ export const R = {
   contactsCount: null,
   heard: new Map(), // kod sąsiada → {ts, snr}
   lastAdvert: store.get('lastAdvert', null),
+  heardAdv: new Map(store.get('heardAdv', [])), // usłyszane adverty węzłów, których nie ma w kontaktach radia
+  autoadd: null, // {manual, config, maxHops}
   rxLog: [], // ostatnie odebrane pakiety (Widmo, Narzędzia)
   radioStats: [], // próbki: {ts, noise, rssi, snr, txAir, rxAir}
 };
@@ -69,12 +71,17 @@ ble.on('frame', (b) => {
     }
     case RESP.CUSTOM_VARS: R.gpsVar = parseCustomVars(b).gps; changed(); break;
     case RESP.CONTACTS_START: R.contactsCount = new DataView(b.buffer, b.byteOffset).getUint32(1, true); changed(); break;
-    case RESP.CONTACT:
-    case PUSH.NEW_ADVERT: {
+    case RESP.CONTACT: {
       const c = parseContact(b);
-      if (c) { R.contacts.set(c.pubKey, c); if (b[0] === PUSH.NEW_ADVERT) R.contactsCount = R.contacts.size; changed(); }
+      if (c) { c.raw = b.slice(); R.contacts.set(c.pubKey, c); R.heardAdv.delete(c.pubKey); changed(); }
       break;
     }
+    case PUSH.NEW_ADVERT: { // advert węzła spoza kontaktów (radio go nie zapisało — dodawanie ręczne)
+      const c = parseContact(b);
+      if (c) { c.raw = b.slice(); rememberHeard(c.pubKey, { name: c.name, type: c.type, lat: c.lat, lon: c.lon, raw: [...b] }); }
+      break;
+    }
+    case 25: R.autoadd = { ...(R.autoadd || {}), config: b[1], maxHops: b[2] ?? 0 }; changed(); break; // RESP_CODE_AUTOADD_CONFIG
     case PUSH.CONTACT_DELETED: break; // licznik odświeży się przy następnej synchronizacji
     case PUSH.LOG_RX_DATA: onRx(b); break;
     case RESP.ERR: break;
@@ -100,6 +107,8 @@ function onRx(b) {
       const bytes = (R.dev && R.dev.pathBytes) || 2;
       if (p.hops === 0) R.heard.set(nodeCode(a.pubKey, bytes), { ts: now, snr: p.snr });
       const known = R.contacts.get(a.pubKey);
+      if (!known) rememberHeard(a.pubKey, { name: a.name, type: a.type, lat: a.lat, lon: a.lon, hops: p.hops, snr: p.snr });
+      else { if (a.lat || a.lon) { known.lat = a.lat; known.lon = a.lon; } known.heardAt = now; known.heardSnr = p.snr; known.heardHops = p.hops; }
       R.lastAdvert = {
         pubKey: a.pubKey, code: nodeCode(a.pubKey, bytes), name: a.name || (known && known.name) || null, type: a.type,
         lat: a.lat, lon: a.lon, hops: p.hops, path: p.path, snr: p.snr, ts: now,
@@ -109,6 +118,16 @@ function onRx(b) {
   }
   changed();
 }
+
+function rememberHeard(pk, o) {
+  if (R.contacts.has(pk)) return;
+  const prev = R.heardAdv.get(pk) || {};
+  R.heardAdv.set(pk, { ...prev, ...Object.fromEntries(Object.entries(o).filter(([, v]) => v != null)), pubKey: pk, ts: Date.now() });
+  if (R.heardAdv.size > 600) { const old = [...R.heardAdv.values()].sort((a, b) => a.ts - b.ts)[0]; R.heardAdv.delete(old.pubKey); }
+  clearTimeout(heardT); heardT = setTimeout(() => store.set('heardAdv', [...R.heardAdv.entries()].map(([k, v]) => [k, { ...v }])), 2000);
+  changed();
+}
+let heardT = 0;
 
 export function nearCount(now = Date.now()) {
   let n = 0;
@@ -152,6 +171,9 @@ async function handshake() {
   await quiet(() => ask(cmd.customVars(), [RESP.CUSTOM_VARS, RESP.ERR, RESP.DISABLED], 3000));
   syncing = true;
   try { await syncContacts(); } catch (e) { log('Nie udało się pobrać kontaktów: ' + e.message); } finally { syncing = false; }
+  await quiet(() => ask(Uint8Array.of(59), [25, RESP.ERR], 2500)); // ustawienia automatycznego dodawania
+  if (R.self) R.autoadd = { ...(R.autoadd || {}), manual: R.self.manualAdd };
+  autoPrune();
   radio.emit('ready');
 }
 
@@ -168,6 +190,63 @@ ble.on('state', async (s) => {
 });
 
 /* ---------- akcje ---------- */
+/* ---------- kontakty: ulubione, dodawanie, usuwanie, automatyczne dodawanie ---------- */
+const keyB = (pk) => pk.match(/../g).map((x) => parseInt(x, 16));
+export async function setFavourite(pk, on) {
+  const c = R.contacts.get(pk);
+  if (!c || !c.raw) throw new Error('brak kontaktu w radiu');
+  const f = c.raw.slice(); f[0] = 9; f[34] = on ? (f[34] | 1) : (f[34] & 0xfe);
+  const r = await ask(f, [RESP.OK, RESP.ERR], 4000);
+  if (r[0] !== RESP.OK) throw new Error('radio odrzuciło zmianę');
+  c.flags = f[34]; c.raw[34] = f[34]; changed();
+}
+export async function addHeard(pk) {
+  const h = R.heardAdv.get(pk);
+  if (!h) throw new Error('nie ma takiego węzła');
+  let f;
+  if (h.raw && h.raw.length >= 148) { f = Uint8Array.from(h.raw); f[0] = 9; }
+  else {
+    f = new Uint8Array(1 + 32 + 3 + 64 + 32 + 12);
+    const dv = new DataView(f.buffer);
+    f[0] = 9; f.set(keyB(pk), 1); f[33] = h.type || 1; f[34] = 0; f[35] = 0xff;
+    f.set(new TextEncoder().encode(h.name || '').subarray(0, 31), 100);
+    dv.setUint32(132, Math.floor((h.ts || Date.now()) / 1000), true);
+    dv.setInt32(136, Math.round((h.lat || 0) * 1e6), true); dv.setInt32(140, Math.round((h.lon || 0) * 1e6), true);
+  }
+  const r = await ask(f, [RESP.OK, RESP.ERR], 4000);
+  if (r[0] !== RESP.OK) throw new Error(r[1] === 3 ? 'pamięć kontaktów radia jest pełna' : 'radio odrzuciło dodanie');
+  const c = parseContact(Uint8Array.of(3, ...f.subarray(1)));
+  c.raw = Uint8Array.of(3, ...f.subarray(1)); R.contacts.set(pk, c); R.heardAdv.delete(pk); R.contactsCount = R.contacts.size;
+  store.set('heardAdv', [...R.heardAdv.entries()]); changed();
+}
+export async function removeContact(pk) {
+  const r = await ask(Uint8Array.of(15, ...keyB(pk)), [RESP.OK, RESP.ERR], 4000);
+  if (r[0] !== RESP.OK) throw new Error('radio odrzuciło usunięcie');
+  R.contacts.delete(pk); R.contactsCount = R.contacts.size; changed();
+}
+export async function removeMany(filter) {
+  let n = 0;
+  for (const c of [...R.contacts.values()].filter(filter)) { try { await removeContact(c.pubKey); n++; } catch { /* dalej */ } }
+  return n;
+}
+/* tryb: 'all' — wszystkie automatycznie, 'types' — tylko wybrane typy, 'manual' — ręcznie */
+export async function setAutoAdd({ mode, types = [], overwrite = false, maxHops = 0 }) {
+  const manual = mode === 'all' ? 0 : 1;
+  let r = await ask(Uint8Array.of(38, manual), [RESP.OK, RESP.ERR], 3000);
+  if (r[0] !== RESP.OK) throw new Error('radio odrzuciło tryb dodawania');
+  const bits = (overwrite ? 1 : 0) | (mode === 'types' ? types.reduce((a, t) => a | (1 << t), 0) : 0);
+  r = await ask(Uint8Array.of(58, bits, maxHops), [RESP.OK, RESP.ERR], 3000);
+  if (r[0] !== RESP.OK) throw new Error('radio odrzuciło ustawienia');
+  R.autoadd = { manual, config: bits, maxHops }; if (R.self) R.self.manualAdd = manual; changed();
+}
+/* automatyczne usuwanie: kontakty bez advertu od X dni (oprócz ulubionych) */
+export async function autoPrune() {
+  const cfg = store.get('prune', { on: false, days: 30 });
+  if (!cfg.on || !R.connected) return 0;
+  const limit = Date.now() / 1000 - cfg.days * 86400;
+  return removeMany((c) => !(c.flags & 1) && c.lastAdvert && c.lastAdvert < limit);
+}
+
 export async function pollRadioStats() {
   if (R.connected) await quiet(() => ask(cmd.stats(STATS.RADIO), [RESP.STATS, RESP.ERR], 2500));
 }

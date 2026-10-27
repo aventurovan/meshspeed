@@ -75,7 +75,7 @@ export function renderRepeater() {
   const nb = s.neighbours;
   $('rpNbCard').hidden = !nb;
   if (nb) {
-    $('rpNbAt').textContent = `${nb.list.length} z ${nb.total} · ${hhmm(nb.at)}`;
+    $('rpNbAt').textContent = `${nb.list.length} z ${nb.total}${nb.loading ? ' · pobieram…' : ''} · ${hhmm(nb.at)}`;
     $('rpNb').innerHTML = nb.list.length ? nb.list.map((n) => `<div class="rxrow" style="grid-template-columns:52px 1fr 90px 60px"><span>${n.code}</span><span class="p">${esc(n.name || '—')}</span><span class="t">${ago(Date.now() - n.ago * 1000)}</span><span class="s" style="color:${snrCol(n.snr)}">${nf(n.snr, 2)}</span></div>`).join('') : '<p class="empty">Repeater nie słyszał jeszcze sąsiadów.</p>';
   }
   $('rpTelCard').hidden = !s.telemetry;

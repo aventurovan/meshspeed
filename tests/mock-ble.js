@@ -14,6 +14,7 @@
   contacts[10].k[0] = 0xe4; contacts[10].k[1] = 0x0d; contacts[10].name = 'RPT Czantoria';
   contacts[2].name = 'Wojtek'; contacts[2].type = 1;
   contacts[3].name = 'Room Ogłoszenia SF6'; contacts[3].type = 3;
+  contacts[0].flags = 1; contacts[5].flags = 1;
   contacts.forEach((c, i) => { c.lat = 49.6 + (i % 13) * 0.03; c.lon = 18.7 + (i % 7) * 0.06; });
   Object.assign(contacts[0], { lat: 49.68, lon: 19.03 }); Object.assign(contacts[5], { lat: 49.78, lon: 19.08 });
   Object.assign(contacts[15], { lat: 50.4, lon: 20.2 }); Object.assign(contacts[10], { lat: 49.68, lon: 18.80 }); Object.assign(contacts[2], { lat: 49.62, lon: 18.70 });
@@ -23,7 +24,7 @@
   const queue = []; let air = 0;
   const now = () => Math.floor(Date.now() / 1000);
   function contactFrame(code, c) {
-    return [code, ...c.k, c.type, 0, 0xff, ...new Array(64).fill(0), ...pad(c.name, 32), ...le32(now() - 600), ...le32(Math.round(c.lat * 1e6)), ...le32(Math.round(c.lon * 1e6)), ...le32(now())];
+    return [code, ...c.k, c.type, c.flags || 0, 0xff, ...new Array(64).fill(0), ...pad(c.name, 32), ...le32(now() - 600), ...le32(Math.round(c.lat * 1e6)), ...le32(Math.round(c.lon * 1e6)), ...le32(now())];
   }
   function advertPacket(c, hops, path) {
     const hdr = (4 << 2) | 1; // advert, flood
@@ -71,9 +72,13 @@
         setTimeout(() => emit && emit(Uint8Array.from([0x87, 0, ...k.slice(0, 6), ...st])), 700); break; }
       case 39: { const k = [...b.slice(4, 36)]; out([6, 0, 5, 6, 7, 8, ...le32(3000)]);
         setTimeout(() => emit && emit(Uint8Array.from([0x8b, 0, ...k.slice(0, 6), 1, 116, 0x01, 0x9c, 2, 103, 0x00, 0xd7, 2, 104, 0x82])), 700); break; }
-      case 50: { const tag = [9, 9, 9, 9]; out([6, 0, ...tag, ...le32(3000)]);
+      case 50: { const tag = [9, 9, 9, (b[36] + 1) & 255]; out([6, 0, ...tag, ...le32(3000)]);
+        const off = b[36] | (b[37] << 8), total = 20, n = Math.max(0, Math.min(14, total - off));
         const e = (c, ago, snr) => [...c.k.slice(0, 4), ...le32(ago), snr & 255];
-        setTimeout(() => emit && emit(Uint8Array.from([0x8c, 0, ...tag, ...le16(3), ...le16(3), ...e(contacts[5], 180, 21), ...e(contacts[10], 660, 6), ...e(contacts[20], 2520, -12)])), 700); break; }
+        const ents = []; for (let i = 0; i < n; i++) ents.push(...e(contacts[(off + i) * 3 % contacts.length], 60 * (off + i + 1), (20 - (off + i) * 2) & 255));
+        setTimeout(() => emit && emit(Uint8Array.from([0x8c, 0, ...tag, ...le16(total), ...le16(n), ...ents])), 500); break; }
+      case 9: case 15: case 38: case 58: out([0]); break;
+      case 59: out([25, 0x04, 0]); break;
       case 2: if (b[1] === 1) { out([6, 0, 1, 1, 1, 1, ...le32(3000)]); const cmdTxt = new TextDecoder().decode(b.slice(13)), pre = [...b.slice(7, 13)];
           const ans = { 'get radio': '> 869.618,62.5,6,8', ver: '> v1.17.1 (14 Aug 2026)', advert: '> OK - Advert sent', reboot: '> OK' }[cmdTxt] || '> ??: ' + cmdTxt;
           setTimeout(() => { queue.push([16, 30, 0, 0, ...pre, 0, 1, ...le32(now()), ...enc.encode(ans)]); emit && emit(Uint8Array.from([0x83])); }, 600); break; }
@@ -87,6 +92,7 @@
       emit = onFrame; drop = onDrop;
       timers.push(setTimeout(() => emit && emit(Uint8Array.from([0x88, 35, -61 & 255, ...advertPacket(contacts[0], 0, [])])), 1500));
       timers.push(setTimeout(() => emit && emit(Uint8Array.from([0x88, 10, -90 & 255, (5 << 2) | 1, (1 << 6) | 2, 0xa3, 0xf1, 0xe4, 0x0d, 1, 2, 3, 4, 5])), 1800));
+      timers.push(setTimeout(() => { const k = key(500); emit && emit(Uint8Array.from(contactFrame(0x8a, { k, type: 1, name: 'Nowy Wędrowiec', lat: 49.75, lon: 19.1 }))); }, 2200));
       // wiadomość na #test: najpierw log odbioru (trasa E40D→A3F1→7C02), potem w kolejce radia, potem kopie
       timers.push(setTimeout(() => {
         rx(0x88, 18, -88, [(5 << 2) | 1, (1 << 6) | 3, 0xe4, 0x0d, 0xa3, 0xf1, 0x7c, 0x02, H.test, 1, 2, 77, 77, 77]);

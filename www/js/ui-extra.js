@@ -4,6 +4,7 @@ import { R } from './radio.js';
 import { ADV_TYPE } from './protocol.js';
 import { currentConv, findMsg, rerenderMsgs, insertText, setOnOpen, openConversation } from './ui-chat.js';
 import { $, esc, nf, plural, store, distBearing, fmtDist } from './util.js';
+import { darkTiles } from './util.js';
 
 let go = () => {}, toast = (m) => alert(m);
 export function initExtraUi(navigate, toastFn) { go = navigate; toast = toastFn; }
@@ -178,7 +179,7 @@ function showTrace(m, conv) {
   if (!window.L) { $('traceMap').innerHTML = '<p class="empty pad">Mapa niedostępna.</p>'; return; }
   if (!map) {
     map = L.map('traceMap', { zoomControl: false, attributionControl: true });
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 17, attribution: '© OpenStreetMap' }).addTo(map);
+    darkTiles(L).addTo(map);
   }
   if (layer) layer.remove();
   layer = L.layerGroup().addTo(map);

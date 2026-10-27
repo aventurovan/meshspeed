@@ -147,30 +147,6 @@ async function doSend() {
 $('msgSend').addEventListener('click', doSend);
 $('msgInput').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); doSend(); } });
 
-/* ---------- węzły ---------- */
-const NFILTERS = [['2', 'Repeatery'], ['1', 'Kontakty'], ['3', 'Roomy'], ['all', 'Wszystkie']];
-let nfilter = 'all';
-$('nodeChips').innerHTML = NFILTERS.map(([k, l]) => `<button data-nf="${k}">${l}</button>`).join('');
-$('nodeChips').addEventListener('click', (e) => { const b = e.target.closest('[data-nf]'); if (b) { nfilter = b.dataset.nf; renderWezly(); } });
-$('nodeSearch').addEventListener('input', () => renderWezly());
-
-export function renderWezly() {
-  for (const b of $('nodeChips').children) b.classList.toggle('on', b.dataset.nf === nfilter);
-  const q = $('nodeSearch').value.trim().toLowerCase(), bytes = (R.dev && R.dev.pathBytes) || 2;
-  const list = [...R.contacts.values()]
-    .filter((c) => nfilter === 'all' || String(c.type) === nfilter)
-    .filter((c) => !q || c.name.toLowerCase().includes(q) || c.pubKey.startsWith(q))
-    .sort((a, b) => (b.lastAdvert || 0) - (a.lastAdvert || 0));
-  if (!list.length) { $('nodeList').innerHTML = `<p class="empty">${R.contacts.size ? 'Brak węzłów pasujących do wyszukiwania.' : 'Połącz radio, żeby pobrać kontakty.'}</p>`; return; }
-  $('nodeList').innerHTML = list.slice(0, 300).map((c) => {
-    const heard = R.heard.get(nodeCode(c.pubKey, bytes));
-    const path = c.outPathLen < 0 ? 'trasa: flood' : c.outPathLen === 0 ? 'trasa: bezpośrednio' : `trasa: ${c.outPathLen & 63} ${plural(c.outPathLen & 63, 'hop', 'hopy', 'hopów')}`;
-    const act = c.type === 1 || c.type === 3 ? `<button class="n-act" data-dm="${c.pubKey}">Napisz</button>` : c.type === 2 ? `<button class="n-act" data-tr="${nodeCode(c.pubKey, bytes)}">Trace</button>` : '';
-    return `<div class="node${c.type === 2 || c.type === 3 ? ' click' : ''}"${c.type === 2 || c.type === 3 ? ` data-rp="${c.pubKey}"` : ''}><span class="code">${nodeCode(c.pubKey, bytes)}</span><span class="n-mid">
-      <span class="n-name">${esc(c.name || 'bez nazwy')}</span>
-      <span class="n-sub">${esc(ADV_TYPE[c.type] || 'węzeł')} · advert ${c.lastAdvert ? ago(c.lastAdvert * 1000) : '—'} · ${path}${heard ? ` · <span style="color:var(--good)">w zasięgu, SNR ${nf(heard.snr, 1)}</span>` : ''}</span></span>${act}</div>`;
-  }).join('') + (list.length > 300 ? `<p class="empty">… i ${list.length - 300} więcej — zawęź wyszukiwanie.</p>` : '');
-}
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-dm]');
   if (!b) return;

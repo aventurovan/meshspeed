@@ -2,6 +2,7 @@
 import { R } from './radio.js';
 import { mapper, M, INTERVALS, presetIssue, start, stopTap, setInterval_, loadConfig, ensureAccount, repName, repPos, pending } from './mapper.js';
 import { $, esc, nf, fmtDist, distBearing } from './util.js';
+import { darkTiles } from './util.js';
 
 let toast = alert, current = () => '';
 export function initMapperUi(o) { ({ toast, current } = o); }
@@ -15,7 +16,7 @@ const col = (snr) => (snr >= 5 ? '#6FD3A4' : snr >= 0 ? '#F2C27A' : '#F09A7A');
 function ensureMap() {
   if (map || !window.L) return;
   map = L.map('mapMap', { zoomControl: false });
-  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '© OpenStreetMap' }).addTo(map);
+  darkTiles(L).addTo(map);
   layer = L.layerGroup().addTo(map); lines = L.layerGroup().addTo(map);
   map.setView(R.self && R.self.hasPos ? [R.self.lat, R.self.lon] : [49.8, 19.0], 11);
   map.on('dragstart', () => { follow = false; });

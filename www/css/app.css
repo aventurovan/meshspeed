@@ -273,3 +273,19 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .btn.armed { background: var(--bad); color: #fff; }
 .mp-sel { height: 52px; padding: 0 12px; border-radius: 14px; border: 1px solid var(--line2); background: var(--bar); color: var(--text); font: 600 14px inherit; }
 .warn-box { margin: 0; padding: 10px 12px; border-radius: 12px; background: #2A1E10; border: 1px solid #5A3A18; font-size: 13px; }
+
+/* ===== poprawki 0.7.0 ===== */
+.pad > *, .pair > * { flex-shrink: 0; } /* karty nie mogą się ściskać w przewijanej kolumnie */
+.head-acts { display: flex; align-items: center; gap: 8px; }
+.seg2 { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 12px; background: var(--card); }
+.seg2 button { height: 36px; border: 0; border-radius: 9px; background: transparent; color: var(--muted); font-size: 14px; font-weight: 600; }
+.seg2 button.on { background: var(--chip); color: var(--text); }
+.nodes-map { flex: 1; height: auto; min-height: 0; }
+.fav { width: 36px; height: 36px; flex: none; border: 0; background: none; color: #5A6A62; font-size: 20px; line-height: 1; }
+.fav.on { color: #F5C542; }
+.sec-head { display: flex; justify-content: space-between; align-items: center; color: var(--muted); font-size: 13px; font-weight: 600; padding: 4px 2px; }
+.aa-types { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+.opt { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 15px; }
+.opt input { width: 20px; height: 20px; accent-color: var(--accent); }
+.card .seg2 { background: var(--bg); }
+.rows select { height: 36px; border-radius: 8px; border: 1px solid var(--line2); background: var(--bg); color: var(--text); padding: 0 8px; font: inherit; font-size: 14px; }

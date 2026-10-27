@@ -28,6 +28,7 @@ www/                 aplikacja (HTML/CSS/JS bez frameworka i bez budowania)
   js/ui-repeater.js  ekrany Moje repeatery i szczegóły repeatera
   js/mapper.js       Mapper SF6: pingi, konto (podpis), kolejka, GPS, auto-pauza
   js/ui-mapper.js    ekran Mapper
+  js/ui-nodes.js     Węzły (zapisane / usłyszane / mapa) i ustawienia auto-dodawania
   js/app.js          ekrany i nawigacja
   vendor/            Capacitor i wtyczka Bluetooth (kopie z node_modules)
   fonts/             IBM Plex Sans/Mono (licencja OFL w OFL-IBM-Plex.txt)
@@ -60,6 +61,17 @@ Pulpit, advert, Ustawienia i ponowne łączenie. W Chrome na komputerze aplikacj
 radiem przez Web Bluetooth (wybór radia w oknie systemowym).
 
 ## Historia zmian
+
+### 0.7.0 — poprawki po pierwszych testach
+- Mapy w ciemnej wersji (CARTO Dark na danych OpenStreetMap): trasa wiadomości, Mapper, mapa węzłów.
+- Węzły: zakładki „Zapisane” (kontakty w radiu) i „Usłyszane” (adverty węzłów spoza kontaktów, z przyciskiem „Dodaj”),
+  ulubione z radia na górze listy z gwiazdką do przełączania, filtry, widok Lista / Mapa.
+- Mapa węzłów: kontakty radia (kolor wg typu, ulubione z żółtą obwódką), usłyszane adverty i repeatery z bazy
+  MeshCore Południe (te same dane co nodes.json, przez serwer Mappera).
+- Ustawienia → Węzły i auto-dodawanie: tryb dodawania w radiu (wszystkie / wybrane typy / ręcznie), nadpisywanie
+  najstarszych, automatyczne usuwanie starych węzłów (7–90 dni, bez ulubionych), usuwanie niefaworyzowanych / wszystkich.
+- Sąsiedzi repeatera: pobierani stronami — pełna lista zamiast pierwszych 14.
+- Naprawione ściskanie kart w Ustawieniach i innych przewijanych ekranach (np. ukryty „Zapomnij radio”).
 
 ### 0.6.0 — etap 4 (Mapper SF6)
 - Mapper SF6 wbudowany w aplikację: mapa (OpenStreetMap) z Twoją pozycją, punktami pingów (kolor = najlepszy SNR,

@@ -45,7 +45,10 @@ Makieta wszystkich ekranów: artefakt „MeshSpeed – makieta” (strona „Ekr
    discovery tylko repeatery (maska 1<<2), próbki w formacie Mappera (uid, ts, lat, lon, acc, rpt 8 B, snr, usnr, rssi,
    freq, bw, sf, cr, tx, pb, sid, prof=0). Wtyczki: @capacitor-community/background-geolocation, keep-awake.
    Bez natywnej blokady uśpienia procesora (SF6Native z Mappera) — praca przy zgaszonym ekranie do sprawdzenia.
-5. Do zrobienia: powiadomienia o wiadomościach, linia wzroku, sprawdzanie aktualizacji APK w aplikacji.
+5. ✅ 0.7.0: ciemne mapy (CARTO dark_all), Węzły zapisane/usłyszane (PUSH 0x8A = advert spoza kontaktów), ulubione =
+   bit 0 flag kontaktu (zmiana przez CMD 9 z pełną ramką kontaktu), auto-dodawanie: CMD 38 (manual_add) + CMD 58/59
+   (bity typów 1–4, bit 0 nadpisywanie), usuwanie CMD 15, sąsiedzi stronami po 14.
+6. Do zrobienia: powiadomienia o wiadomościach, linia wzroku, sprawdzanie aktualizacji APK w aplikacji.
 
 ## 4. Zasady współpracy
 

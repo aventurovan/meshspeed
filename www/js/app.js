@@ -4,13 +4,14 @@ import { radio, R, nearCount, sendAdvert } from './radio.js';
 import { ADV_TYPE } from './protocol.js';
 import { $, esc, nf, ago, uptime, battPct, distBearing, fmtDist, store, plural } from './util.js';
 import { chat } from './chat.js';
-import { initChatUi, renderCzaty, renderWezly, renderUstCzaty, renderPulpitChats, leaveConversation } from './ui-chat.js';
+import { initChatUi, renderCzaty, renderUstCzaty, renderPulpitChats, leaveConversation } from './ui-chat.js';
+import { initNodesUi, renderWezly, renderUstWezly, aaSummary } from './ui-nodes.js';
 import { initExtraUi, closeSheets } from './ui-extra.js';
 import { initToolsUi, renderNarzedzia, renderDiscovery, renderTrace, renderWidmo } from './ui-tools.js';
 import { initRepeaterUi, renderRepeatery, renderRepeater } from './ui-repeater.js';
 import { initMapperUi, renderMapper } from './ui-mapper.js';
 
-export const VERSION = '0.6.0';
+export const VERSION = '0.7.0';
 
 /* ---------- ikony (jedna ścieżka SVG każda) ---------- */
 const I = {
@@ -54,6 +55,7 @@ function show(name, push = true) {
   if (name === 'czaty') renderCzaty();
   if (name === 'wezly') renderWezly();
   if (name === 'ustczaty') renderUstCzaty();
+  if (name === 'ustwezly') renderUstWezly();
   if (name === 'narzedzia') renderNarzedzia();
   if (name === 'discovery') renderDiscovery();
   if (name === 'trace') renderTrace();
@@ -67,6 +69,7 @@ initExtraUi(show, (m) => toast(m));
 initToolsUi({ go: show, toast: (m) => toast(m), openAdvert: () => openSheet(), current: () => current });
 initRepeaterUi({ go: show, toast: (m) => toast(m), current: () => current });
 initMapperUi({ toast: (m) => toast(m), current: () => current });
+initNodesUi({ toast: (m) => toast(m), current: () => current });
 chat.on('convs', () => { if (current === 'czaty') renderCzaty(); if (current === 'pulpit') renderPulpitChats(); });
 function back() { show(history.pop() || 'pulpit', false); }
 
@@ -252,8 +255,9 @@ function renderSettings() {
     ['Połączenie', ble.state === 'on' ? 'Bluetooth' : ble.state === 'off' ? 'rozłączone' : 'łączenie…'],
   ];
   $('radioRows').innerHTML = rows.map(([k, v]) => `<div class="r"><span class="k">${esc(k)}</span><span class="v">${esc(v)}</span></div>`).join('');
-  $('aboutRows').innerHTML = `<div class="r"><span class="k">Wersja</span><span class="v">${VERSION} (etap 4)</span></div>`;
+  $('aboutRows').innerHTML = `<div class="r"><span class="k">Wersja</span><span class="v">${VERSION}</span></div>`;
   $('btnDisconnect').textContent = ble.state === 'off' ? 'Połącz ponownie' : 'Rozłącz';
+  $('aaShort').textContent = aaSummary();
 }
 $('btnDisconnect').addEventListener('click', () => {
   if (ble.state === 'off') { const saved = store.get('device', null); return saved && (ble.native || window.__MS_MOCK_BLE) ? doConnect(saved) : show('parowanie'); }

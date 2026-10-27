@@ -7,7 +7,7 @@
 <meta name="color-scheme" content="dark">
 <title>MeshSpeed</title>
 <link rel="stylesheet" href="vendor/leaflet.css">
-<link rel="stylesheet" href="css/app.css?v=0.6.0">
+<link rel="stylesheet" href="css/app.css?v=0.7.0">
 </head>
 <body>
 <div id="app">
@@ -65,7 +65,7 @@
       <span class="label">RADIO</span>
       <div class="card rows" id="radioRows"></div>
       <span class="label">APLIKACJA</span>
-      <div class="card rows"><button class="row-btn chev" data-go="ustczaty">Czaty<span class="v">hopy, trasa, odbiory</span></button></div>
+      <div class="card rows"><button class="row-btn chev" data-go="ustwezly">Węzły i auto-dodawanie<span class="v" id="aaShort"></span></button><button class="row-btn chev" data-go="ustczaty">Czaty<span class="v">hopy, trasa, odbiory</span></button><button class="row-btn chev" data-go="repeatery">Moje repeatery<span class="v"></span></button></div>
       <span class="label">POŁĄCZENIE</span>
       <div class="card rows">
         <button class="row-btn" id="btnDisconnect">Rozłącz</button>
@@ -105,12 +105,33 @@
   <!-- ===== Węzły ===== -->
   <section class="screen" id="scr-wezly" hidden>
     <div class="pad head-pad">
-      <h1 class="h1">Węzły</h1>
+      <div class="row-head"><h1 class="h1">Węzły</h1>
+        <div class="head-acts"><div class="seg" id="nodeView"><button data-v="list">Lista</button><button data-v="map">Mapa</button></div>
+        <button class="icon-btn" data-go="ustwezly" aria-label="Węzły i auto-dodawanie"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button></div></div>
+      <div class="seg2" id="nodeTabs"><button data-t="saved">Zapisane</button><button data-t="heard">Usłyszane</button></div>
+      <div class="chips" id="nodeChips"></div>
       <label for="nodeSearch" class="sr">Szukaj węzła</label>
       <input id="nodeSearch" class="search" placeholder="Szukaj po nazwie lub kodzie">
-      <div class="chips" id="nodeChips"></div>
     </div>
-    <div class="scroll"><div class="pad node-list" id="nodeList"></div></div>
+    <div class="scroll" id="nodeListWrap"><div class="pad node-list" id="nodeList"></div></div>
+    <div class="map nodes-map" id="nodeMap" hidden></div>
+  </section>
+
+  <!-- ===== Ustawienia → Węzły i auto-dodawanie ===== -->
+  <section class="screen" id="scr-ustwezly" hidden>
+    <header class="bar"><button class="back" data-go="back" aria-label="Wróć"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1>Węzły i auto-dodawanie</h1></header>
+    <div class="scroll pad">
+      <span class="label">AUTOMATYCZNE DODAWANIE</span>
+      <div class="card" id="aaCard"></div>
+      <span class="label">AUTOMATYCZNE USUWANIE STARYCH WĘZŁÓW</span>
+      <div class="card rows" id="pruneRows"></div>
+      <span class="label">USUŃ WĘZŁY</span>
+      <div class="card rows">
+        <button class="row-btn danger" id="delNonFav">Usuń niefaworyzowane węzły</button>
+        <button class="row-btn danger" id="delAll">Usuń wszystkie węzły</button>
+      </div>
+      <p class="muted small">Usuwa węzły z radia. Ulubione zaznaczasz gwiazdką na liście Węzłów.</p>
+    </div>
   </section>
 
   <!-- ===== Ustawienia → Czaty ===== -->
@@ -286,6 +307,6 @@
 <script src="vendor/capacitor-core.js"></script>
 <script src="vendor/bluetooth-le.js"></script>
 <script src="vendor/leaflet.js"></script>
-<script type="module" src="js/app.js?v=0.6.0"></script>
+<script type="module" src="js/app.js?v=0.7.0"></script>
 </body>
 </html>

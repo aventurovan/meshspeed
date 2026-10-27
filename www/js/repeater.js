@@ -104,19 +104,26 @@ export async function telemetry(pk) {
 
 /* ---------- sąsiedzi ---------- */
 export async function neighbours(pk) {
-  const rnd = [...crypto.getRandomValues(new Uint8Array(4))];
-  const req = Uint8Array.of(50, ...keyBytes(pk), 6, 0, 25, 0, 0, 2, 4, ...rnd); // 25 najsilniejszych, prefiks 4 B
-  const b = await request(req, 0x8c, (f, tag) => hex(f.subarray(2, 6)) === tag);
-  const d = dvOf(b);
-  const total = d.getUint16(6, true), n = d.getUint16(8, true), list = [];
-  for (let i = 0, o = 10; i < n && o + 9 <= b.length; i++, o += 9) {
-    const prefix = hex(b.subarray(o, o + 4));
-    const c = [...R.contacts.values()].find((x) => x.pubKey.startsWith(prefix));
-    list.push({ prefix, code: prefix.slice(0, 4).toUpperCase(), name: c ? c.name : null, ago: d.getUint32(o + 4, true), snr: s8(b[o + 8]) / 4 });
+  // repeater odsyła najwyżej ~14 wpisów naraz (bufor 130 B) — pobieramy kolejne strony aż do kompletu
+  const list = []; let total = 0;
+  for (let offset = 0, page = 0; page < 12; page++) {
+    const rnd = [...crypto.getRandomValues(new Uint8Array(4))];
+    const req = Uint8Array.of(50, ...keyBytes(pk), 6, 0, 255, offset & 255, offset >> 8, 2, 4, ...rnd); // od najsilniejszych, prefiks 4 B
+    const b = await request(req, 0x8c, (f, tag) => hex(f.subarray(2, 6)) === tag);
+    const d = dvOf(b);
+    total = d.getUint16(6, true);
+    const n = d.getUint16(8, true);
+    for (let i = 0, o = 10; i < n && o + 9 <= b.length; i++, o += 9) {
+      const prefix = hex(b.subarray(o, o + 4));
+      const c = [...R.contacts.values()].find((x) => x.pubKey.startsWith(prefix));
+      list.push({ prefix, code: prefix.slice(0, 4).toUpperCase(), name: c ? c.name : null, ago: d.getUint32(o + 4, true), snr: s8(b[o + 8]) / 4 });
+    }
+    offset += n;
+    const s = sess(pk); s.neighbours = { total, list: list.slice(), at: Date.now(), loading: n > 0 && offset < total };
+    rpt.emit('change', pk);
+    if (!n || offset >= total) break;
   }
-  const s = sess(pk); s.neighbours = { total, list, at: Date.now() };
-  rpt.emit('change', pk);
-  return s.neighbours;
+  return sess(pk).neighbours;
 }
 
 /* ---------- CLI ---------- */
