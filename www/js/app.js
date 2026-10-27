@@ -5,8 +5,9 @@ import { ADV_TYPE } from './protocol.js';
 import { $, esc, nf, ago, uptime, battPct, distBearing, fmtDist, store, plural } from './util.js';
 import { chat } from './chat.js';
 import { initChatUi, renderCzaty, renderWezly, renderUstCzaty, renderPulpitChats, leaveConversation } from './ui-chat.js';
+import { initExtraUi, closeSheets } from './ui-extra.js';
 
-export const VERSION = '0.2.0';
+export const VERSION = '0.3.0';
 
 /* ---------- ikony (jedna ścieżka SVG każda) ---------- */
 const I = {
@@ -31,7 +32,7 @@ const SOON = {
   discovery: ['Discovery', 'Sprawdzanie, kto słyszy Twoje radio bezpośrednio — etap 2.'],
   trace: ['Trace', 'Śledzenie trasy z SNR na każdym hopie — etap 2.'],
   widmo: ['Widmo', 'Szum, zajętość eteru, pakiety na minutę i log ruchu — etap 2.'],
-  szybkie: ['Szybkie wiadomości', 'Własne szablony i wstawianie pozycji — w następnej części etapu 1.'],
+  szybkie: ['Szybkie wiadomości', 'Szablony otwierasz w rozmowie przyciskiem obok pola wiadomości. Tam też wstawisz swoją pozycję.'],
   repeatery: ['Moje repeatery', 'Logowanie, status, sąsiedzi, telemetria i CLI z zapisanymi hasłami — etap 3.'],
 };
 
@@ -46,10 +47,11 @@ function show(name, push = true) {
   for (const s of document.querySelectorAll('.screen')) s.hidden = s.id !== 'scr-' + scr;
   current = name;
   const tabbed = TABS.some(([t]) => t === name);
-  $('tabs').hidden = name === 'parowanie' || name === 'rozmowa';
+  $('tabs').hidden = ['parowanie', 'rozmowa', 'trasa'].includes(name);
   for (const b of $('tabs').children) b.classList.toggle('on', b.dataset.go === (tabbed ? name : ''));
   if (name === 'parowanie') enterPairing(); else stopScan();
-  if (name !== 'rozmowa') leaveConversation();
+  if (name !== 'rozmowa' && name !== 'trasa') leaveConversation();
+  closeSheets();
   if (name === 'pulpit') renderPulpit();
   if (name === 'ustawienia') renderSettings();
   if (name === 'czaty') renderCzaty();
@@ -57,6 +59,7 @@ function show(name, push = true) {
   if (name === 'ustczaty') renderUstCzaty();
 }
 initChatUi(show);
+initExtraUi(show, (m) => toast(m));
 chat.on('convs', () => { if (current === 'czaty') renderCzaty(); if (current === 'pulpit') renderPulpitChats(); });
 function back() { show(history.pop() || 'pulpit', false); }
 
@@ -242,7 +245,7 @@ function renderSettings() {
     ['Połączenie', ble.state === 'on' ? 'Bluetooth' : ble.state === 'off' ? 'rozłączone' : 'łączenie…'],
   ];
   $('radioRows').innerHTML = rows.map(([k, v]) => `<div class="r"><span class="k">${esc(k)}</span><span class="v">${esc(v)}</span></div>`).join('');
-  $('aboutRows').innerHTML = `<div class="r"><span class="k">Wersja</span><span class="v">${VERSION} (etap 1, część 1)</span></div>`;
+  $('aboutRows').innerHTML = `<div class="r"><span class="k">Wersja</span><span class="v">${VERSION} (etap 1)</span></div>`;
   $('btnDisconnect').textContent = ble.state === 'off' ? 'Połącz ponownie' : 'Rozłącz';
 }
 $('btnDisconnect').addEventListener('click', () => {

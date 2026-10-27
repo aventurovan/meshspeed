@@ -33,8 +33,10 @@ Makieta wszystkich ekranów: artefakt „MeshSpeed – makieta” (strona „Ekr
 1. Czat i węzły.
    - ✅ Część 1 (0.2.0): kanały, DM, roomy (odbiór), ACK i 3 próby, informacje pod wiadomością, lista węzłów,
      Ustawienia → Czaty. Historia w IndexedDB (zamiast SQLite — bez dodatkowej wtyczki natywnej).
-   - Część 2: opcje wiadomości (reakcje, Wspomnij, DM, Kopiuj, Przekaż, Zablokuj), trasa na mapie (Leaflet),
-     szybkie wiadomości, logowanie do roomu, powiadomienia.
+   - ✅ Część 2 (0.3.0): opcje wiadomości, reakcje, trasa na mapie (Leaflet lokalnie + kafelki OSM), szybkie wiadomości,
+     logowanie do roomu (hasło na razie w pamięci aplikacji; w etapie 3 przeniesienie do pęku kluczy / Keystore).
+   - Do zrobienia później: powiadomienia o wiadomościach (wymaga wtyczki natywnej), format reakcji do sprawdzenia
+     z innymi aplikacjami.
 2. Narzędzia: Discovery, Trace, Widmo (log RX, szum), adverty.
 3. Moje repeatery: logowanie, status, sąsiedzi, telemetria, CLI, hasła w pęku kluczy / Keystore.
 4. Mapper SF6 (logika i API z Mappera SF6, GPS w tle).
@@ -48,7 +50,9 @@ Makieta wszystkich ekranów: artefakt „MeshSpeed – makieta” (strona „Ekr
 
 ## 5. Stan techniczny (0.2.0)
 
-- Repozytorium: `aventurovan/meshspeed` (prywatne). Kod wrzucany bezpośrednio do repo.
+- Repozytorium: `aventurovan/meshspeed` (prywatne). Kod wrzucany bezpośrednio do repo (token z dostępem tylko do tego repo).
+- Hosting: workflow „Wyślij na hosting” (FTP, sekrety FTP_HOST/USER/PASSWORD/DIR) wgrywa `www` → `meshspeed/` i stronę APK;
+  „Zbuduj APK” sam wgrywa plik do `meshspeed/apk/`. Sekrety klucza podpisu: MS_KEYSTORE_BASE64/PASSWORD, MS_KEY_ALIAS=ms, MS_KEY_PASSWORD.
 - Trasa / ×N pod wiadomością: łączenie wiadomości z logiem odbioru (0x88) po hashu kanału (pierwszy bajt SHA-256
   klucza) albo bajcie nadawcy i liczbie hopów; kolejne identyczne pakiety zwiększają ×N. Echo własnej wiadomości
   na kanale: pierwszy pakiet z tym hashem kanału i hops > 0 w ciągu 15 s po wysłaniu. **Sprawdzić na radiu.**

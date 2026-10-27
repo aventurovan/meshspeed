@@ -53,6 +53,15 @@ radiem przez Web Bluetooth (wybór radia w oknie systemowym).
 
 ## Historia zmian
 
+### 0.3.0 — etap 1, część 2
+- Po dotknięciu wiadomości: reakcje (wysyłane jako „@[nadawca] emoji”), szczegóły (hopy, SNR, hash ścieżki, ×odebrano,
+  czas wysłania i dotarcia), Wspomnij, Wyślij DM, Kopiuj, Przekaż dalej, Zablokuj / Odblokuj nadawcę.
+- Trasa wiadomości na mapie (OpenStreetMap): nadawca, repeatery z kontaktów z pozycją, Ty; przy kilku repeaterach
+  z tym samym kodem — na mapie wszystkie możliwości, na liście „wybrano najbliższy na trasie”; odległości odcinków.
+- Szybkie wiadomości w rozmowie: własne szablony (dodawanie, usuwanie) i „Wstaw moją pozycję”.
+- Roomy: logowanie hasłem (puste = gość), zapamiętane hasło, pobranie wiadomości po zalogowaniu.
+- Wersja WWW aplikacji na `meshcoresouth.pl/meshspeed/` (Chrome / Edge z Web Bluetooth).
+
 ### 0.2.0 — etap 1, część 1 (czat i węzły)
 - Kanały z radia (Public, hashtagi, prywatne), wiadomości prywatne i z roomów; pobieranie wiadomości z radia
   od razu po powiadomieniu.

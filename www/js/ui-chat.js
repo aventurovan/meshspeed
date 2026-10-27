@@ -1,5 +1,5 @@
 /* MeshSpeed — ekrany czatu i węzłów (etap 1). */
-import { chat, C, sortedConvs, getMessages, markRead, closeConv, sendText, textLimit, byteLen, openDm } from './chat.js';
+import { chat, C, sortedConvs, getMessages, markRead, closeConv, sendText, textLimit, byteLen, openDm, isBlocked } from './chat.js';
 import { R } from './radio.js';
 import { ADV_TYPE, nodeCode } from './protocol.js';
 import { $, esc, nf, ago, plural, store } from './util.js';
@@ -86,12 +86,22 @@ export async function openConversation(key) {
   $('convSub').textContent = conv.kind === 'ch' ? ((ch && ch.name.startsWith('#')) || (conv.title || '').startsWith('#') ? 'kanał hashtag' : conv.idx === 0 ? 'kanał publiczny' : 'kanał prywatny')
     : conv.kind === 'room' ? 'room' : 'wiadomość prywatna';
   $('msgInput').placeholder = conv.kind === 'ch' ? `Wiadomość do ${conv.title}` : 'Wiadomość';
+  $('msgInput').value = ''; $('msgInput').style.height = 'auto';
   await markRead(key);
   msgs = await getMessages(key);
   renderMsgs(true);
   updateCount();
+  onOpenHook(conv);
 }
 export function leaveConversation() { closeConv(); conv = null; }
+export const currentConv = () => conv;
+export const findMsg = (id) => msgs.find((m) => String(m.id) === String(id));
+export const rerenderMsgs = () => conv && renderMsgs(false);
+export function insertText(s) {
+  const t = $('msgInput'); t.value = (t.value ? t.value.replace(/\s*$/, ' ') : '') + s; t.focus(); updateCount();
+}
+let onOpenHook = () => {};
+export const setOnOpen = (fn) => { onOpenHook = fn; };
 
 function renderMsgs(scroll) {
   const el = $('msgList'), cfg = metaCfg();
@@ -99,7 +109,9 @@ function renderMsgs(scroll) {
   for (const m of msgs) {
     const d = new Date(m.ts).toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long' });
     if (d !== day) { day = d; html += `<div class="day">${d === new Date().toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long' }) ? 'dziś' : esc(d)}</div>`; }
-    html += `<div class="msg${m.mine ? ' mine' : ''}" data-mid="${m.id}">${!m.mine && conv.kind !== 'dm' ? `<span class="who">${esc(m.from)}</span>` : ''}<div class="bubble">${mentions(m.text)}</div><div class="meta">${metaHtml(m, cfg)}</div></div>`;
+    const blk = !m.mine && isBlocked(m.from);
+    const reacts = m.reacts && m.reacts.length ? `<div class="chips-r">${m.reacts.map((r) => `<span>${esc(r)}</span>`).join('')}</div>` : '';
+    html += `<div class="msg${m.mine ? ' mine' : ''}${blk ? ' blocked' : ''}" data-mid="${m.id}">${!m.mine && conv.kind !== 'dm' ? `<span class="who">${esc(m.from)}</span>` : ''}<div class="bubble">${blk ? 'Wiadomość od zablokowanego nadawcy' : mentions(m.text)}</div>${reacts}<div class="meta">${metaHtml(m, cfg)}</div></div>`;
   }
   if (!msgs.length) html = `<p class="empty" style="align-self:center">Brak wiadomości. Napisz pierwszą.</p>`;
   const atBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 80;

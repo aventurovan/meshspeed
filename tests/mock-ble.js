@@ -9,13 +9,21 @@
   const contacts = [];
   for (let i = 0; i < 198; i++) { const k = key(i + 10); contacts.push({ k, type: i % 5 === 0 ? 2 : 1, name: (i % 5 === 0 ? 'RPT ' : 'Node ') + i }); }
   contacts[0].k[0] = 0x7c; contacts[0].k[1] = 0x02; contacts[0].name = 'Repeater Skrzyczne';
+  contacts[5].k[0] = 0xa3; contacts[5].k[1] = 0xf1; contacts[5].name = 'RPT Klimczok';
+  contacts[15].k[0] = 0xa3; contacts[15].k[1] = 0xf1; contacts[15].name = 'RPT Daleki';
+  contacts[10].k[0] = 0xe4; contacts[10].k[1] = 0x0d; contacts[10].name = 'RPT Czantoria';
+  contacts[2].name = 'Wojtek'; contacts[2].type = 1;
+  contacts[3].name = 'Room Ogłoszenia SF6'; contacts[3].type = 3;
+  contacts.forEach((c, i) => { c.lat = 49.6 + (i % 13) * 0.03; c.lon = 18.7 + (i % 7) * 0.06; });
+  Object.assign(contacts[0], { lat: 49.68, lon: 19.03 }); Object.assign(contacts[5], { lat: 49.78, lon: 19.08 });
+  Object.assign(contacts[15], { lat: 50.4, lon: 20.2 }); Object.assign(contacts[10], { lat: 49.68, lon: 18.80 }); Object.assign(contacts[2], { lat: 49.62, lon: 18.70 });
   let emit = null, drop = null, timers = [];
   const H = { pub: 17, test: 75 };
   const rx = (code, snr, rssi, pkt) => emit && emit(Uint8Array.from([code, snr & 255, rssi & 255, ...pkt]));
   const queue = [];
   const now = () => Math.floor(Date.now() / 1000);
   function contactFrame(code, c) {
-    return [code, ...c.k, c.type, 0, 0xff, ...new Array(64).fill(0), ...pad(c.name, 32), ...le32(now() - 600), ...le32(49865100), ...le32(18995800), ...le32(now())];
+    return [code, ...c.k, c.type, 0, 0xff, ...new Array(64).fill(0), ...pad(c.name, 32), ...le32(now() - 600), ...le32(Math.round(c.lat * 1e6)), ...le32(Math.round(c.lon * 1e6)), ...le32(now())];
   }
   function advertPacket(c, hops, path) {
     const hdr = (4 << 2) | 1; // advert, flood
@@ -41,6 +49,10 @@
         break;
       }
       case 10: { const m = queue.shift(); out(m || [10]); break; }
+      case 26: { const k = [...b.slice(1, 33)], pw = new TextDecoder().decode(b.slice(33)); out([6, 0, ...k.slice(0, 4), ...le32(4000)]);
+        setTimeout(() => emit && emit(Uint8Array.from([pw === 'tajne' ? 0x85 : 0x86, 0, ...k.slice(0, 6)])), 500);
+        if (pw === 'tajne') setTimeout(() => { queue.push([16, 30, 0, 0, ...k.slice(0, 6), 0xff, 2, ...le32(now()), ...contacts[2].k.slice(0, 4), ...enc.encode('Spotkanie w sobotę')]); emit && emit(Uint8Array.from([0x83])); }, 900);
+        break; }
       case 3: out([0]); setTimeout(() => rx(0x88, 30, -70, [(5 << 2) | 1, (1 << 6) | 1, 0x7c, 0x02, H.test, 9, 9, 42, 42, 42]), 600); setTimeout(() => rx(0x88, 20, -80, [(5 << 2) | 1, (1 << 6) | 2, 0xa3, 0xf1, 0x7c, 0x02, H.test, 9, 9, 42, 42, 42]), 900); break;
       case 2: { const ack = [0xde, 0xad, 0xbe, b[2] + 1]; out([6, 0, ...ack, ...le32(5000)]); if (b[2] >= 1) setTimeout(() => emit && emit(Uint8Array.from([0x82, ...ack, ...le32(2300)])), 400); window.__dmAttempts = b[2] + 1; break; }
       default: out([1, 1]);

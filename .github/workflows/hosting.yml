@@ -1,4 +1,4 @@
-# Wysyła stronę MeshSpeed (katalog strona/meshspeed) na hosting przez FTP.
+# Wysyła na hosting przez FTP: wersję WWW aplikacji (katalog www → meshspeed/) i stronę z wersjami APK (meshspeed/apk/).
 # Uruchom ręcznie: Actions → „Wyślij na hosting” → Run workflow.
 # Wymaga sekretów: FTP_HOST, FTP_USER, FTP_PASSWORD, FTP_DIR (katalog „meshspeed” na serwerze, np. /public_html/meshspeed).
 name: Wyślij na hosting
@@ -22,6 +22,6 @@ jobs:
             echo "::error::Brak sekretów FTP_HOST / FTP_USER / FTP_PASSWORD / FTP_DIR"; exit 1
           fi
           sudo apt-get install -y -qq lftp > /dev/null
-          lftp -u "$FTP_USER","$FTP_PASSWORD" "$FTP_HOST" -e "set cmd:fail-exit yes; set ftp:ssl-allow yes; set ssl:verify-certificate no; set net:max-retries 2; set net:timeout 20; mkdir -p -f $FTP_DIR; mirror -R --verbose strona/meshspeed $FTP_DIR; bye"
-          LIST=$(lftp -u "$FTP_USER","$FTP_PASSWORD" "$FTP_HOST" -e "set cmd:fail-exit yes; set ftp:ssl-allow yes; set ssl:verify-certificate no; cls -1a $FTP_DIR/apk; bye" | tr '\n' ' ')
-          echo "::notice::Strona wysłana do $FTP_DIR — w katalogu apk: $LIST"
+          lftp -u "$FTP_USER","$FTP_PASSWORD" "$FTP_HOST" -e "set cmd:fail-exit yes; set ftp:ssl-allow yes; set ssl:verify-certificate no; set net:max-retries 2; set net:timeout 20; mkdir -p -f $FTP_DIR; mirror -R --verbose www $FTP_DIR; mirror -R --verbose strona/meshspeed/apk $FTP_DIR/apk; bye"
+          LIST=$(lftp -u "$FTP_USER","$FTP_PASSWORD" "$FTP_HOST" -e "set cmd:fail-exit yes; set ftp:ssl-allow yes; set ssl:verify-certificate no; cls -1a $FTP_DIR; bye" | tr '\n' ' ')
+          echo "::notice::Wysłano wersję WWW i stronę APK do $FTP_DIR — na serwerze: $LIST"

@@ -1,0 +1,38 @@
+import subprocess, time, sys
+from playwright.sync_api import sync_playwright
+srv = subprocess.Popen([sys.executable, '-m', 'http.server', '8767', '-d', 'www'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+time.sleep(1); errors = []
+V = '.screen:not([hidden]) '
+try:
+    with sync_playwright() as p:
+        b = p.chromium.launch(); ctx = b.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2)
+        ctx.grant_permissions(['clipboard-read', 'clipboard-write'])
+        ctx.add_init_script(path='tests/mock-ble.js'); pg = ctx.new_page()
+        pg.on('pageerror', lambda e: errors.append(str(e))); pg.on('console', lambda m: errors.append(m.text) if m.type == 'error' and 'tile.openstreetmap' not in m.text and 'Failed to load resource' not in m.text else None)
+        pg.goto('http://localhost:8767/index.html'); pg.wait_for_selector('.dev'); pg.click('.dev >> nth=0'); pg.wait_for_timeout(5000)
+        pg.click('#tabs [data-go=czaty]'); pg.click('#convList [data-conv="ch:1"]'); pg.wait_for_timeout(400)
+        pg.click('#msgList .msg >> nth=0'); pg.wait_for_timeout(300); pg.screenshot(path='/tmp/f1_sheet.png')
+        print('ARKUSZ:', pg.inner_text('#sheetMsg').replace('\n', ' | '))
+        pg.click('#smTrace'); pg.wait_for_timeout(800); pg.screenshot(path='/tmp/f2_trasa.png')
+        print('TRASA:', pg.inner_text('#traceList').replace('\n', ' | '))
+        pg.click(V + '[data-go=back]'); pg.wait_for_timeout(300)
+        pg.click('#msgList .msg >> nth=0'); pg.click('[data-react="👍"]'); pg.wait_for_timeout(800)
+        print('PO REAKCJI:', pg.inner_text('#msgList')[-160:].replace('\n', ' | '))
+        pg.click('#quickBtn'); pg.wait_for_timeout(200); pg.screenshot(path='/tmp/f3_quick.png')
+        pg.click('#qList [data-q="0"]'); print('POLE:', pg.input_value('#msgInput'))
+        pg.click('#quickBtn'); pg.click('#qPos'); print('POZYCJA:', pg.input_value('#msgInput'))
+        pg.click('#msgList .msg >> nth=0'); pg.click('[data-act=block]'); pg.wait_for_timeout(200)
+        assert 'zablokowanego' in pg.inner_text('#msgList')
+        pg.click('#msgList .msg >> nth=0'); pg.click('[data-act=forward]'); pg.wait_for_timeout(200); pg.screenshot(path='/tmp/f4_pick.png')
+        pg.click('#pickList [data-pick="ch:0"]'); pg.wait_for_timeout(600)
+        pg.click(V + '[data-go=back]'); pg.click('#tabs [data-go=wezly]'); pg.click('[data-nf="3"]'); pg.click('[data-dm] >> nth=0'); pg.wait_for_timeout(300)
+        assert pg.is_visible('#roomLogin')
+        pg.fill('#roomPass', 'zle'); pg.click('#roomLoginBtn'); pg.wait_for_timeout(900); print('ZŁE HASŁO toast:', pg.inner_text('#toast'))
+        pg.fill('#roomPass', 'tajne'); pg.click('#roomLoginBtn'); pg.wait_for_timeout(3500)
+        print('ROOM:', pg.inner_text('#msgList').replace('\n', ' | '), '| baner ukryty:', pg.is_hidden('#roomLogin'))
+        pg.screenshot(path='/tmp/f5_room.png')
+        pg.click(V + '[data-go=back]'); pg.click('#tabs [data-go=czaty]'); pg.click('#convList [data-conv="ch:0"]'); pg.wait_for_timeout(300)
+        print('PUBLIC:', pg.inner_text('#msgList').replace('\n', ' | ')[-150:])
+        b.close()
+finally: srv.terminate()
+print('BŁĘDY:', errors)

@@ -8,7 +8,8 @@
 import { ble } from './ble.js';
 import { radio, R, ask } from './radio.js';
 import { RESP, PUSH, PAYLOAD } from './protocol.js';
-import { Emitter, hex, s8, cstr } from './util.js';
+import { Emitter, hex, s8, cstr, store } from './util.js';
+import { waitFrame } from './radio.js';
 import * as db from './db.js';
 
 export const chat = new Emitter(); // zdarzenia: convs, msg (wiadomość dodana/zmieniona)
@@ -32,7 +33,14 @@ function convFor(key, init) {
   else Object.assign(c, Object.fromEntries(Object.entries(init).filter(([, v]) => v != null)));
   return c;
 }
+export const isBlocked = (name) => store.get('blocked', []).includes(name);
+export function setBlocked(name, on) {
+  const b = new Set(store.get('blocked', []));
+  if (on) b.add(name); else b.delete(name);
+  store.set('blocked', [...b]);
+}
 async function touchConv(c, m) {
+  if (!m.mine && isBlocked(m.from)) return;
   c.lastTs = m.ts; c.lastText = m.text; c.lastFrom = m.mine ? 'Ty' : m.from;
   if (!m.mine && openConv !== c.key) c.unread = (c.unread || 0) + 1;
   await db.putConv(c);
@@ -224,3 +232,28 @@ radio.on('ready', async () => {
 });
 ble.on('state', (s) => { if (s !== 'on') for (const [k, w] of acks) { acks.delete(k); w.res(null); } });
 export { syncMessages };
+
+/* ---------- reakcje (wysyłane jako zwykła wiadomość „@[nadawca] emoji”, przypięte lokalnie do wiadomości) ---------- */
+export async function react(conv, m, emoji) {
+  m.reacts = [...(m.reacts || []), emoji];
+  saveSoon(m);
+  return sendText(conv, `@[${m.from}] ${emoji}`);
+}
+
+/* ---------- logowanie do roomu: [26][klucz 32][hasło] → SENT, potem 0x85 (OK) albo 0x86 (odmowa) ---------- */
+export async function roomLogin(conv, password) {
+  if (!R.connected) throw new Error('radio rozłączone');
+  const key = conv.pubKey.match(/../g).map((x) => parseInt(x, 16));
+  const prefix = conv.pubKey.slice(0, 12);
+  const done = waitFrame((b) => (b[0] === PUSH.LOGIN_SUCCESS || b[0] === PUSH.LOGIN_FAIL) && hex(b.subarray(2, 8)) === prefix, 30000);
+  const r = await ask(Uint8Array.of(26, ...key, ...enc.encode(password)), [RESP.SENT, RESP.ERR], 5000);
+  if (r[0] !== RESP.SENT) throw new Error('radio nie zna tego roomu');
+  let b;
+  try { b = await done; } catch { throw new Error('room nie odpowiedział'); }
+  if (b[0] !== PUSH.LOGIN_SUCCESS) throw new Error('nieprawidłowe hasło');
+  const pw = store.get('roomPw', {}); pw[conv.pubKey] = password; store.set('roomPw', pw);
+  conv.loggedIn = Date.now(); await db.putConv(conv); chat.emit('convs');
+  setTimeout(syncMessages, 1500);
+  return true;
+}
+export const roomPassword = (conv) => store.get('roomPw', {})[conv.pubKey] || '';
