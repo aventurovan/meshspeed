@@ -125,7 +125,7 @@ $('qPos').addEventListener('click', () => {
 setOnOpen((conv) => {
   const need = conv.kind === 'room' && !conv.loggedIn;
   $('roomLogin').hidden = !need;
-  if (need) $('roomPass').value = roomPassword(conv);
+  if (need) roomPassword(conv).then((pw) => { $('roomPass').value = pw; });
 });
 $('roomLoginBtn').addEventListener('click', async () => {
   const conv = currentConv();

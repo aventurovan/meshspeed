@@ -58,11 +58,23 @@
         setTimeout(() => emit && emit(Uint8Array.from([0x89, 0, hashes.length, flags, ...tag, 0, 0, 0, 0, ...hashes, ...snrs, 22])), 1200);
         break; }
       case 26: { const k = [...b.slice(1, 33)], pw = new TextDecoder().decode(b.slice(33)); out([6, 0, ...k.slice(0, 4), ...le32(4000)]);
-        setTimeout(() => emit && emit(Uint8Array.from([pw === 'tajne' ? 0x85 : 0x86, 0, ...k.slice(0, 6)])), 500);
+        setTimeout(() => emit && emit(Uint8Array.from([pw === 'tajne' || pw === 'admin' ? 0x85 : 0x86, pw === 'admin' ? 1 : 0, ...k.slice(0, 6)])), 500);
         if (pw === 'tajne') setTimeout(() => { queue.push([16, 30, 0, 0, ...k.slice(0, 6), 0xff, 2, ...le32(now()), ...contacts[2].k.slice(0, 4), ...enc.encode('Spotkanie w sobotę')]); emit && emit(Uint8Array.from([0x83])); }, 900);
         break; }
       case 3: out([0]); setTimeout(() => rx(0x88, 30, -70, [(5 << 2) | 1, (1 << 6) | 1, 0x7c, 0x02, H.test, 9, 9, 42, 42, 42]), 600); setTimeout(() => rx(0x88, 20, -80, [(5 << 2) | 1, (1 << 6) | 2, 0xa3, 0xf1, 0x7c, 0x02, H.test, 9, 9, 42, 42, 42]), 900); break;
-      case 2: { const ack = [0xde, 0xad, 0xbe, b[2] + 1]; out([6, 0, ...ack, ...le32(5000)]); if (b[2] >= 1) setTimeout(() => emit && emit(Uint8Array.from([0x82, ...ack, ...le32(2300)])), 400); window.__dmAttempts = b[2] + 1; break; }
+      case 27: { const k = [...b.slice(1, 33)]; out([6, 0, 1, 2, 3, 4, ...le32(3000)]);
+        const st = [...le16(4120), ...le16(0), ...le16(-117 & 0xffff), ...le16(-92 & 0xffff), ...le32(18204), ...le32(9731), ...le32(4200), ...le32(1051200),
+          ...le32(8000), ...le32(1731), ...le32(15000), ...le32(3204), ...le16(2), ...le16(21 & 0xffff), ...le16(5), ...le16(310), ...le32(52000), ...le32(14)];
+        setTimeout(() => emit && emit(Uint8Array.from([0x87, 0, ...k.slice(0, 6), ...st])), 700); break; }
+      case 39: { const k = [...b.slice(4, 36)]; out([6, 0, 5, 6, 7, 8, ...le32(3000)]);
+        setTimeout(() => emit && emit(Uint8Array.from([0x8b, 0, ...k.slice(0, 6), 1, 116, 0x01, 0x9c, 2, 103, 0x00, 0xd7, 2, 104, 0x82])), 700); break; }
+      case 50: { const tag = [9, 9, 9, 9]; out([6, 0, ...tag, ...le32(3000)]);
+        const e = (c, ago, snr) => [...c.k.slice(0, 4), ...le32(ago), snr & 255];
+        setTimeout(() => emit && emit(Uint8Array.from([0x8c, 0, ...tag, ...le16(3), ...le16(3), ...e(contacts[5], 180, 21), ...e(contacts[10], 660, 6), ...e(contacts[20], 2520, -12)])), 700); break; }
+      case 2: if (b[1] === 1) { out([6, 0, 1, 1, 1, 1, ...le32(3000)]); const cmdTxt = new TextDecoder().decode(b.slice(13)), pre = [...b.slice(7, 13)];
+          const ans = { 'get radio': '> 869.618,62.5,6,8', ver: '> v1.17.1 (14 Aug 2026)', advert: '> OK - Advert sent', reboot: '> OK' }[cmdTxt] || '> ??: ' + cmdTxt;
+          setTimeout(() => { queue.push([16, 30, 0, 0, ...pre, 0, 1, ...le32(now()), ...enc.encode(ans)]); emit && emit(Uint8Array.from([0x83])); }, 600); break; }
+      { const ack = [0xde, 0xad, 0xbe, b[2] + 1]; out([6, 0, ...ack, ...le32(5000)]); if (b[2] >= 1) setTimeout(() => emit && emit(Uint8Array.from([0x82, ...ack, ...le32(2300)])), 400); window.__dmAttempts = b[2] + 1; break; }
       default: out([1, 1]);
     }
   }

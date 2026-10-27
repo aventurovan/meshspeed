@@ -1,0 +1,140 @@
+/* MeshSpeed — Moje repeatery: logowanie, status, telemetria, sąsiedzi, CLI.
+ * Ramki wg firmware: companion_radio/MyMesh.cpp i simple_repeater/MyMesh.cpp (meshcore-dev/MeshCore).
+ *  - logowanie   [26][klucz 32][hasło]            → SENT, potem 0x85 [uprawnienia][prefiks 6] albo 0x86
+ *  - status      [27][klucz 32]                   → SENT, potem 0x87 [0][prefiks 6][RepeaterStats]
+ *  - telemetria  [39][0][0][0][klucz 32]          → SENT, potem 0x8B [0][prefiks 6][Cayenne LPP]
+ *  - sąsiedzi    [50][klucz 32][6][0][ile][od 2][kolejność][dł. prefiksu][losowe 4] → SENT [tag], potem 0x8C [0][tag 4][razem 2][ile 2][wpisy]
+ *  - CLI         [2][1][próba][czas 4][prefiks 6][polecenie] → odpowiedź przychodzi jak wiadomość typu 1 */
+import { ble } from './ble.js';
+import { R, ask, waitFrame } from './radio.js';
+import { RESP } from './protocol.js';
+import { chat } from './chat.js';
+import { Emitter, hex, s8, store } from './util.js';
+import { getSecret, setSecret, removeSecret } from './secrets.js';
+
+export const rpt = new Emitter(); // zdarzenia: change, cli
+const enc = new TextEncoder();
+const keyBytes = (pk) => pk.match(/../g).map((x) => parseInt(x, 16));
+const u32 = (v) => { const b = new Uint8Array(4); new DataView(b.buffer).setUint32(0, v >>> 0, true); return [...b]; };
+const dvOf = (b) => new DataView(b.buffer, b.byteOffset, b.byteLength);
+
+/* stan sesji z repeaterami (w pamięci) */
+export const S = new Map(); // klucz → {loggedIn, admin, status, statusAt, telemetry, neighbours, cli: []}
+export const sess = (pk) => S.get(pk) || S.set(pk, { cli: [] }).get(pk);
+
+/* lista „Moje repeatery” (klucze), hasła w bezpiecznym magazynie */
+export const myList = () => store.get('myRpt', []);
+export function addMine(pk) { const l = myList(); if (!l.includes(pk)) { l.push(pk); store.set('myRpt', l); rpt.emit('change', pk); } }
+export async function removeMine(pk) { store.set('myRpt', myList().filter((x) => x !== pk)); await removeSecret('pw.' + pk); rpt.emit('change', pk); }
+export const savedPassword = (pk) => getSecret('pw.' + pk);
+
+async function request(bytes, pushCode, matchPrefix, ms = 30000) {
+  if (!R.connected) throw new Error('radio rozłączone');
+  const r = await ask(bytes, [RESP.SENT, RESP.ERR], 5000);
+  if (r[0] !== RESP.SENT) throw new Error(r[1] === 2 ? 'radio nie zna tego węzła (brak w kontaktach)' : 'radio odrzuciło polecenie');
+  const est = dvOf(r).getUint32(6, true), tag = hex(r.subarray(2, 6));
+  const wait = Math.max(10000, Math.min(ms, est * 2 + 4000));
+  try { return await waitFrame((b) => b[0] === pushCode && matchPrefix(b, tag), wait); }
+  catch { throw new Error('repeater nie odpowiedział'); }
+}
+const byPrefix = (pk) => (b) => hex(b.subarray(2, 8)) === pk.slice(0, 12);
+
+/* ---------- logowanie ---------- */
+export async function login(pk, password, remember = true) {
+  if (!R.connected) throw new Error('radio rozłączone');
+  const done = waitFrame((b) => (b[0] === 0x85 || b[0] === 0x86) && hex(b.subarray(2, 8)) === pk.slice(0, 12), 30000);
+  const r = await ask(Uint8Array.of(26, ...keyBytes(pk), ...enc.encode(password)), [RESP.SENT, RESP.ERR], 5000);
+  if (r[0] !== RESP.SENT) throw new Error('radio nie zna tego repeatera');
+  let b;
+  try { b = await done; } catch { throw new Error('repeater nie odpowiedział'); }
+  if (b[0] !== 0x85) throw new Error('nieprawidłowe hasło');
+  const s = sess(pk);
+  s.loggedIn = Date.now(); s.admin = (b[1] & 1) === 1;
+  if (remember) { await setSecret('pw.' + pk, password); addMine(pk); }
+  rpt.emit('change', pk);
+  return s;
+}
+
+/* ---------- status ---------- */
+export async function status(pk) {
+  const b = await request(Uint8Array.of(27, ...keyBytes(pk)), 0x87, byPrefix(pk));
+  const d = dvOf(b), o = 8;
+  if (b.length < o + 44) throw new Error('niepełna odpowiedź statusu');
+  const st = {
+    mv: d.getUint16(o, true), queue: d.getUint16(o + 2, true), noise: d.getInt16(o + 4, true), rssi: d.getInt16(o + 6, true),
+    recv: d.getUint32(o + 8, true), sent: d.getUint32(o + 12, true), air: d.getUint32(o + 16, true), uptime: d.getUint32(o + 20, true),
+    sentFlood: d.getUint32(o + 24, true), sentDirect: d.getUint32(o + 28, true), recvFlood: d.getUint32(o + 32, true), recvDirect: d.getUint32(o + 36, true),
+    errors: d.getUint16(o + 40, true), snr: d.getInt16(o + 42, true) / 4,
+    dupDirect: b.length >= o + 48 ? d.getUint16(o + 44, true) : null, dupFlood: b.length >= o + 48 ? d.getUint16(o + 46, true) : null,
+    rxAir: b.length >= o + 52 ? d.getUint32(o + 48, true) : null,
+  };
+  const s = sess(pk); s.status = st; s.statusAt = Date.now();
+  rpt.emit('change', pk);
+  return st;
+}
+
+/* ---------- telemetria (Cayenne LPP) ---------- */
+const LPP = {
+  0: ['Wejście cyfrowe', 1, (d, i) => d.getUint8(i), ''], 1: ['Wyjście cyfrowe', 1, (d, i) => d.getUint8(i), ''],
+  2: ['Wejście analogowe', 2, (d, i) => d.getInt16(i) / 100, ''], 3: ['Wyjście analogowe', 2, (d, i) => d.getInt16(i) / 100, ''],
+  101: ['Natężenie światła', 2, (d, i) => d.getUint16(i), 'lx'], 102: ['Obecność', 1, (d, i) => d.getUint8(i), ''],
+  103: ['Temperatura', 2, (d, i) => d.getInt16(i) / 10, '°C'], 104: ['Wilgotność', 1, (d, i) => d.getUint8(i) / 2, '%'],
+  115: ['Ciśnienie', 2, (d, i) => d.getUint16(i) / 10, 'hPa'], 116: ['Napięcie', 2, (d, i) => d.getUint16(i) / 100, 'V'],
+  117: ['Prąd', 2, (d, i) => d.getUint16(i) / 1000, 'A'], 120: ['Procent', 1, (d, i) => d.getUint8(i), '%'],
+  121: ['Wysokość', 2, (d, i) => d.getInt16(i), 'm'], 128: ['Moc', 2, (d, i) => d.getUint16(i), 'W'],
+  132: ['Kierunek', 2, (d, i) => d.getUint16(i), '°'], 142: ['Przełącznik', 1, (d, i) => d.getUint8(i), ''],
+  136: ['GPS', 9, (d, i) => { const g = (k) => { const v = (d.getUint8(k) << 16) | (d.getUint8(k + 1) << 8) | d.getUint8(k + 2); return v & 0x800000 ? v - 0x1000000 : v; }; return `${(g(i) / 1e4).toFixed(4)}, ${(g(i + 3) / 1e4).toFixed(4)}`; }, ''],
+};
+export function parseLpp(b) {
+  const d = dvOf(b), out = []; // LPP: wartości big-endian
+  for (let i = 0; i + 2 <= b.length;) {
+    const ch = b[i], type = b[i + 1], t = LPP[type];
+    if (!t || i + 2 + t[1] > b.length) break;
+    out.push({ ch, name: t[0], value: t[2](d, i + 2), unit: t[3] });
+    i += 2 + t[1];
+  }
+  return out;
+}
+export async function telemetry(pk) {
+  const b = await request(Uint8Array.of(39, 0, 0, 0, ...keyBytes(pk)), 0x8b, byPrefix(pk));
+  const s = sess(pk); s.telemetry = parseLpp(b.subarray(8)); s.telemetryAt = Date.now();
+  rpt.emit('change', pk);
+  return s.telemetry;
+}
+
+/* ---------- sąsiedzi ---------- */
+export async function neighbours(pk) {
+  const rnd = [...crypto.getRandomValues(new Uint8Array(4))];
+  const req = Uint8Array.of(50, ...keyBytes(pk), 6, 0, 25, 0, 0, 2, 4, ...rnd); // 25 najsilniejszych, prefiks 4 B
+  const b = await request(req, 0x8c, (f, tag) => hex(f.subarray(2, 6)) === tag);
+  const d = dvOf(b);
+  const total = d.getUint16(6, true), n = d.getUint16(8, true), list = [];
+  for (let i = 0, o = 10; i < n && o + 9 <= b.length; i++, o += 9) {
+    const prefix = hex(b.subarray(o, o + 4));
+    const c = [...R.contacts.values()].find((x) => x.pubKey.startsWith(prefix));
+    list.push({ prefix, code: prefix.slice(0, 4).toUpperCase(), name: c ? c.name : null, ago: d.getUint32(o + 4, true), snr: s8(b[o + 8]) / 4 });
+  }
+  const s = sess(pk); s.neighbours = { total, list, at: Date.now() };
+  rpt.emit('change', pk);
+  return s.neighbours;
+}
+
+/* ---------- CLI ---------- */
+export async function cli(pk, command) {
+  const s = sess(pk);
+  s.cli.push({ dir: 'out', text: command, ts: Date.now() });
+  rpt.emit('cli', pk);
+  const ts = Math.floor(Date.now() / 1000);
+  const r = await ask(Uint8Array.of(2, 1, 0, ...u32(ts), ...keyBytes(pk.slice(0, 12)), ...enc.encode(command)), [RESP.SENT, RESP.ERR], 5000);
+  if (r[0] !== RESP.SENT) { s.cli.push({ dir: 'err', text: 'radio odrzuciło polecenie', ts: Date.now() }); rpt.emit('cli', pk); }
+}
+chat.on('cli', ({ prefix, text }) => {
+  const pk = [...R.contacts.keys()].find((k) => k.startsWith(prefix));
+  if (!pk) return;
+  const s = sess(pk);
+  s.cli.push({ dir: 'in', text, ts: Date.now() });
+  if (s.cli.length > 200) s.cli.splice(0, s.cli.length - 200);
+  rpt.emit('cli', pk);
+});
+
+ble.on('state', (st) => { if (st !== 'on') for (const s of S.values()) s.loggedIn = null; });

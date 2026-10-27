@@ -39,7 +39,8 @@ Makieta wszystkich ekranów: artefakt „MeshSpeed – makieta” (strona „Ekr
      z innymi aplikacjami.
 2. ✅ Narzędzia (0.4.0): Discovery (CONTROL_DATA 0x80, odpowiedzi 0x8E), Trace (CMD 36, wynik 0x89, trasa tam
    i z powrotem), Widmo (log RX 0x88 + STATS radio co 2 s), adverty. Linia wzroku — później (potrzebny model terenu).
-3. Moje repeatery: logowanie, status, sąsiedzi, telemetria, CLI, hasła w pęku kluczy / Keystore.
+3. ✅ Moje repeatery (0.5.0): logowanie (26 → 0x85/0x86), status (27 → 0x87, RepeaterStats), telemetria (39 → 0x8B, LPP),
+   sąsiedzi (50 z REQ 0x06 → 0x8C), CLI (wiadomość typu 1, odpowiedź jako wiadomość typu 1), hasła: capacitor-secure-storage-plugin.
 4. Mapper SF6 (logika i API z Mappera SF6, GPS w tle).
 
 ## 4. Zasady współpracy

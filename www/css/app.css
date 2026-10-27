@@ -240,3 +240,20 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .snrbar { width: 60px; height: 4px; border-radius: 2px; background: var(--chip); }
 .snrbar i { display: block; height: 4px; border-radius: 2px; }
 .node .n-r { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; font: 500 12px var(--mono); flex: none; }
+
+/* ===== etap 3: Moje repeatery ===== */
+.bar .pill { margin-left: auto; }
+.rp-login { display: flex; flex-direction: column; gap: 10px; }
+.grid3 .det b { font-size: 15px; }
+.rows.flat { border: 0; padding: 0; background: none; }
+.rows.flat .r { padding: 8px 0; min-height: 0; }
+.cli { padding: 12px; border-radius: 16px; background: #0B110E; border: 1px solid var(--line); display: flex; flex-direction: column; gap: 8px; }
+.cli-out { font: 400 12px var(--mono); display: flex; flex-direction: column; gap: 3px; max-height: 260px; overflow-y: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+.cli-out .o { color: var(--text); } .cli-out .i { color: var(--good); } .cli-out .e { color: var(--bad); }
+.cli-in { display: flex; gap: 8px; }
+.cli-in input { flex: 1; min-width: 0; height: 42px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--line2); background: var(--bg); color: var(--text); font: 400 13px var(--mono); }
+.cli-quick { display: flex; flex-wrap: wrap; gap: 6px; }
+.cli-quick button { height: 32px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--line2); background: transparent; color: var(--muted); font: 400 12px var(--mono); }
+.node.click { cursor: pointer; }
+
+.btn.warnbtn { color: var(--bad); }

@@ -23,6 +23,9 @@ www/                 aplikacja (HTML/CSS/JS bez frameworka i bez budowania)
   js/ui-extra.js     opcje wiadomości, szybkie wiadomości, trasa na mapie, roomy
   js/tools.js        Discovery i Trace (ramki radia)
   js/ui-tools.js     ekrany Narzędzia, Discovery, Trace, Widmo
+  js/secrets.js      hasła w bezpiecznym magazynie (wtyczka capacitor-secure-storage-plugin)
+  js/repeater.js     repeatery: logowanie, status, telemetria (Cayenne LPP), sąsiedzi, CLI
+  js/ui-repeater.js  ekrany Moje repeatery i szczegóły repeatera
   js/app.js          ekrany i nawigacja
   vendor/            Capacitor i wtyczka Bluetooth (kopie z node_modules)
   fonts/             IBM Plex Sans/Mono (licencja OFL w OFL-IBM-Plex.txt)
@@ -50,11 +53,21 @@ tests/               atrapa radia i test w Playwright (nie trafia do aplikacji)
 
 ## Test w przeglądarce
 
-`python3 tests/test_etap0.py` i `tests/test_etap1.py`, `test_etap1b.py`, `test_etap2.py` — uruchamiają stronę z atrapą radia (`tests/mock-ble.js`) i sprawdza Parowanie,
+`python3 tests/test_etap0.py` i `tests/test_etap1.py`, `test_etap1b.py`, `test_etap2.py`, `test_etap3.py` — uruchamiają stronę z atrapą radia (`tests/mock-ble.js`) i sprawdza Parowanie,
 Pulpit, advert, Ustawienia i ponowne łączenie. W Chrome na komputerze aplikację można też otworzyć z prawdziwym
 radiem przez Web Bluetooth (wybór radia w oknie systemowym).
 
 ## Historia zmian
+
+### 0.5.0 — etap 3 (Moje repeatery)
+- Moje repeatery: lista zapisanych repeaterów i roomów (bateria, czas pracy, rola), dodawanie z kontaktów radia.
+- Szczegóły repeatera: logowanie (administrator / gość), automatyczne logowanie zapisanym hasłem, status
+  (bateria, czas pracy, szum, pakiety, kolejka, SNR, czas nadawania, błędy), sąsiedzi z SNR i czasem,
+  telemetria (napięcie, temperatura, wilgotność i inne czujniki), Wyślij advert, Restart.
+- Zdalne CLI z gotowymi poleceniami (get radio, get name, ver, clock…) i historią odpowiedzi.
+- Hasła repeaterów i roomów w bezpiecznym magazynie telefonu (iOS: pęk kluczy, Android: Keystore);
+  hasła roomów z 0.3.0 przenoszone automatycznie. W wersji WWW — pamięć przeglądarki.
+- Repeatery na liście Węzłów otwierają szczegóły; kafle Moje repeatery i Telemetria w Narzędziach.
 
 ### 0.4.0 — etap 2 (narzędzia)
 - Narzędzia: stan radia (bateria, szum, pakiety/min, modulacja, firmware, węzły w zasięgu), kafle narzędzi

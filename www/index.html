@@ -190,6 +190,41 @@
     </div>
   </section>
 
+  <!-- ===== Moje repeatery ===== -->
+  <section class="screen" id="scr-repeatery" hidden>
+    <header class="bar"><button class="back" data-go="back" aria-label="Wróć"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><div class="bar-t"><h1>Moje repeatery</h1><span class="sub" id="rlSub"></span></div></header>
+    <div class="scroll pad">
+      <div class="node-list" id="rlList"></div>
+      <span class="label">DODAJ Z KONTAKTÓW</span>
+      <label for="rlSearch" class="sr">Szukaj repeatera</label>
+      <input id="rlSearch" class="search" placeholder="Szukaj repeatera po nazwie lub kodzie">
+      <div class="node-list" id="rlAdd"></div>
+    </div>
+  </section>
+
+  <!-- ===== Repeater – szczegóły ===== -->
+  <section class="screen" id="scr-repeater" hidden>
+    <header class="bar"><button class="back" data-go="back" aria-label="Wróć"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><div class="bar-t"><h1 id="rpName"></h1><span class="sub" id="rpSub"></span></div><span class="pill" id="rpRole"></span></header>
+    <div class="scroll pad">
+      <section class="card rp-login" id="rpLogin">
+        <span class="label">LOGOWANIE</span>
+        <div class="rl-row"><label for="rpPass" class="sr">Hasło repeatera</label><input id="rpPass" type="password" placeholder="Hasło (puste = gość)"><button class="btn primary" id="rpLoginBtn">Zaloguj</button></div>
+        <label class="check"><input type="checkbox" id="rpRemember" checked> Zapamiętaj hasło na tym telefonie</label>
+      </section>
+      <div class="grid3" id="rpTiles"></div>
+      <div class="grid2" id="rpActs"></div>
+      <section class="card" id="rpNbCard" hidden><div class="row-head"><span class="label">SĄSIEDZI (SŁYSZANI BEZPOŚREDNIO)</span><span class="label" id="rpNbAt"></span></div><div class="rxlog" id="rpNb"></div></section>
+      <section class="card" id="rpTelCard" hidden><div class="row-head"><span class="label">TELEMETRIA</span><span class="label" id="rpTelAt"></span></div><div class="card rows flat" id="rpTel"></div></section>
+      <section class="cli" aria-label="Zdalne CLI">
+        <span class="label">CLI</span>
+        <div class="cli-out" id="rpCli"></div>
+        <div class="cli-in"><label for="rpCmd" class="sr">Polecenie CLI</label><input id="rpCmd" placeholder="polecenie, np. get radio" autocapitalize="off" autocorrect="off" spellcheck="false"><button class="btn primary" id="rpCmdBtn">Wyślij</button></div>
+        <div class="cli-quick" id="rpQuick"></div>
+      </section>
+      <button class="row-btn danger" id="rpForget">Usuń z Moich repeaterów</button>
+    </div>
+  </section>
+
   <!-- ===== Ekrany z kolejnych etapów ===== -->
   <section class="screen" id="scr-wkrotce" hidden>
     <header class="bar"><button class="back" data-go="back" aria-label="Wróć"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1 id="soonTitle"></h1></header>

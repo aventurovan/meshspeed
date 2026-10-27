@@ -10,6 +10,7 @@ import { radio, R, ask } from './radio.js';
 import { RESP, PUSH, PAYLOAD } from './protocol.js';
 import { Emitter, hex, s8, cstr, store } from './util.js';
 import { waitFrame } from './radio.js';
+import { getSecret, setSecret } from './secrets.js';
 import * as db from './db.js';
 
 export const chat = new Emitter(); // zdarzenia: convs, msg (wiadomość dodana/zmieniona)
@@ -151,7 +152,7 @@ async function onContactMsg(b) {
   const m = { conv: 'dm:' + key, ts: Date.now(), sentTs: ts, from, text, mine: false, snr: s8(b[1]) / 4, hops, rx: 1, direct: pathLen === 0xff };
   const e = claimRx((x) => x.type === PAYLOAD.TXT_MSG && x.src === parseInt(prefix.slice(0, 2), 16) && (hops == null || x.hops === hops));
   if (e) { e.msg = m; m.path = e.path; m.hs = e.hs; m.rx = e.count; }
-  if (type === 1) return; // odpowiedź CLI — trafi do ekranu repeatera (etap 3)
+  if (type === 1) { chat.emit('cli', { prefix, text }); return; } // odpowiedź CLI repeatera
   await db.addMsg(m);
   const kind = contact && contact.type === 3 ? 'room' : 'dm';
   await touchConv(convFor(m.conv, { kind, title: contact ? contact.name : prefix.toUpperCase(), pubKey: key }), m);
@@ -251,9 +252,13 @@ export async function roomLogin(conv, password) {
   let b;
   try { b = await done; } catch { throw new Error('room nie odpowiedział'); }
   if (b[0] !== PUSH.LOGIN_SUCCESS) throw new Error('nieprawidłowe hasło');
-  const pw = store.get('roomPw', {}); pw[conv.pubKey] = password; store.set('roomPw', pw);
+  await setSecret('pw.' + conv.pubKey, password);
   conv.loggedIn = Date.now(); await db.putConv(conv); chat.emit('convs');
   setTimeout(syncMessages, 1500);
   return true;
 }
-export const roomPassword = (conv) => store.get('roomPw', {})[conv.pubKey] || '';
+export async function roomPassword(conv) {
+  const old = store.get('roomPw', null); // przeniesienie haseł z wersji 0.3.0 do bezpiecznego magazynu
+  if (old) { for (const [k, v] of Object.entries(old)) await setSecret('pw.' + k, v); store.del('roomPw'); }
+  return (await getSecret('pw.' + conv.pubKey)) || '';
+}

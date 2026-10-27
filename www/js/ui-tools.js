@@ -40,9 +40,9 @@ function airtimeMs(sf, bwHz, cr, len = 60) {
 const TILES = [
   ['discovery', 'Discovery', 'Kto słyszy mnie bezpośrednio'], ['trace', 'Trace', 'SNR na każdym hopie'],
   ['widmo', 'Widmo', 'Szum, ruch, zajętość eteru'], ['advert', 'Advert', 'Ogłoś swój węzeł'],
-  ['repeatery', 'Repeater CLI', 'Status, sąsiedzi, ustawienia (etap 3)'], ['repeatery', 'Telemetria', 'Historia z repeaterów (etap 3)'],
+  ['repeatery', 'Moje repeatery', 'Status, sąsiedzi, CLI'], ['repeatery', 'Telemetria', 'Czujniki i bateria repeaterów'],
 ];
-$('toolTiles').innerHTML = TILES.map(([k, l, s], i) => `<button class="tool${i > 3 ? ' off' : ''}" data-tool="${k}"><b>${l}</b><span>${s}</span></button>`).join('');
+$('toolTiles').innerHTML = TILES.map(([k, l, s], i) => `<button class="tool" data-tool="${k}"><b>${l}</b><span>${s}</span></button>`).join('');
 $('toolTiles').addEventListener('click', (e) => {
   const b = e.target.closest('[data-tool]');
   if (!b) return;
