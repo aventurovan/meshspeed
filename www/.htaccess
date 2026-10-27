@@ -1,0 +1,11 @@
+# MeshSpeed (wersja WWW): przeglądarka zawsze sprawdza, czy pliki aplikacji się zmieniły,
+# żeby po aktualizacji od razu widać było nową wersję (hosting domyślnie trzyma JS/CSS 4 h).
+<IfModule mod_expires.c>
+  ExpiresActive Off
+</IfModule>
+<IfModule mod_headers.c>
+  <FilesMatch "\.(html|js|css|json)$">
+    Header unset Expires
+    Header set Cache-Control "no-cache, must-revalidate"
+  </FilesMatch>
+</IfModule>
