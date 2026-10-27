@@ -11,6 +11,13 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+      - name: Wersja w adresach plików (hosting trzyma JS/CSS w pamięci przeglądarki 4 h)
+        run: |
+          V=$(git rev-parse --short HEAD)
+          sed -i -E "s#(from '\./[A-Za-z0-9_-]+\.js)'#\1?v=$V'#g" www/js/*.js
+          sed -i -E "s#(src|href)=\"(js/app\.js|css/app\.css|vendor/[A-Za-z0-9_.-]+)(\?v=[^\"]*)?\"#\1=\"\2?v=$V\"#g" www/index.html
+          grep -c "?v=$V" www/index.html www/js/app.js
+
       - name: Wysyłka przez FTP
         env:
           FTP_HOST: ${{ secrets.FTP_HOST }}
