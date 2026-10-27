@@ -22,5 +22,6 @@ jobs:
             echo "::error::Brak sekretów FTP_HOST / FTP_USER / FTP_PASSWORD / FTP_DIR"; exit 1
           fi
           sudo apt-get install -y -qq lftp > /dev/null
-          lftp -u "$FTP_USER","$FTP_PASSWORD" "$FTP_HOST" -e "set ftp:ssl-allow yes; set ssl:verify-certificate no; set net:max-retries 2; mkdir -p $FTP_DIR; mirror -R --verbose strona/meshspeed $FTP_DIR; bye"
-          echo "::notice::Strona wysłana do $FTP_DIR"
+          lftp -u "$FTP_USER","$FTP_PASSWORD" "$FTP_HOST" -e "set cmd:fail-exit yes; set ftp:ssl-allow yes; set ssl:verify-certificate no; set net:max-retries 2; set net:timeout 20; mkdir -p -f $FTP_DIR; mirror -R --verbose strona/meshspeed $FTP_DIR; bye"
+          LIST=$(lftp -u "$FTP_USER","$FTP_PASSWORD" "$FTP_HOST" -e "set cmd:fail-exit yes; set ftp:ssl-allow yes; set ssl:verify-certificate no; cls -1a $FTP_DIR/apk; bye" | tr '\n' ' ')
+          echo "::notice::Strona wysłana do $FTP_DIR — w katalogu apk: $LIST"
