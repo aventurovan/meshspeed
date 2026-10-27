@@ -1,0 +1,16 @@
+# Pliki APK: właściwy typ (telefon od razu proponuje instalację) i pobieranie zamiast wyświetlania
+AddType application/vnd.android.package-archive .apk
+<IfModule mod_headers.c>
+  <FilesMatch "\.apk$">
+    Header set Content-Disposition "attachment"
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+</IfModule>
+# Pliki pomocnicze z sumami SHA-256 nie są do pobierania
+<IfModule mod_authz_core.c>
+  <FilesMatch "\.sha256$">
+    Require all denied
+  </FilesMatch>
+</IfModule>
+DirectoryIndex index.php
+Options -Indexes

@@ -1,0 +1,26 @@
+# Wysyła stronę MeshSpeed (katalog strona/meshspeed) na hosting przez FTP.
+# Uruchom ręcznie: Actions → „Wyślij na hosting” → Run workflow.
+# Wymaga sekretów: FTP_HOST, FTP_USER, FTP_PASSWORD, FTP_DIR (katalog „meshspeed” na serwerze, np. /public_html/meshspeed).
+name: Wyślij na hosting
+
+on:
+  workflow_dispatch:
+
+jobs:
+  upload:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Wysyłka przez FTP
+        env:
+          FTP_HOST: ${{ secrets.FTP_HOST }}
+          FTP_USER: ${{ secrets.FTP_USER }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          FTP_DIR: ${{ secrets.FTP_DIR }}
+        run: |
+          if [ -z "$FTP_HOST" ] || [ -z "$FTP_USER" ] || [ -z "$FTP_PASSWORD" ] || [ -z "$FTP_DIR" ]; then
+            echo "::error::Brak sekretów FTP_HOST / FTP_USER / FTP_PASSWORD / FTP_DIR"; exit 1
+          fi
+          sudo apt-get install -y -qq lftp > /dev/null
+          lftp -u "$FTP_USER","$FTP_PASSWORD" "$FTP_HOST" -e "set ftp:ssl-allow yes; set ssl:verify-certificate no; set net:max-retries 2; mkdir -p $FTP_DIR; mirror -R --verbose strona/meshspeed $FTP_DIR; bye"
+          echo "::notice::Strona wysłana do $FTP_DIR"

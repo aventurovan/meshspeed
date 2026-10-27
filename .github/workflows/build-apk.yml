@@ -72,6 +72,19 @@ jobs:
           cp "$APK" "../out/meshspeed-$VER.apk"
           ls -l ../out
 
+      - name: Wysyłka APK na hosting (jeśli ustawione sekrety FTP)
+        env:
+          FTP_HOST: ${{ secrets.FTP_HOST }}
+          FTP_USER: ${{ secrets.FTP_USER }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          FTP_DIR: ${{ secrets.FTP_DIR }}
+        run: |
+          if [ -z "$FTP_HOST" ] || [ -z "$FTP_DIR" ]; then echo "Brak sekretów FTP — APK tylko jako artefakt"; exit 0; fi
+          sudo apt-get install -y -qq lftp > /dev/null
+          F=$(ls out/*.apk | head -1)
+          lftp -u "$FTP_USER","$FTP_PASSWORD" "$FTP_HOST" -e "set ftp:ssl-allow yes; set ssl:verify-certificate no; set net:max-retries 2; mkdir -p $FTP_DIR/apk; put -O $FTP_DIR/apk $F; bye"
+          echo "::notice::Wysłano $(basename $F) do $FTP_DIR/apk — aplikacja jest na https://meshcoresouth.pl/meshspeed/apk/"
+
       - uses: actions/upload-artifact@v4
         with:
           name: meshspeed-apk
