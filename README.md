@@ -20,6 +20,9 @@ www/                 aplikacja (HTML/CSS/JS bez frameworka i bez budowania)
   js/db.js           historia wiadomości na telefonie (IndexedDB)
   js/chat.js         czat: kanały, odbiór, wysyłka z potwierdzeniem, trasa z logu odbioru
   js/ui-chat.js      ekrany Czaty, Rozmowa, Węzły, Ustawienia → Czaty
+  js/ui-extra.js     opcje wiadomości, szybkie wiadomości, trasa na mapie, roomy
+  js/tools.js        Discovery i Trace (ramki radia)
+  js/ui-tools.js     ekrany Narzędzia, Discovery, Trace, Widmo
   js/app.js          ekrany i nawigacja
   vendor/            Capacitor i wtyczka Bluetooth (kopie z node_modules)
   fonts/             IBM Plex Sans/Mono (licencja OFL w OFL-IBM-Plex.txt)
@@ -47,11 +50,21 @@ tests/               atrapa radia i test w Playwright (nie trafia do aplikacji)
 
 ## Test w przeglądarce
 
-`python3 tests/test_etap0.py` i `tests/test_etap1.py` — uruchamiają stronę z atrapą radia (`tests/mock-ble.js`) i sprawdza Parowanie,
+`python3 tests/test_etap0.py` i `tests/test_etap1.py`, `test_etap1b.py`, `test_etap2.py` — uruchamiają stronę z atrapą radia (`tests/mock-ble.js`) i sprawdza Parowanie,
 Pulpit, advert, Ustawienia i ponowne łączenie. W Chrome na komputerze aplikację można też otworzyć z prawdziwym
 radiem przez Web Bluetooth (wybór radia w oknie systemowym).
 
 ## Historia zmian
+
+### 0.4.0 — etap 2 (narzędzia)
+- Narzędzia: stan radia (bateria, szum, pakiety/min, modulacja, firmware, węzły w zasięgu), kafle narzędzi
+  i log odbioru na żywo.
+- Discovery: zapytanie zero-hop, odpowiedzi repeaterów i roomów na bieżąco — SNR u nas i u nich, RSSI,
+  odległość, historia ostatnich prób.
+- Trace: budowanie trasy z repeaterów (wyszukiwanie, „w zasięgu” na górze), pakiet tam i z powrotem,
+  SNR każdego hopu i czas powrotu; przycisk „Trace” przy repeaterze na liście Węzłów.
+- Widmo: stan kanału, ostatni RSSI, szum, zajętość eteru, pakiety/min, wykres szumu i pakietów
+  (1 min / 10 min / 1 h) z kolorami typów, lista ruchu; szum odczytywany co 2 s na ekranach narzędzi.
 
 ### 0.3.0 — etap 1, część 2
 - Po dotknięciu wiadomości: reakcje (wysyłane jako „@[nadawca] emoji”), szczegóły (hopy, SNR, hash ścieżki, ×odebrano,

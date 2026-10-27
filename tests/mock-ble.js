@@ -20,7 +20,7 @@
   let emit = null, drop = null, timers = [];
   const H = { pub: 17, test: 75 };
   const rx = (code, snr, rssi, pkt) => emit && emit(Uint8Array.from([code, snr & 255, rssi & 255, ...pkt]));
-  const queue = [];
+  const queue = []; let air = 0;
   const now = () => Math.floor(Date.now() / 1000);
   function contactFrame(code, c) {
     return [code, ...c.k, c.type, 0, 0xff, ...new Array(64).fill(0), ...pad(c.name, 32), ...le32(now() - 600), ...le32(Math.round(c.lat * 1e6)), ...le32(Math.round(c.lon * 1e6)), ...le32(now())];
@@ -37,7 +37,7 @@
       case 1: out([5, 1, 22, 22, ...SELF, ...le32(49865200), ...le32(18995900), 0, 0, 0, 1, ...le32(869618), ...le32(62500), 6, 8, ...enc.encode('Pawlo_Bielsko')]); break;
       case 6: out([0]); break;
       case 20: out([12, ...le16(3905), ...le32(336), ...le32(2048)]); break;
-      case 56: if (b[1] === 0) out([24, 0, ...le16(3905), ...le32(55680), 0, 0, 0]); else if (b[1] === 1) out([24, 1, ...le16(-119 & 0xffff), -104 & 255, 14, ...le32(120), ...le32(900)]); else out([1, 6]); break;
+      case 56: if (b[1] === 0) out([24, 0, ...le16(3905), ...le32(55680), 0, 0, 0]); else if (b[1] === 1) { air += 3; out([24, 1, ...le16((-119 + Math.round(Math.random() * 3)) & 0xffff), -104 & 255, 14, ...le32(120 + air), ...le32(900 + air * 2)]); } else out([1, 6]); break;
       case 40: out([21, ...enc.encode('gps:1,gps_interval:0')]); break;
       case 4: out([2, ...le32(contacts.length)]); contacts.forEach((c, i) => setTimeout(() => emit && emit(Uint8Array.from(contactFrame(3, c))), 20 + i)); setTimeout(() => emit && emit(Uint8Array.from([4, ...le32(now())])), 40 + contacts.length); break;
       case 7: out([0]); window.__adverts = (window.__adverts || 0) + 1; break;
@@ -49,6 +49,14 @@
         break;
       }
       case 10: { const m = queue.shift(); out(m || [10]); break; }
+      case 55: { out([0]); const tag = b.slice(3, 7);
+        [[contacts[0], 34, -62, 29], [contacts[5], 9, -96, 4]].forEach(([c, snr, rssi, up], i) => setTimeout(() => emit && emit(Uint8Array.from([0x8e, snr & 255, rssi & 255, 0, 0x92, up & 255, ...tag, ...c.k.slice(0, 8)])), 700 + i * 500));
+        break; }
+      case 36: { const tag = b.slice(1, 5), flags = b[9], hashes = [...b.slice(10)], sz = 1 << (flags & 3), n = hashes.length / sz;
+        out([6, 0, ...tag, ...le32(3000)]);
+        const snrs = Array.from({ length: n }, (_, i) => (30 - i * 9) & 255);
+        setTimeout(() => emit && emit(Uint8Array.from([0x89, 0, hashes.length, flags, ...tag, 0, 0, 0, 0, ...hashes, ...snrs, 22])), 1200);
+        break; }
       case 26: { const k = [...b.slice(1, 33)], pw = new TextDecoder().decode(b.slice(33)); out([6, 0, ...k.slice(0, 4), ...le32(4000)]);
         setTimeout(() => emit && emit(Uint8Array.from([pw === 'tajne' ? 0x85 : 0x86, 0, ...k.slice(0, 6)])), 500);
         if (pw === 'tajne') setTimeout(() => { queue.push([16, 30, 0, 0, ...k.slice(0, 6), 0xff, 2, ...le32(now()), ...contacts[2].k.slice(0, 4), ...enc.encode('Spotkanie w sobotę')]); emit && emit(Uint8Array.from([0x83])); }, 900);
@@ -71,11 +79,12 @@
         queue.push([16, 36, 0, 0, ...contacts[1].k.slice(0, 6), 1, 0, ...le32(now() - 3), ...enc.encode('Cześć, tu Node 1')]);
         emit && emit(Uint8Array.from([0x83]));
       }, 2600));
+      timers.push(setInterval(() => rx(0x88, (Math.random() * 40 - 10) | 0, -70 - ((Math.random() * 40) | 0), [((1 + ((Math.random() * 5) | 0)) << 2) | 1, (1 << 6) | 1, 0x7c, 0x02, 1, 2, 3, 4, 5, (Math.random() * 255) | 0]), 1500));
       timers.push(setTimeout(() => rx(0x88, 10, -95, [(5 << 2) | 1, (1 << 6) | 2, 0xe4, 0x0d, 0x19, 0xbe, H.test, 1, 2, 77, 77, 77]), 3200));
       timers.push(setTimeout(() => rx(0x88, 8, -97, [(5 << 2) | 1, (1 << 6) | 4, 0xe4, 0x0d, 0xa3, 0xf1, 0x7c, 0x02, 0x55, 0x55, H.test, 1, 2, 77, 77, 77]), 3600));
     },
     write(b) { reply(b); return Promise.resolve(); },
-    disconnect() { timers.forEach(clearTimeout); timers = []; emit = null; },
+    disconnect() { timers.forEach((x) => { clearTimeout(x); clearInterval(x); }); timers = []; emit = null; },
     kill() { const d = drop; this.disconnect(); d && d(); },
   };
 })();

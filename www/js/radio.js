@@ -21,6 +21,8 @@ export const R = {
   contactsCount: null,
   heard: new Map(), // kod sąsiada → {ts, snr}
   lastAdvert: store.get('lastAdvert', null),
+  rxLog: [], // ostatnie odebrane pakiety (Widmo, Narzędzia)
+  radioStats: [], // próbki: {ts, noise, rssi, snr, txAir, rxAir}
 };
 
 const log = (m) => radio.emit('log', m);
@@ -57,7 +59,11 @@ ble.on('frame', (b) => {
     case RESP.STATS: {
       const x = parseStats(b);
       if (x.type === STATS.CORE) { R.uptime = x.uptime; R.queue = x.queue; if (x.mv) { R.battMv = x.mv; R.battAt = Date.now(); } }
-      if (x.type === STATS.RADIO) R.noise = x.noise;
+      if (x.type === STATS.RADIO) {
+        R.noise = x.noise;
+        R.radioStats.push({ ts: Date.now(), noise: x.noise, rssi: x.lastRssi, snr: x.lastSnr, txAir: x.txAir, rxAir: x.rxAir });
+        if (R.radioStats.length > 3000) R.radioStats.splice(0, R.radioStats.length - 3000);
+      }
       changed();
       break;
     }
@@ -80,6 +86,8 @@ function onRx(b) {
   const p = parseRxLog(b);
   if (!p) return;
   const now = Date.now();
+  R.rxLog.push({ ts: now, type: p.type, route: p.route, hops: p.hops, path: p.path, snr: p.snr, rssi: p.rssi, len: p.payload.length });
+  if (R.rxLog.length > 2000) R.rxLog.splice(0, R.rxLog.length - 2000);
   radio.emit('rx', p);
   if (p.flood && p.hops > 0) {
     // ostatni hop ścieżki to repeater, którego słyszymy bezpośrednio
@@ -160,6 +168,21 @@ ble.on('state', async (s) => {
 });
 
 /* ---------- akcje ---------- */
+export async function pollRadioStats() {
+  if (R.connected) await quiet(() => ask(cmd.stats(STATS.RADIO), [RESP.STATS, RESP.ERR], 2500));
+}
+export const packetsPerMin = (now = Date.now()) => R.rxLog.filter((p) => now - p.ts <= 60000).length;
+/* zajętość eteru w % z przyrostu czasu nadawania i odbioru (radio podaje sekundy) */
+export function airtimePct(windowMs = 10 * 60 * 1000) {
+  const s = R.radioStats, now = Date.now();
+  if (s.length < 2) return null;
+  const last = s[s.length - 1];
+  const first = s.find((x) => now - x.ts <= windowMs) || s[0];
+  const dt = (last.ts - first.ts) / 1000;
+  if (dt < 50) return null;
+  return Math.max(0, Math.min(100, (((last.txAir - first.txAir) + (last.rxAir - first.rxAir)) / dt) * 100));
+}
+
 export async function sendAdvert(flood) {
   const r = await ask(cmd.advert(flood), [RESP.OK, RESP.ERR], 4000);
   if (r[0] !== RESP.OK) throw new Error('radio odrzuciło advert');

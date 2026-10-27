@@ -6,8 +6,9 @@ import { $, esc, nf, ago, uptime, battPct, distBearing, fmtDist, store, plural }
 import { chat } from './chat.js';
 import { initChatUi, renderCzaty, renderWezly, renderUstCzaty, renderPulpitChats, leaveConversation } from './ui-chat.js';
 import { initExtraUi, closeSheets } from './ui-extra.js';
+import { initToolsUi, renderNarzedzia, renderDiscovery, renderTrace, renderWidmo } from './ui-tools.js';
 
-export const VERSION = '0.3.0';
+export const VERSION = '0.4.0';
 
 /* ---------- ikony (jedna ścieżka SVG każda) ---------- */
 const I = {
@@ -27,11 +28,7 @@ const icon = (d, w = 22) => `<svg width="${w}" height="${w}" viewBox="0 0 24 24"
 
 /* ---------- ekrany jeszcze w budowie ---------- */
 const SOON = {
-  narzedzia: ['Narzędzia', 'Discovery, Trace i Widmo kanału — etap 2.'],
   mapper: ['Mapper', 'Mapowanie zasięgu SF6 z zapisem do bazy Mappera SF6 — etap 4.'],
-  discovery: ['Discovery', 'Sprawdzanie, kto słyszy Twoje radio bezpośrednio — etap 2.'],
-  trace: ['Trace', 'Śledzenie trasy z SNR na każdym hopie — etap 2.'],
-  widmo: ['Widmo', 'Szum, zajętość eteru, pakiety na minutę i log ruchu — etap 2.'],
   szybkie: ['Szybkie wiadomości', 'Szablony otwierasz w rozmowie przyciskiem obok pola wiadomości. Tam też wstawisz swoją pozycję.'],
   repeatery: ['Moje repeatery', 'Logowanie, status, sąsiedzi, telemetria i CLI z zapisanymi hasłami — etap 3.'],
 };
@@ -57,9 +54,14 @@ function show(name, push = true) {
   if (name === 'czaty') renderCzaty();
   if (name === 'wezly') renderWezly();
   if (name === 'ustczaty') renderUstCzaty();
+  if (name === 'narzedzia') renderNarzedzia();
+  if (name === 'discovery') renderDiscovery();
+  if (name === 'trace') renderTrace();
+  if (name === 'widmo') renderWidmo();
 }
 initChatUi(show);
 initExtraUi(show, (m) => toast(m));
+initToolsUi({ go: show, toast: (m) => toast(m), openAdvert: () => openSheet(), current: () => current });
 chat.on('convs', () => { if (current === 'czaty') renderCzaty(); if (current === 'pulpit') renderPulpitChats(); });
 function back() { show(history.pop() || 'pulpit', false); }
 
@@ -245,7 +247,7 @@ function renderSettings() {
     ['Połączenie', ble.state === 'on' ? 'Bluetooth' : ble.state === 'off' ? 'rozłączone' : 'łączenie…'],
   ];
   $('radioRows').innerHTML = rows.map(([k, v]) => `<div class="r"><span class="k">${esc(k)}</span><span class="v">${esc(v)}</span></div>`).join('');
-  $('aboutRows').innerHTML = `<div class="r"><span class="k">Wersja</span><span class="v">${VERSION} (etap 1)</span></div>`;
+  $('aboutRows').innerHTML = `<div class="r"><span class="k">Wersja</span><span class="v">${VERSION} (etap 2)</span></div>`;
   $('btnDisconnect').textContent = ble.state === 'off' ? 'Połącz ponownie' : 'Rozłącz';
 }
 $('btnDisconnect').addEventListener('click', () => {

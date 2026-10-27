@@ -131,6 +131,65 @@
     <div class="scroll pad trace-list" id="traceList"></div>
   </section>
 
+  <!-- ===== Narzędzia ===== -->
+  <section class="screen" id="scr-narzedzia" hidden>
+    <div class="scroll pad">
+      <h1 class="h1">Narzędzia</h1>
+      <section class="card stat6" id="toolStats" aria-label="Stan radia"></section>
+      <div class="grid2" id="toolTiles"></div>
+      <section class="card" aria-label="Log odbioru na żywo">
+        <div class="row-head"><span class="label">LOG ODBIORU NA ŻYWO</span><button class="link" data-go="widmo">Pełny widok</button></div>
+        <div class="rxlog" id="toolRx"></div>
+      </section>
+    </div>
+  </section>
+
+  <!-- ===== Discovery ===== -->
+  <section class="screen" id="scr-discovery" hidden>
+    <header class="bar"><button class="back" data-go="back" aria-label="Wróć"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><div class="bar-t"><h1>Discovery</h1><span class="sub">kto słyszy Twoje radio bezpośrednio</span></div></header>
+    <div class="scroll pad">
+      <button class="btn primary big" id="discBtn">Wyślij discovery</button>
+      <p class="muted small" id="discInfo">Radio wysyła zapytanie zero-hop. Odpowiadają repeatery i roomy w zasięgu bezpośrednim — zwykle w ciągu kilku sekund.</p>
+      <div class="node-list" id="discList"></div>
+      <span class="label" id="discHistLabel" hidden>POPRZEDNIE</span>
+      <div class="card rows" id="discHist" hidden></div>
+    </div>
+  </section>
+
+  <!-- ===== Trace ===== -->
+  <section class="screen" id="scr-trace" hidden>
+    <header class="bar"><button class="back" data-go="back" aria-label="Wróć"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><div class="bar-t"><h1>Trace</h1><span class="sub">SNR na każdym hopie, tam i z powrotem</span></div></header>
+    <div class="scroll pad">
+      <span class="label">TRASA</span>
+      <div class="route" id="trRoute"></div>
+      <p class="muted small" id="trRouteInfo"></p>
+      <button class="btn primary big" id="trBtn">Wyślij trace</button>
+      <div id="trResult"></div>
+      <span class="label">DODAJ REPEATER</span>
+      <label for="trSearch" class="sr">Szukaj repeatera</label>
+      <input id="trSearch" class="search" placeholder="Szukaj po nazwie lub kodzie">
+      <div class="node-list" id="trPick"></div>
+    </div>
+  </section>
+
+  <!-- ===== Widmo ===== -->
+  <section class="screen" id="scr-widmo" hidden>
+    <header class="bar"><button class="back" data-go="back" aria-label="Wróć"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1>Widmo</h1></header>
+    <div class="scroll pad">
+      <section class="card ch-state" id="wState"></section>
+      <div class="grid4" id="wStats"></div>
+      <section class="card" aria-label="Wykres kanału">
+        <div class="row-head"><span class="label">KANAŁ</span><div class="seg" id="wRange"></div></div>
+        <div id="wChart" class="chart"></div>
+        <div class="legend" id="wLegend"></div>
+      </section>
+      <section class="card">
+        <div class="row-head"><span class="label">RUCH</span><span class="label" id="wCount"></span></div>
+        <div class="rxlog" id="wRx"></div>
+      </section>
+    </div>
+  </section>
+
   <!-- ===== Ekrany z kolejnych etapów ===== -->
   <section class="screen" id="scr-wkrotce" hidden>
     <header class="bar"><button class="back" data-go="back" aria-label="Wróć"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1 id="soonTitle"></h1></header>

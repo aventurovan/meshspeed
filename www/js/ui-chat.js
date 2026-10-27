@@ -165,7 +165,7 @@ export function renderWezly() {
   $('nodeList').innerHTML = list.slice(0, 300).map((c) => {
     const heard = R.heard.get(nodeCode(c.pubKey, bytes));
     const path = c.outPathLen < 0 ? 'trasa: flood' : c.outPathLen === 0 ? 'trasa: bezpośrednio' : `trasa: ${c.outPathLen & 63} ${plural(c.outPathLen & 63, 'hop', 'hopy', 'hopów')}`;
-    const act = c.type === 1 || c.type === 3 ? `<button class="n-act" data-dm="${c.pubKey}">Napisz</button>` : '';
+    const act = c.type === 1 || c.type === 3 ? `<button class="n-act" data-dm="${c.pubKey}">Napisz</button>` : c.type === 2 ? `<button class="n-act" data-tr="${nodeCode(c.pubKey, bytes)}">Trace</button>` : '';
     return `<div class="node"><span class="code">${nodeCode(c.pubKey, bytes)}</span><span class="n-mid">
       <span class="n-name">${esc(c.name || 'bez nazwy')}</span>
       <span class="n-sub">${esc(ADV_TYPE[c.type] || 'węzeł')} · advert ${c.lastAdvert ? ago(c.lastAdvert * 1000) : '—'} · ${path}${heard ? ` · <span style="color:var(--good)">w zasięgu, SNR ${nf(heard.snr, 1)}</span>` : ''}</span></span>${act}</div>`;

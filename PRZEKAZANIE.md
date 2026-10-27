@@ -37,7 +37,8 @@ Makieta wszystkich ekranów: artefakt „MeshSpeed – makieta” (strona „Ekr
      logowanie do roomu (hasło na razie w pamięci aplikacji; w etapie 3 przeniesienie do pęku kluczy / Keystore).
    - Do zrobienia później: powiadomienia o wiadomościach (wymaga wtyczki natywnej), format reakcji do sprawdzenia
      z innymi aplikacjami.
-2. Narzędzia: Discovery, Trace, Widmo (log RX, szum), adverty.
+2. ✅ Narzędzia (0.4.0): Discovery (CONTROL_DATA 0x80, odpowiedzi 0x8E), Trace (CMD 36, wynik 0x89, trasa tam
+   i z powrotem), Widmo (log RX 0x88 + STATS radio co 2 s), adverty. Linia wzroku — później (potrzebny model terenu).
 3. Moje repeatery: logowanie, status, sąsiedzi, telemetria, CLI, hasła w pęku kluczy / Keystore.
 4. Mapper SF6 (logika i API z Mappera SF6, GPS w tle).
 
