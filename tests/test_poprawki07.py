@@ -7,7 +7,7 @@ try:
     with sync_playwright() as p:
         b = p.chromium.launch(); ctx = b.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2)
         ctx.add_init_script(path='tests/mock-ble.js'); ctx.route('**/mapper/api.php*', lambda r: r.fulfill(status=200, content_type='application/json', body=json.dumps({'ok': True, 'repeaters': [{'id': 'aabbccddeeff0011', 'name': 'RPT z bazy', 'lat': 49.9, 'lon': 19.2}]})))
-        ctx.route('**/basemaps.cartocdn.com/**', lambda r: r.abort())
+        ctx.route('**/tile.openstreetmap.org/**', lambda r: r.abort())
         pg = ctx.new_page(); pg.on('dialog', lambda d: d.accept())
         pg.on('pageerror', lambda e: errors.append(str(e))); pg.on('console', lambda m: errors.append(m.text) if m.type == 'error' and 'Failed to load resource' not in m.text and 'ERR_FAILED' not in m.text else None)
         pg.goto('http://localhost:8771/index.html'); pg.wait_for_selector('.dev'); pg.click('.dev >> nth=0'); pg.wait_for_timeout(5500)

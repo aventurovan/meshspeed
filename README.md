@@ -62,8 +62,11 @@ radiem przez Web Bluetooth (wybór radia w oknie systemowym).
 
 ## Historia zmian
 
+### 0.7.1
+- Ciemne mapy na kafelkach OpenStreetMap z filtrem przyciemniającym (jak w Mapperze SF6) — CARTO wymaga teraz klucza.
+
 ### 0.7.0 — poprawki po pierwszych testach
-- Mapy w ciemnej wersji (CARTO Dark na danych OpenStreetMap): trasa wiadomości, Mapper, mapa węzłów.
+- Mapy w ciemnej wersji: trasa wiadomości, Mapper, mapa węzłów.
 - Węzły: zakładki „Zapisane” (kontakty w radiu) i „Usłyszane” (adverty węzłów spoza kontaktów, z przyciskiem „Dodaj”),
   ulubione z radia na górze listy z gwiazdką do przełączania, filtry, widok Lista / Mapa.
 - Mapa węzłów: kontakty radia (kolor wg typu, ulubione z żółtą obwódką), usłyszane adverty i repeatery z bazy

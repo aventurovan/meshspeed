@@ -11,7 +11,7 @@ import { initToolsUi, renderNarzedzia, renderDiscovery, renderTrace, renderWidmo
 import { initRepeaterUi, renderRepeatery, renderRepeater } from './ui-repeater.js';
 import { initMapperUi, renderMapper } from './ui-mapper.js';
 
-export const VERSION = '0.7.0';
+export const VERSION = '0.7.1';
 
 /* ---------- ikony (jedna ścieżka SVG każda) ---------- */
 const I = {

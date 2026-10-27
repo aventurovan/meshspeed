@@ -289,3 +289,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .opt input { width: 20px; height: 20px; accent-color: var(--accent); }
 .card .seg2 { background: var(--bg); }
 .rows select { height: 36px; border-radius: 8px; border: 1px solid var(--line2); background: var(--bg); color: var(--text); padding: 0 8px; font: inherit; font-size: 14px; }
+
+/* ciemna mapa: odwrócone kolory kafelków OSM (jak w Mapperze SF6) */
+.leaflet-container { background: #1b2429; }
+.leaflet-tile.tiles-dark, .tiles-dark { filter: invert(1) hue-rotate(180deg) grayscale(.7) contrast(.85) brightness(.9); }
+.leaflet-control-attribution { background: rgba(12,18,16,.75) !important; color: #A9B8B0 !important; font-size: 10.5px; }
+.leaflet-control-attribution a { color: #A9B8B0 !important; }

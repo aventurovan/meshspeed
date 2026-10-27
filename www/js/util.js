@@ -81,5 +81,5 @@ export const store = {
   del(key) { try { localStorage.removeItem('ms.' + key); } catch { /* nic */ } },
 };
 
-/* ciemny podkład mapy (CARTO na danych OpenStreetMap) */
-export const darkTiles = (L) => L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', { subdomains: 'abcd', maxZoom: 19, attribution: '© OpenStreetMap · © CARTO' });
+/* ciemny podkład mapy: kafelki OpenStreetMap (bez klucza) przyciemnione filtrem CSS — tak jak w Mapperze SF6 */
+export const darkTiles = (L) => L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, className: 'tiles-dark', attribution: '© OpenStreetMap' });
