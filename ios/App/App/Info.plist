@@ -30,6 +30,7 @@
 	<string>Dostęp do lokalizacji w tle jest potrzebny tylko podczas mapowania zasięgu SF6.</string>
 	<key>UIBackgroundModes</key>
 	<array>
+		<string>location</string>
 		<string>bluetooth-central</string>
 	</array>
 	<key>ITSAppUsesNonExemptEncryption</key>

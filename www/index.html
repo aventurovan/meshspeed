@@ -225,6 +225,25 @@
     </div>
   </section>
 
+  <!-- ===== Mapper SF6 ===== -->
+  <section class="screen" id="scr-mapper" hidden>
+    <div class="map-wrap"><div class="map map-full" id="mapMap"></div>
+      <div class="map-legend"><span><i style="background:#6FD3A4"></i>odpowiedź</span><span><i style="background:#FF7A66"></i>brak</span><span><i style="background:#6CB6FF"></i>ja</span></div>
+    </div>
+    <section class="map-panel" aria-label="Panel mappera">
+      <div class="row-head"><h1 class="h2">Mapper SF6</h1><span class="mono small" id="mpState"></span></div>
+      <p class="warn-box" id="mpWarn" hidden></p>
+      <div class="grid4 plain" id="mpStats"></div>
+      <div class="mp-last" id="mpLast"></div>
+      <div class="mp-line" id="mpLine"></div>
+      <div class="mp-btns">
+        <button class="btn primary big" id="mpStart">Start</button>
+        <label for="mpInt" class="sr">Interwał</label>
+        <select id="mpInt" class="mp-sel"></select>
+      </div>
+    </section>
+  </section>
+
   <!-- ===== Ekrany z kolejnych etapów ===== -->
   <section class="screen" id="scr-wkrotce" hidden>
     <header class="bar"><button class="back" data-go="back" aria-label="Wróć"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1 id="soonTitle"></h1></header>

@@ -4,4 +4,5 @@
     <string name="title_activity_main">MeshSpeed</string>
     <string name="package_name">pl.meshcoresouth.meshspeed</string>
     <string name="custom_url_scheme">pl.meshcoresouth.meshspeed</string>
+    <string name="capacitor_background_geolocation_notification_channel_name">Mapowanie w tle</string>
 </resources>

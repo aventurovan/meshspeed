@@ -26,6 +26,8 @@ www/                 aplikacja (HTML/CSS/JS bez frameworka i bez budowania)
   js/secrets.js      hasła w bezpiecznym magazynie (wtyczka capacitor-secure-storage-plugin)
   js/repeater.js     repeatery: logowanie, status, telemetria (Cayenne LPP), sąsiedzi, CLI
   js/ui-repeater.js  ekrany Moje repeatery i szczegóły repeatera
+  js/mapper.js       Mapper SF6: pingi, konto (podpis), kolejka, GPS, auto-pauza
+  js/ui-mapper.js    ekran Mapper
   js/app.js          ekrany i nawigacja
   vendor/            Capacitor i wtyczka Bluetooth (kopie z node_modules)
   fonts/             IBM Plex Sans/Mono (licencja OFL w OFL-IBM-Plex.txt)
@@ -53,11 +55,21 @@ tests/               atrapa radia i test w Playwright (nie trafia do aplikacji)
 
 ## Test w przeglądarce
 
-`python3 tests/test_etap0.py` i `tests/test_etap1.py`, `test_etap1b.py`, `test_etap2.py`, `test_etap3.py` — uruchamiają stronę z atrapą radia (`tests/mock-ble.js`) i sprawdza Parowanie,
+`python3 tests/test_etap0.py` i `tests/test_etap1.py`, `test_etap1b.py`, `test_etap2.py`, `test_etap3.py`, `test_etap4.py` — uruchamiają stronę z atrapą radia (`tests/mock-ble.js`) i sprawdza Parowanie,
 Pulpit, advert, Ustawienia i ponowne łączenie. W Chrome na komputerze aplikację można też otworzyć z prawdziwym
 radiem przez Web Bluetooth (wybór radia w oknie systemowym).
 
 ## Historia zmian
+
+### 0.6.0 — etap 4 (Mapper SF6)
+- Mapper SF6 wbudowany w aplikację: mapa (OpenStreetMap) z Twoją pozycją, punktami pingów (kolor = najlepszy SNR,
+  brak odpowiedzi osobnym kolorem) i liniami do repeaterów z ostatniego pingu.
+- Działa tylko przy presecie SF6 (869,618 MHz · 62,5 kHz · SF6 · hash 2 B; CR pomijane) — preset pobierany z serwera.
+- Zapis do tej samej bazy co Mapper SF6: konto = klucz publiczny radia, logowanie podpisem wyzwania, nick = nazwa radia.
+- Ping discovery co 20/30/40/50/60 s, auto-pauza po 4 pingach w jednym miejscu (wznowienie po > 25 m),
+  brak odpowiedzi zapisywany zawsze, kolejka offline (wysyłka co 15 s i po powrocie sieci), STOP z potwierdzeniem.
+- GPS: w aplikacji wtyczka GPS w tle (powiadomienie „MeshSpeed mapuje zasięg SF6”), ekran nie gaśnie podczas mapowania;
+  w wersji WWW — lokalizacja przeglądarki i blokada wygaszania ekranu.
 
 ### 0.5.0 — etap 3 (Moje repeatery)
 - Moje repeatery: lista zapisanych repeaterów i roomów (bateria, czas pracy, rola), dodawanie z kontaktów radia.

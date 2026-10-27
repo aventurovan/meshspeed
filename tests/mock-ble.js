@@ -62,6 +62,9 @@
         if (pw === 'tajne') setTimeout(() => { queue.push([16, 30, 0, 0, ...k.slice(0, 6), 0xff, 2, ...le32(now()), ...contacts[2].k.slice(0, 4), ...enc.encode('Spotkanie w sobotę')]); emit && emit(Uint8Array.from([0x83])); }, 900);
         break; }
       case 3: out([0]); setTimeout(() => rx(0x88, 30, -70, [(5 << 2) | 1, (1 << 6) | 1, 0x7c, 0x02, H.test, 9, 9, 42, 42, 42]), 600); setTimeout(() => rx(0x88, 20, -80, [(5 << 2) | 1, (1 << 6) | 2, 0xa3, 0xf1, 0x7c, 0x02, H.test, 9, 9, 42, 42, 42]), 900); break;
+      case 33: out([19, 1, 0]); break;
+      case 34: out([0]); break;
+      case 35: out([20, ...new Array(64).fill(0xab)]); break;
       case 27: { const k = [...b.slice(1, 33)]; out([6, 0, 1, 2, 3, 4, ...le32(3000)]);
         const st = [...le16(4120), ...le16(0), ...le16(-117 & 0xffff), ...le16(-92 & 0xffff), ...le32(18204), ...le32(9731), ...le32(4200), ...le32(1051200),
           ...le32(8000), ...le32(1731), ...le32(15000), ...le32(3204), ...le16(2), ...le16(21 & 0xffff), ...le16(5), ...le16(310), ...le32(52000), ...le32(14)];
