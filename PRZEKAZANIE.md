@@ -1,0 +1,55 @@
+# MeshSpeed — przekazanie projektu do nowego czatu
+
+> Wgraj zip i napisz: „Kontynuujemy projekt MeshSpeed — przeczytaj PRZEKAZANIE.md i rozpakuj paczkę”.
+
+## 1. Co to jest
+
+Aplikacja companion MeshCore (Android + iOS, Capacitor 8, czysty JavaScript): czat, narzędzia sieci, zarządzanie
+repeaterami, wbudowany mapper SF6. Osobny projekt od Mappera SF6 (który zostaje bez zmian).
+Makieta wszystkich ekranów: artefakt „MeshSpeed – makieta” (strona „Ekrany finalne”).
+
+## 2. Ustalenia
+
+- Nazwa **MeshSpeed**, identyfikator `pl.meshcoresouth.meshspeed`, interfejs **tylko po polsku**.
+- Działa z **każdą siecią MeshCore**; **mapper tylko przy presecie SF6** i zapisuje do **tej samej bazy co Mapper SF6**
+  (`meshcoresouth.pl/mapper/api.php`, konto = klucz publiczny radia, podpis wyzwania).
+- Nazwy i pozycje repeaterów **z kontaktów radia** (w mapperze nazwy daje serwer Mappera SF6).
+- Historia wiadomości **tylko na telefonie**.
+- Dystrybucja jak Mapper: APK z `meshcoresouth.pl/meshspeed/apk/`, iOS przez TestFlight. Nowe repo prywatne.
+- Połączenie **tylko Bluetooth** (bez Wi-Fi/TCP).
+- Wybrane dodatki: **Moje repeatery z zapisanymi hasłami**, **Szybkie wiadomości**. Bez SOS, bez strażnika presetu,
+  bez trybu demo, bez CarPlay/Siri, bez tłumacza.
+- Wygląd: ciemna zieleń `#111A16`, karty `#1C2823`, akcent pomarańczowy `#FF9F43`, IBM Plex Sans/Mono, zaokrąglone karty.
+  Ma się wyraźnie różnić od aplikacji CAIRN (bierzemy funkcje, nie wygląd).
+- Pulpit: nagłówek (nazwa węzła + znacznik GPS), 3 wskaźniki okrągłe (Bateria, Kontakty z X miejsc, Węzły w zasięgu teraz),
+  6 skrótów (Discovery, Advert, Trace, Widmo, Szybkie, Repeatery), Rozmowy (3 ostatnie), Ostatnio usłyszany advert.
+- Pod wiadomością (włączane w Ustawienia → Czaty): liczba hopów, trasa (trace), ile razy odebrano, SNR.
+- Po dotknięciu wiadomości: reakcje, szczegóły, „Pokaż trasę na mapie”, Wspomnij, DM, Kopiuj, Przekaż dalej, Zablokuj.
+  Niepewny hash ścieżki (kilka repeaterów z tym samym kodem) → na mapie obie możliwości, na liście „wybrano najbliższy”.
+
+## 3. Kolejność prac
+
+0. ✅ Szkielet: repo, buildy, Parowanie, Pulpit z prawdziwymi danymi, Ustawienia (wersja 0.1.0).
+1. Czat i węzły: kanały, DM, roomy, ACK i ponawianie, informacje pod wiadomością, opcje wiadomości, reakcje,
+   szybkie wiadomości, trasa na mapie, lista węzłów, Ustawienia → Czaty. Baza SQLite na telefonie.
+2. Narzędzia: Discovery, Trace, Widmo (log RX, szum), adverty.
+3. Moje repeatery: logowanie, status, sąsiedzi, telemetria, CLI, hasła w pęku kluczy / Keystore.
+4. Mapper SF6 (logika i API z Mappera SF6, GPS w tle).
+
+## 4. Zasady współpracy
+
+- Wszystko po polsku. Przy większych zmianach wyglądu najpierw makieta, potem kod.
+- Po każdym etapie: lista plików do wgrania przez GitHub (bez poleceń git), sha256, zaktualizowany PRZEKAZANIE.md.
+- Nowe wersje APK/IPA tylko na wyraźne polecenie.
+- Testy: Playwright z atrapą radia (`tests/mock-ble.js`); ramki budowane wg `examples/companion_radio/MyMesh.cpp`.
+
+## 5. Stan techniczny (0.1.0)
+
+- `protocol.js`: kody komend/odpowiedzi/pushy z aktualnego firmware, parsowanie SELF_INFO, DEVICE_INFO, baterii,
+  statystyk, zmiennych (`gps`), kontaktów, logu RX (0x88) i advertów.
+- Stan GPS: zmienna radia `gps` = 1 i pozycja ≠ 0 → „GPS fix”; `gps` = 1 bez pozycji → „GPS: szukam”;
+  `gps` = 0 → „GPS wył.”; brak zmiennej → „bez GPS” (radio bez modułu). **Do sprawdzenia na prawdziwym radiu.**
+- „Węzły w zasięgu teraz”: unikalni sąsiedzi słyszani bezpośrednio w ostatnich 30 min (ostatni hop ścieżek floodu
+  i adverty zero-hop z logu RX).
+- Bateria: przybliżona krzywa Li-ion (3,90 V ≈ 72%); CAIRN pokazuje dla tego samego napięcia więcej — do ustalenia.
+- Ekrany etapów 1–4 to na razie plansze z opisem, co w nich będzie.

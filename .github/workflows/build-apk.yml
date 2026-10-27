@@ -1,0 +1,78 @@
+# Buduje APK aplikacji MeshSpeed.
+# Uruchamia się ręcznie (Actions → „Zbuduj APK" → Run workflow) albo po wypchnięciu tagu wersji, np. v1.0.2.
+# Wymaga sekretów MS_KEYSTORE_BASE64 / MS_KEYSTORE_PASSWORD / MS_KEY_ALIAS / MS_KEY_PASSWORD — każda wersja jest
+# podpisana tym samym kluczem, więc aktualizacja instaluje się na starszą wersję. Odcisk podpisu (SHA-256) widać
+# w podsumowaniu zadania — powinien być zawsze taki sam.
+name: Zbuduj APK
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+jobs:
+  apk:
+    runs-on: ubuntu-24.04            # przypięte — bez niespodzianek przy zmianie „latest" na nowszy system
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+
+      # Android SDK jest już zainstalowany na maszynie GitHuba — tylko licencje i platforma 36
+      # (gotowy krok setup-android próbował instalować wycofany pakiet „tools" i kończył się błędem).
+      - name: Android SDK
+        run: |
+          SDKM="$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin | sort -V | tail -1)/sdkmanager"
+          echo "sdkmanager: $SDKM"
+          yes | "$SDKM" --licenses > /dev/null || true
+          "$SDKM" --install "platform-tools" "platforms;android-36"
+
+      - name: Zależności i synchronizacja Capacitora
+        run: |
+          npm ci
+          npx cap sync android
+
+      - name: Klucz podpisu (jeśli ustawiony)
+        env:
+          KS_B64: ${{ secrets.MS_KEYSTORE_BASE64 }}
+        run: |
+          # Zawsze podpis tym samym kluczem — inaczej Android nie zainstaluje aktualizacji na starszą wersję.
+          # (Wersje „debug" z GitHuba mają za każdym razem INNY klucz, więc nie da się ich aktualizować.)
+          if [ -z "$KS_B64" ]; then
+            echo "::error::Brak sekretu MS_KEYSTORE_BASE64 — ustaw klucz podpisu (README.md, „Pierwsze uruchomienie”). Bez niego aktualizacje się nie instalują."
+            exit 1
+          fi
+          printf '%s' "$KS_B64" | tr -d '\r\n ' | base64 -d > "$RUNNER_TEMP/meshspeed.keystore"   # odporne na końce linii z Windows
+          echo "MS_KEYSTORE_FILE=$RUNNER_TEMP/meshspeed.keystore" >> "$GITHUB_ENV"
+          echo "BUILD_TYPE=release" >> "$GITHUB_ENV"
+
+      - name: Budowanie
+        working-directory: android
+        env:
+          MS_KEYSTORE_PASSWORD: ${{ secrets.MS_KEYSTORE_PASSWORD }}
+          MS_KEY_ALIAS: ${{ secrets.MS_KEY_ALIAS }}
+          MS_KEY_PASSWORD: ${{ secrets.MS_KEY_PASSWORD }}
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleRelease
+          VER=$(grep -m1 'versionName' app/build.gradle | sed -E 's/.*"(.*)".*/\1/')
+          APK=app/build/outputs/apk/release/app-release.apk
+          if [ ! -f "$APK" ]; then echo "::error::Brak podpisanego APK (sprawdź hasła i alias w sekretach)"; ls -R app/build/outputs/apk; exit 1; fi
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$BT/apksigner" verify --print-certs "$APK" | tee ../signature.txt
+          echo "::notice::Podpis APK (SHA-256): $(grep -m1 'SHA-256' ../signature.txt | sed 's/.*: //')"
+          mkdir -p ../out
+          cp "$APK" "../out/meshspeed-$VER.apk"
+          ls -l ../out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: meshspeed-apk
+          path: out/*.apk

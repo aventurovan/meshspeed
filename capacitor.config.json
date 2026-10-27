@@ -1,0 +1,26 @@
+{
+  "appId": "pl.meshcoresouth.meshspeed",
+  "appName": "MeshSpeed",
+  "webDir": "www",
+  "backgroundColor": "#111A16",
+  "android": {
+    "allowMixedContent": false,
+    "backgroundColor": "#111A16",
+    "useLegacyBridge": true
+  },
+  "ios": {
+    "backgroundColor": "#111A16",
+    "contentInset": "never"
+  },
+  "plugins": {
+    "CapacitorHttp": { "enabled": true },
+    "BluetoothLe": {
+      "displayStrings": {
+        "scanning": "Szukam radia…",
+        "cancel": "Anuluj",
+        "availableDevices": "Dostępne urządzenia",
+        "noDeviceFound": "Nie znaleziono urządzenia"
+      }
+    }
+  }
+}

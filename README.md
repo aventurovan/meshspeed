@@ -1,0 +1,60 @@
+# MeshSpeed
+
+Aplikacja companion MeshCore na Android i iOS (Capacitor 8): czat, narzędzia sieci, zarządzanie repeaterami
+i wbudowany mapper SF6. Działa z każdą siecią MeshCore; mapper włącza się tylko przy presecie SF6.
+
+- Repozytorium: prywatne, osobne od Mappera SF6
+- APK: `https://meshcoresouth.pl/meshspeed/apk/` · iOS: TestFlight
+- Identyfikator aplikacji: `pl.meshcoresouth.meshspeed`
+
+## Struktura
+
+```
+www/                 aplikacja (HTML/CSS/JS bez frameworka i bez budowania)
+  index.html         ekrany
+  css/app.css        wygląd wg makiety
+  js/util.js         drobne narzędzia (formaty po polsku, bateria, odległość)
+  js/protocol.js     ramki companiona MeshCore (wg firmware MyMesh.cpp)
+  js/ble.js          Bluetooth: wtyczka natywna w aplikacji, Web Bluetooth w Chrome
+  js/radio.js        sesja z radiem: powitanie, odczyty, kontakty, log odbioru
+  js/app.js          ekrany i nawigacja
+  vendor/            Capacitor i wtyczka Bluetooth (kopie z node_modules)
+  fonts/             IBM Plex Sans/Mono (licencja OFL w OFL-IBM-Plex.txt)
+android/, ios/       projekty platform
+tests/               atrapa radia i test w Playwright (nie trafia do aplikacji)
+.github/workflows/   budowanie APK, IPA i jednorazowe utworzenie klucza
+```
+
+## Pierwsze uruchomienie (raz)
+
+1. Wgraj całą zawartość paczki do nowego prywatnego repozytorium na GitHubie (Add file → Upload files).
+2. Actions → **„Utwórz klucz podpisu (jednorazowo)”** → Run workflow → pobierz artefakt `meshspeed-klucz-podpisu`.
+3. Settings → Secrets and variables → Actions → dodaj cztery sekrety z pliku `SEKRETY.txt`:
+   `MS_KEYSTORE_BASE64`, `MS_KEYSTORE_PASSWORD`, `MS_KEY_ALIAS` (= `ms`), `MS_KEY_PASSWORD`.
+   Potem usuń artefakt na GitHubie, a plik klucza zachowaj u siebie — bez niego nie wydasz aktualizacji.
+4. Na hostingu utwórz katalog `meshspeed/apk/` i wgraj do niego `index.php` oraz `.htaccess` (paczka „strona”).
+
+## Wydanie wersji
+
+- **Android:** Actions → „Zbuduj APK” → artefakt `meshspeed-X.Y.Z.apk` → wgrać do `meshspeed/apk/`.
+- **iOS:** Actions → „Zbuduj IPA (iOS)” → `meshspeed-ios-X.Y.Z.ipa` (niepodpisany) → Signulous / TestFlight.
+- Numer wersji: Android `android/app/build.gradle` (versionCode + versionName), iOS `MARKETING_VERSION`
+  i `CURRENT_PROJECT_VERSION` w `ios/App/App.xcodeproj/project.pbxproj`, w aplikacji `VERSION` w `www/js/app.js`.
+- Nowe wersje APK/IPA tylko na wyraźne polecenie.
+
+## Test w przeglądarce
+
+`python3 tests/test_etap0.py` — uruchamia stronę z atrapą radia (`tests/mock-ble.js`) i sprawdza Parowanie,
+Pulpit, advert, Ustawienia i ponowne łączenie. W Chrome na komputerze aplikację można też otworzyć z prawdziwym
+radiem przez Web Bluetooth (wybór radia w oknie systemowym).
+
+## Historia zmian
+
+### 0.1.0 — etap 0
+- Parowanie: lista radiów MeshCore znalezionych przez Bluetooth (z siłą sygnału), opcja „Pokaż wszystkie urządzenia”.
+- Automatyczne łączenie z ostatnim radiem po uruchomieniu i ponowne łączenie po zerwaniu.
+- Pulpit: nazwa węzła ze stanem GPS, bateria, kontakty (zajęte z dostępnych miejsc), węzły w zasięgu teraz,
+  skróty, ostatnio usłyszany advert (kod, nazwa, typ, hopy, SNR, odległość i kierunek).
+- Advert zero-hop i flood ze skrótu na Pulpicie.
+- Ustawienia: dane radia, rozłączanie, „Zapomnij radio”, wersja aplikacji.
+- Ustawienie czasu w radiu z telefonu przy połączeniu.

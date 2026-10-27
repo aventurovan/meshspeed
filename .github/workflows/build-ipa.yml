@@ -1,0 +1,50 @@
+# Buduje aplikację iOS (plik .ipa, NIEPODPISANY) — do podpisania i instalacji przez Signulous.
+# Uruchamia się ręcznie: Actions → „Zbuduj IPA (iOS)" → Run workflow. Wynik: artefakt „meshspeed-ipa".
+# Uwaga: budowanie na macOS zużywa limit minut GitHuba ok. 10× szybciej niż na Linuksie (jedno budowanie ≈ 10–15 min).
+name: Zbuduj IPA (iOS)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  ipa:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Zależności i synchronizacja Capacitora
+        run: |
+          npm ci
+          npx cap sync ios
+
+      - name: Xcode (domyślny na maszynie GitHuba)
+        run: xcodebuild -version
+
+      - name: Budowanie (bez podpisu)
+        working-directory: ios/App
+        run: |
+          set -o pipefail
+          xcodebuild -project App.xcodeproj -scheme App -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/App.xcarchive" archive \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" | tail -n 60
+
+      - name: Pakowanie .ipa
+        run: |
+          VER=$(grep -m1 'MARKETING_VERSION' ios/App/App.xcodeproj/project.pbxproj | sed -E 's/.*= *([^;]+);.*/\1/')
+          APP="$RUNNER_TEMP/App.xcarchive/Products/Applications/App.app"
+          test -d "$APP" || { echo "::error::Brak App.app w archiwum"; exit 1; }
+          mkdir -p out/Payload
+          cp -R "$APP" out/Payload/
+          (cd out && zip -qry "meshspeed-ios-$VER.ipa" Payload && rm -rf Payload)
+          ls -l out
+          echo "::notice::Gotowe: meshspeed-ios-$VER.ipa (niepodpisany — podpisz w Signulous)"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: meshspeed-ipa
+          path: out/*.ipa
