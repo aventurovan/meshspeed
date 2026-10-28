@@ -65,6 +65,11 @@ radiem przez Web Bluetooth (wybór radia w oknie systemowym).
 
 ## Historia zmian
 
+### 0.10.2
+- „Węzły w zasięgu”: liczone też z odpowiedzi na Discovery (narzędzie, Mapper, automatyczne po połączeniu);
+  okno czasu 10 / 30 / 60 min w Ustawieniach → Narzędzia, widoczne pod pierścieniem.
+- Discovery automatycznie 3 s po połączeniu radia (do wyłączenia w Ustawieniach → Narzędzia).
+
 ### 0.10.1
 - Odczyt repeaterów po kolei (nigdy równolegle), każde zapytanie floodem: przed odczytem kasowana jest zapisana trasa
   (CMD_RESET_PATH), odpowiedź ustala aktualną. Najwyżej jedna powtórka przy braku odpowiedzi.

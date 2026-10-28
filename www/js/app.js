@@ -1,6 +1,6 @@
 /* MeshSpeed — ekrany i nawigacja (etap 0: Parowanie, Pulpit, Ustawienia). */
 import { ble, startScan, stopScan, connect, disconnect } from './ble.js';
-import { radio, R, nearCount, sendAdvert } from './radio.js';
+import { radio, R, nearCount, sendAdvert, nearMin } from './radio.js';
 import { ADV_TYPE } from './protocol.js';
 import { $, esc, nf, ago, uptime, battPct, distBearing, fmtDist, store, plural } from './util.js';
 import { chat } from './chat.js';
@@ -13,7 +13,7 @@ import { initMapperUi, renderMapper, leaveMapper } from './ui-mapper.js';
 import { initLosUi, renderLos, renderZasieg } from './ui-los.js';
 import { initDash, applyLayout, renderWidgets, renderEdit } from './dash.js';
 
-export const VERSION = '0.10.1';
+export const VERSION = '0.10.2';
 
 /* ---------- ikony (jedna ścieżka SVG każda) ---------- */
 const I = {
@@ -199,7 +199,7 @@ function renderPulpit() {
   const n = R.contactsCount, max = dev && dev.maxContacts;
   ring($('ringContacts'), { label: 'Kontakty', val: n == null ? '—' : String(n), sub: max ? `z ${max} miejsc` : '—', pct: n && max ? n / max : 0, color: '#FF9F43' });
   const near = conn ? nearCount() : null;
-  ring($('ringNear'), { label: 'Węzły', val: near == null ? '—' : String(near), sub: 'w zasięgu teraz', pct: near ? Math.min(1, near / 8) : 0, color: '#6CB6FF' });
+  ring($('ringNear'), { label: 'Węzły', val: near == null ? '—' : String(near), sub: `w zasięgu · ${nearMin()} min`, pct: near ? Math.min(1, near / 8) : 0, color: '#6CB6FF' });
 
   renderAdvert();
   renderPulpitChats();

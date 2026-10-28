@@ -8,7 +8,7 @@ import {
 import { Emitter, store, sleep } from './util.js';
 
 export const radio = new Emitter(); // zdarzenia: change, log
-const NEAR_MS = 30 * 60 * 1000; // „w zasięgu teraz” = słyszany bezpośrednio w ostatnich 30 min
+export const nearMin = () => store.get('nearMin', 30); // „w zasięgu teraz” = słyszany bezpośrednio w ostatnich X min (10/30/60)
 
 export const R = {
   connected: false,
@@ -131,13 +131,16 @@ function rememberHeard(pk, o) {
 let heardT = 0;
 /* węzeł z odpowiedzi Discovery (radio zna tylko 8 bajtów klucza) — trafia do „Usłyszane”, jeśli nie ma go w kontaktach */
 export function heardFromDiscovery(id16, type, snr) {
+  R.heard.set(nodeCode(id16, (R.dev && R.dev.pathBytes) || 2), { ts: Date.now(), snr, src: 'discovery' }); // odpowiedź na discovery = zasięg bezpośredni
+  changed();
   if ([...R.heardAdv.keys()].some((k) => k.length === 64 && k.startsWith(id16))) { const h = [...R.heardAdv.values()].find((x) => x.pubKey.startsWith(id16)); h.ts = Date.now(); h.snr = snr; h.hops = 0; changed(); return; }
   rememberHeard(id16, { type, snr, hops: 0, src: 'discovery' });
 }
 
 export function nearCount(now = Date.now()) {
   let n = 0;
-  for (const [k, v] of R.heard) { if (now - v.ts <= NEAR_MS) n++; else R.heard.delete(k); }
+  const win = nearMin() * 60000;
+  for (const [k, v] of R.heard) { if (now - v.ts <= win) n++; else if (now - v.ts > 3600e3) R.heard.delete(k); }
   return n;
 }
 

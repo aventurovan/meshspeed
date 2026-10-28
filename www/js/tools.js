@@ -89,4 +89,8 @@ ble.on('frame', (b) => {
   }
   if (b[0] === 0x89 && tpend && b.length >= 13 && new DataView(b.buffer, b.byteOffset).getUint32(4, true) === tpend.tag) tpend.res(b);
 });
+/* discovery zaraz po połączeniu radia — szybkie sprawdzenie zasięgu (można wyłączyć w Ustawieniach → Narzędzia) */
+import { radio } from './radio.js';
+radio.on('ready', () => { if (store.get('discOnConnect', true)) setTimeout(() => discover().catch(() => {}), 3000); });
+
 export const discoveryLive = () => (pend ? [...pend.hits.values()].sort((a, b) => b.snr - a.snr) : null);

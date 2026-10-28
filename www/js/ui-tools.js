@@ -194,12 +194,16 @@ export function renderUstNarz() {
     + '<p class="muted small" style="margin:6px 0 0">Mapper zawsze pyta tylko repeatery — to ustawienie dotyczy narzędzia Discovery.</p>';
   $('unWidmo').innerHTML = `<div class="r"><span class="k">Odczyt szumu co<small>częściej = dokładniejszy wykres, więcej zapytań do radia</small></span>${sel('unNoise', [[2, '2 s'], [5, '5 s'], [10, '10 s']], store.get('noiseEvery', 2))}</div>
     <div class="r"><span class="k">Domyślny zakres wykresu</span>${sel('unRange', [[0, '1 min'], [1, '10 min'], [2, '1 h']], store.get('widmoRange', 0))}</div>`;
+  $('unNear').innerHTML = `<div class="r"><span class="k">Okno czasu<small>węzeł liczy się, jeśli był słyszany bezpośrednio w tym czasie</small></span>${sel('unNearMin', [[10, '10 min'], [30, '30 min'], [60, '60 min']], store.get('nearMin', 30))}</div>
+    <div class="r"><span class="k">Discovery po połączeniu radia<small>od razu sprawdza, kto Cię słyszy bezpośrednio</small></span><button class="switch" role="switch" aria-label="Discovery po połączeniu radia" aria-checked="${store.get('discOnConnect', true)}" id="unDiscConn"></button></div>`;
   $('unLog').innerHTML = `<div class="r"><span class="k">Wierszy w Narzędziach</span>${sel('unRows', [[5, '5'], [10, '10'], [20, '20']], store.get('logRows', 5))}</div>`;
 }
+document.addEventListener('click', (e) => { if (e.target.id === 'unDiscConn') { store.set('discOnConnect', !store.get('discOnConnect', true)); renderUstNarz(); } });
 document.addEventListener('change', (e) => {
   const t = e.target;
   if (t.dataset && t.dataset.dt) { store.set('discTypes', [...document.querySelectorAll('[data-dt]:checked')].map((x) => +x.dataset.dt)); }
   if (t.id === 'unNoise') store.set('noiseEvery', +t.value);
   if (t.id === 'unRange') { store.set('widmoRange', +t.value); range = +t.value; }
   if (t.id === 'unRows') store.set('logRows', +t.value);
+  if (t.id === 'unNearMin') store.set('nearMin', +t.value);
 });
