@@ -347,3 +347,20 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .nick { border: 0; background: none; padding: 0; color: var(--text); font: 600 13px inherit; text-decoration: underline dotted; text-underline-offset: 3px; }
 #radioSum { font-size: 11px; color: var(--muted); }
 .rows select, .rows input.num { height: 38px; border-radius: 8px; border: 1px solid var(--line2); background: var(--bg); color: var(--text); padding: 0 8px; font: 500 14px var(--mono); max-width: 140px; }
+
+/* ===== ustawienia jak w CAIRN ===== */
+.sic { width: 32px; height: 32px; border-radius: 9px; display: flex; align-items: center; justify-content: center; flex: none; }
+.srow { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 54px; padding: 8px 14px; border: 0; border-bottom: 1px solid var(--line); background: none; text-align: left; color: var(--text); }
+.sgroup .srow:last-child { border-bottom: 0; }
+.srow .sn { flex: 1; font-size: 16px; } .srow .sv { color: var(--muted); font-size: 14px; text-align: right; max-width: 45%; }
+.chev { color: var(--muted); font-size: 22px; line-height: 1; }
+.scard { display: flex; align-items: center; gap: 12px; width: 100%; padding: 14px; border-radius: 18px; border: 1px solid var(--line); background: var(--card); text-align: left; color: var(--text); }
+.scard .sn { flex: 1; display: flex; flex-direction: column; gap: 2px; } .scard b { font-size: 18px; } .scard small { color: var(--muted); font-size: 13px; }
+.bigconn { padding: 16px; border-radius: 18px; background: var(--card); border: 1px solid var(--line2); display: flex; flex-direction: column; gap: 10px; }
+.bigconn .bh { display: flex; align-items: center; gap: 12px; font-size: 19px; font-weight: 700; }
+.bigconn .bh span.sic { background: #4A5550; }
+.bigconn p { margin: 0; color: var(--muted); font-size: 15px; }
+.bigconn button { align-self: flex-start; min-height: 46px; padding: 0 18px; border-radius: 23px; border: 0; background: var(--accent); color: var(--on-accent); font-weight: 700; font-size: 15px; display: flex; align-items: center; gap: 8px; }
+
+.mp-bar { position: absolute; left: 10px; right: 60px; top: 10px; z-index: 600; display: flex; align-items: center; gap: 10px; padding: 6px 12px 6px 6px; border-radius: 14px; background: rgba(12,18,16,.9); border: 1px solid var(--line2); }
+.mp-bar .mb-t { display: flex; flex-direction: column; min-width: 0; } .mp-bar b { font-size: 14px; } .mp-bar span { font: 400 12px var(--mono); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

@@ -16,7 +16,7 @@ import { initTrackerUi, renderZrzut, checkOnMapper } from './ui-tracker.js';
 import { initRadioUi, renderRadio } from './ui-radio.js';
 import { initRadioExt, renderUstLok, renderUstPol, renderUstInfo, locShort } from './ui-radioext.js';
 
-export const VERSION = '0.13.0';
+export const VERSION = '0.14.0';
 
 /* ---------- ikony (jedna ścieżka SVG każda) ---------- */
 const I = {
@@ -58,6 +58,8 @@ function show(name, push = true) {
   closeSheets();
   if (name === 'pulpit') renderPulpit();
   if (name === 'ustawienia') renderSettings();
+  if (name === 'polaczenia') renderPolaczenia();
+  if (name === 'bateria') renderBateria();
   if (name === 'czaty') renderCzaty();
   if (name === 'wezly') renderWezly();
   if (name === 'ustczaty') renderUstCzaty();
@@ -203,9 +205,10 @@ function renderPulpit() {
   const bn = $('connBanner');
   const st = ble.state;
   bn.hidden = st === 'on';
-  if (st === 'connecting') bn.innerHTML = `Łączę z <b>${esc((ble.device && ble.device.name) || 'radiem')}</b>…`;
-  else if (st === 'reconnecting') bn.innerHTML = 'Utracono połączenie z radiem — <b>łączę ponownie…</b>';
-  else bn.innerHTML = 'Radio rozłączone. <b>Połącz</b>';
+  const ANT = '<span class="sic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 3l18 18M12 10v10M8.5 6.5a5 5 0 0 0 0 7M15.5 6.5a5 5 0 0 1 0 7"/></svg></span>';
+  if (st === 'connecting') bn.innerHTML = `<div class="bh">${ANT}Łączę z radiem…</div><p>${esc((ble.device && ble.device.name) || '')}</p>`;
+  else if (st === 'reconnecting') bn.innerHTML = `<div class="bh">${ANT}Utracono połączenie</div><p>Łączę ponownie z ${esc((ble.device && ble.device.name) || 'radiem')}…</p>`;
+  else bn.innerHTML = `<div class="bh">${ANT}Brak połączonego radia</div><p>Połącz radio, aby zobaczyć baterię, radio i sieć.</p><button data-conn>Połącz urządzenie</button>`;
 
   const pct = battPct(R.battMv);
   ring($('ringBatt'), { label: 'Bateria', val: pct == null ? '—' : pct + '%', sub: R.battMv ? nf(R.battMv / 1000, 2) + ' V' : '—', pct: (pct || 0) / 100, color: pct != null && pct < 20 ? '#FF7A66' : '#6FD3A4' });
@@ -237,18 +240,18 @@ function renderAdvert() {
     <span class="meta">${esc(type)} · ${how} · SNR <span style="color:${snrCol}">${nf(a.snr, 1)}&nbsp;dB</span>${dist} · ${esc(when)}</span></span></div>`;
 }
 
-$('connBanner').addEventListener('click', () => {
-  if (ble.state !== 'off') return;
+$('connBanner').addEventListener('click', (e) => {
+  if (ble.state !== 'off' || !e.target.closest('[data-conn]')) return;
   const saved = store.get('device', null);
   if ((ble.native || window.__MS_MOCK_BLE) && saved) doConnect(saved);
   else if (ble.native || window.__MS_MOCK_BLE) show('parowanie');
   else doConnect(null);
 });
 
-radio.on('change', () => { renderPulpit(); if (current === 'ustawienia') renderSettings(); if (current === 'wezly') renderWezlySoon(); });
+radio.on('change', () => { renderPulpit(); if (current === 'ustawienia') renderSettings(); if (current === 'polaczenia') renderPolaczenia(); if (current === 'bateria') renderBateria(); if (current === 'wezly') renderWezlySoon(); });
 let wzT = 0;
 function renderWezlySoon() { clearTimeout(wzT); wzT = setTimeout(renderWezly, 500); }
-ble.on('state', () => { renderPulpit(); if (current === 'ustawienia') renderSettings(); });
+ble.on('state', () => { renderPulpit(); if (current === 'ustawienia') renderSettings(); if (current === 'polaczenia') renderPolaczenia(); });
 
 /* ---------- arkusz: advert ---------- */
 function openSheet() { $('sheetBg').hidden = false; $('sheetAdvert').hidden = false; }
@@ -264,29 +267,39 @@ $('advZero').addEventListener('click', () => advert(false));
 $('advFlood').addEventListener('click', () => advert(true));
 
 /* ---------- Ustawienia ---------- */
+const presetName = (s) => (s ? (Math.abs(s.freqKhz - 869618) <= 5 && s.bwHz === 62500 && s.sf === 6 && R.dev && R.dev.pathBytes === 2 ? 'SF6' : 'Niestandardowy') : '—');
 function renderSettings() {
-  const s = R.self, d = R.dev;
-  const rows = [
-    ['Nazwa węzła', (s && s.name) || '—'],
-    ['Urządzenie', (d && d.model) || '—'],
-    ['Firmware', d ? `${d.version || '?'}${d.build ? ' · ' + d.build : ''}` : '—'],
-    ['Częstotliwość', s ? `${nf(s.freqKhz / 1000, 3)} MHz` : '—'],
-    ['Modulacja', s ? `SF${s.sf} · ${nf(s.bwHz / 1000, 1)} kHz · CR 4/${s.cr}` : '—'],
-    ['Moc nadawania', s ? `${s.txPower} dBm` : '—'],
-    ['Hash ścieżki', d ? `${d.pathBytes} ${plural(d.pathBytes, 'bajt', 'bajty', 'bajtów')}` : '—'],
-    ['Czas pracy', R.connected ? uptime(R.uptime) : '—'],
-    ['Szum', R.noise != null ? `${String(R.noise).replace('-', '−')} dBm` : '—'],
-    ['Połączenie', ble.state === 'on' ? 'Bluetooth' : ble.state === 'off' ? 'rozłączone' : 'łączenie…'],
-  ];
-  $('radioRows').innerHTML = rows.map(([k, v]) => `<div class="r"><span class="k">${esc(k)}</span><span class="v">${esc(v)}</span></div>`).join('');
-  $('aboutRows').innerHTML = `<div class="r"><span class="k">Wersja</span><span class="v">${VERSION}</span></div>`;
-  $('btnDisconnect').textContent = ble.state === 'off' ? 'Połącz ponownie' : 'Rozłącz';
+  const s = R.self, d = R.dev, st = ble.state;
+  const stTxt = st === 'on' ? 'połączono' : st === 'off' ? 'rozłączono' : 'łączenie…';
+  $('stConn').textContent = `${(s && s.name) || (ble.device && ble.device.name) || store.get('device', {}).name || 'brak radia'} · ${stTxt} · Bluetooth`;
+  $('stRadio').textContent = s ? presetName(s) : '';
+  $('stBatt').textContent = R.battMv ? `${battPct(R.battMv)}%` : '';
+  $('stFw').textContent = (d && d.version) || '';
+  $('stRpt').textContent = String((store.get('myRpt', []) || []).length || '');
+  $('aboutRows').innerHTML = `<div class="r"><span class="k">Wersja MeshSpeed</span><span class="v">${VERSION}</span></div>`;
   $('aaShort').textContent = aaSummary();
   $('ulShort').textContent = locShort();
 }
-$('btnDisconnect').addEventListener('click', () => {
-  if (ble.state === 'off') { const saved = store.get('device', null); return saved && (ble.native || window.__MS_MOCK_BLE) ? doConnect(saved) : show('parowanie'); }
-  disconnect();
+function renderPolaczenia() {
+  const st = ble.state, dev = ble.device || store.get('device', null), s = R.self;
+  $('pcLabel').textContent = st === 'on' ? 'POŁĄCZONE' : 'ZAPISANE RADIO';
+  $('pcCard').innerHTML = dev ? `<div class="whead"><span><b style="font-size:17px">${esc((s && s.name) || dev.name)}</b><br><span class="small" style="color:var(--muted)">${st === 'on' ? 'połączono' : st === 'off' ? 'rozłączono' : 'łączenie…'} · Bluetooth${R.dev && R.dev.model ? ' · ' + esc(R.dev.model) : ''}</span></span></div>
+    <div class="tp-row" style="margin-top:10px"><button class="btn" data-go="ustinfo" style="flex:1">Informacje o urządzeniu</button><button class="btn" id="pcToggle" style="flex:1;color:${st === 'off' ? 'var(--accent)' : 'var(--bad)'}">${st === 'off' ? 'Połącz' : 'Rozłącz'}</button></div>`
+    : '<p class="empty">Brak zapisanego radia — dodaj je plusem u góry.</p>';
+  $('pcAuto').setAttribute('aria-checked', String(store.get('autoConnect', true)));
+}
+function renderBateria() {
+  const pct = battPct(R.battMv);
+  $('btCard').innerHTML = R.battMv ? `<div class="whead"><span style="font-size:34px;font-weight:700">${pct}%</span><span class="mono">${nf(R.battMv / 1000, 2)} V</span></div><div style="height:8px;border-radius:4px;background:var(--chip);margin-top:8px"><div style="width:${pct}%;height:8px;border-radius:4px;background:${pct < 20 ? 'var(--bad)' : 'var(--good)'}"></div></div>` : '<p class="empty">Brak odczytu — połącz radio.</p>';
+  $('btRows').innerHTML = [['Napięcie', R.battMv ? nf(R.battMv / 1000, 2) + ' V' : '—'], ['Ostatni odczyt', R.battAt ? new Date(R.battAt).toLocaleTimeString('pl-PL') : '—'], ['Urządzenie', (R.dev && R.dev.model) || '—']]
+    .map(([k, v]) => `<div class="r"><span class="k">${k}</span><span class="v">${esc(v)}</span></div>`).join('');
+}
+document.addEventListener('click', (e) => {
+  if (e.target.id === 'pcToggle') {
+    if (ble.state === 'off') { const sv = store.get('device', null); if (sv && (ble.native || window.__MS_MOCK_BLE)) doConnect(sv); else if (!ble.native) doConnect(null); else show('parowanie'); }
+    else disconnect();
+  }
+  if (e.target.id === 'pcAuto') { store.set('autoConnect', !store.get('autoConnect', true)); renderPolaczenia(); }
 });
 $('btnForget').addEventListener('click', async () => {
   if (!confirm('Zapomnieć to radio? Przy następnym uruchomieniu wybierzesz je ponownie.')) return;
@@ -301,6 +314,6 @@ applyLayout();
 const saved = store.get('device', null);
 if (saved) {
   show('pulpit');
-  if (ble.native || window.__MS_MOCK_BLE) doConnect(saved); // aplikacja łączy się sama z ostatnim radiem
+  if ((ble.native || window.__MS_MOCK_BLE) && store.get('autoConnect', true)) doConnect(saved); // łącz przy uruchomieniu
 } else show('parowanie');
 setInterval(() => { if (current === 'pulpit') renderAdvert(); }, 30000);

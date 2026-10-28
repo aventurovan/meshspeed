@@ -1,7 +1,7 @@
 /* MeshSpeed — Węzły: zapisane w radiu / usłyszane z advertów, ulubione, mapa węzłów; ustawienia auto-dodawania. */
 import { radio, R, setFavourite, addHeard, removeMany, setAutoAdd, autoPrune } from './radio.js';
 import { ADV_TYPE, nodeCode } from './protocol.js';
-import { API, M, loadConfig } from './mapper.js';
+import { API, M, loadConfig, myPos } from './mapper.js';
 import { $, esc, nf, ago, plural, store, darkTiles } from './util.js';
 
 let toast = alert, current = () => '';
@@ -95,7 +95,7 @@ function renderMap() {
     map = L.map('nodeMap', { zoomControl: false });
     darkTiles(L).addTo(map);
     layer = L.layerGroup().addTo(map);
-    map.setView(R.self && R.self.hasPos ? [R.self.lat, R.self.lon] : [49.8, 19.0], 10);
+    const me0 = myPos(); map.setView(me0 ? [me0.lat, me0.lon] : [49.8, 19.0], 10);
     let lastZ = map.getZoom();
     map.on('zoomend', () => { const z = map.getZoom(); if ((z >= 10) !== (lastZ >= 10)) renderMap(); lastZ = z; });
   }
@@ -130,7 +130,8 @@ function renderMap() {
       dot(r.lat, r.lon, '#5A6A62', '#0E1512', `<b>${esc(r.name || r.id)}</b><br>${r.id.slice(0, 4).toUpperCase()} · repeater z bazy MeshCore Południe${r.city ? ' · ' + esc(r.city) : ''}`, 5, r.name || r.id.slice(0, 4).toUpperCase());
     }
   }
-  if (R.self && R.self.hasPos) L.circleMarker([R.self.lat, R.self.lon], { radius: 8, color: '#F0F3F1', weight: 3, fillColor: '#FF9F43', fillOpacity: 1 }).bindPopup('Ty').addTo(layer);
+  const me = myPos();
+  if (me) L.circleMarker([me.lat, me.lon], { radius: 8, color: '#F0F3F1', weight: 3, fillColor: '#6CB6FF', fillOpacity: 1 }).bindPopup(me.src === 'phone' ? 'Ty (GPS telefonu)' : 'Ty (pozycja radia)').addTo(layer);
 }
 radio.on('change', () => { if (current() === 'wezly' && view === 'map') { clearTimeout(mt); mt = setTimeout(renderMap, 1500); } });
 let mt = 0;

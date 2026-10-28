@@ -7,7 +7,7 @@
 <meta name="color-scheme" content="dark">
 <title>MeshSpeed</title>
 <link rel="stylesheet" href="vendor/leaflet.css">
-<link rel="stylesheet" href="css/app.css?v=0.13.0">
+<link rel="stylesheet" href="css/app.css?v=0.14.0">
 </head>
 <body>
 <div id="app">
@@ -41,7 +41,7 @@
         </button></div>
       </header>
 
-      <button class="banner" id="connBanner" hidden></button>
+      <div class="bigconn" id="connBanner" hidden></div>
 
       <div class="dash" id="dash">
         <section class="w" data-w="stan"><div class="card rings" aria-label="Wskaźniki">
@@ -118,22 +118,45 @@
   <section class="screen" id="scr-ustawienia" hidden>
     <header class="bar"><button class="back" data-go="back" aria-label="Wróć"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1>Ustawienia</h1></header>
     <div class="scroll pad">
-      <span class="label">RADIO</span>
-      <div class="card rows" id="radioRows"></div>
-      <div class="card rows"><button class="row-btn chev" data-go="radio">Nazwa i radio<span class="v">nick, preset, parametry</span></button>
-        <button class="row-btn chev" data-go="ustlok">Lokalizacja i telemetria<span class="v" id="ulShort"></span></button>
-        <button class="row-btn chev" data-go="ustpol">Połączenie i bezpieczeństwo<span class="v">PIN, restart, reset</span></button>
-        <button class="row-btn chev" data-go="ustinfo">Informacje o radiu<span class="v">firmware, pamięć, klucz</span></button></div>
+      <button class="scard" data-go="polaczenia"><span class="sic" style="background:#4CAF7D"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 10v10M8.5 6.5a5 5 0 0 0 0 7M15.5 6.5a5 5 0 0 1 0 7M5.5 4a9 9 0 0 0 0 12M18.5 4a9 9 0 0 1 0 12"/></svg></span><span class="sn"><b>Połączenia</b><small id="stConn">—</small><small>Zapisane radio i łączenie</small></span><span class="chev" aria-hidden="true">›</span></button>
+      <span class="label">TO RADIO</span>
+      <div class="card rows sgroup">
+        <button class="srow" data-go="radio"><span class="sic" style="background:#F0954A"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 10v10M8.5 6.5a5 5 0 0 0 0 7M15.5 6.5a5 5 0 0 1 0 7"/></svg></span><span class="sn">Radio</span><span class="sv" id="stRadio"></span><span class="chev" aria-hidden="true">›</span></button>
+        <button class="srow" data-go="ustlok"><span class="sic" style="background:#4CAF7D"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l18-8-8 18-2-8z"/></svg></span><span class="sn">Lokalizacja i udostępnianie</span><span class="sv" id="ulShort"></span><span class="chev" aria-hidden="true">›</span></button>
+        <button class="srow" data-go="bateria"><span class="sic" style="background:#4CAF7D"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h15v8H3zM21 11v2M6 11h6"/></svg></span><span class="sn">Bateria</span><span class="sv" id="stBatt"></span><span class="chev" aria-hidden="true">›</span></button>
+        <button class="srow" data-go="ustwezly"><span class="sic" style="background:#3B82F6"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 20a6 6 0 0 1 12 0M17 11a3 3 0 1 0-1-5.8M21 20a6 6 0 0 0-4-5.6"/></svg></span><span class="sn">Węzły i auto-dodawanie</span><span class="sv" id="aaShort"></span><span class="chev" aria-hidden="true">›</span></button>
+        <button class="srow" data-go="ustpol"><span class="sic" style="background:#8A9399"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0v3"/></svg></span><span class="sn">Połączenie i bezpieczeństwo</span><span class="sv" id="stPol">Bluetooth</span><span class="chev" aria-hidden="true">›</span></button>
+        <button class="srow" data-go="ustinfo"><span class="sic" style="background:#8A9399"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8h.01M11 12h1v5h1"/></svg></span><span class="sn">Informacje i firmware</span><span class="sv" id="stFw"></span><span class="chev" aria-hidden="true">›</span></button>
+      </div>
       <span class="label">APLIKACJA</span>
-      <div class="card rows"><button class="row-btn chev" data-go="ustnarz">Narzędzia<span class="v">discovery, widmo</span></button><button class="row-btn chev" data-go="ustwezly">Węzły i auto-dodawanie<span class="v" id="aaShort"></span></button><button class="row-btn chev" data-go="ustczaty">Czaty<span class="v">hopy, trasa, odbiory</span></button><button class="row-btn chev" data-go="repeatery">Moje repeatery<span class="v"></span></button></div>
-      <span class="label">POŁĄCZENIE</span>
-      <div class="card rows">
-        <button class="row-btn" id="btnDisconnect">Rozłącz</button>
-        <button class="row-btn danger" id="btnForget">Zapomnij radio</button>
+      <div class="card rows sgroup">
+        <button class="srow" data-go="ustczaty"><span class="sic" style="background:#3B82F6"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg></span><span class="sn">Czaty</span><span class="sv" id="stChat">hopy, trasa, odbiory</span><span class="chev" aria-hidden="true">›</span></button>
+        <button class="srow" data-go="ustnarz"><span class="sic" style="background:#B04ED8"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h3l3-7 4 14 3-7h5"/></svg></span><span class="sn">Narzędzia i widmo</span><span class="sv" id="stNarz">discovery, szum</span><span class="chev" aria-hidden="true">›</span></button>
+        <button class="srow" data-go="repeatery"><span class="sic" style="background:#F0954A"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v16M8 7a5 5 0 0 0 0 8M16 7a5 5 0 0 1 0 8"/></svg></span><span class="sn">Moje repeatery</span><span class="sv" id="stRpt"></span><span class="chev" aria-hidden="true">›</span></button>
+        <button class="srow" data-go="dostosuj"><span class="sic" style="background:#6B7CF6"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></span><span class="sn">Pulpit</span><span class="sv" id="stDash">widżety</span><span class="chev" aria-hidden="true">›</span></button>
       </div>
       <span class="label">O APLIKACJI</span>
       <div class="card rows" id="aboutRows"></div>
     </div>
+  </section>
+
+  <!-- ===== Połączenia ===== -->
+  <section class="screen" id="scr-polaczenia" hidden>
+    <header class="bar"><button class="back" data-go="back" aria-label="Wróć"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1 style="flex:1">Połączenia</h1><button class="icon-btn" data-go="parowanie" aria-label="Dodaj radio"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></header>
+    <div class="scroll pad">
+      <span class="label" id="pcLabel">POŁĄCZONE</span>
+      <div class="card" id="pcCard"></div>
+      <div class="card rows"><div class="r"><span class="k">Łącz przy uruchomieniu<small>łącz ponownie z ostatnim radiem po otwarciu MeshSpeed</small></span><button class="switch" role="switch" aria-label="Łącz przy uruchomieniu" id="pcAuto"></button></div></div>
+      <div class="card rows"><button class="row-btn danger" id="btnForget">Zapomnij radio</button></div>
+      <p class="muted small">Plus u góry dodaje inne radio (parowanie).</p>
+    </div>
+  </section>
+
+  <!-- ===== Bateria ===== -->
+  <section class="screen" id="scr-bateria" hidden>
+    <header class="bar"><button class="back" data-go="back" aria-label="Wróć"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1>Bateria</h1></header>
+    <div class="scroll pad"><div class="card" id="btCard"></div><div class="card rows" id="btRows"></div>
+      <p class="muted small">Procent liczony z napięcia wg typowej krzywej ogniwa Li-ion (4,19 V = 100%, 3,10 V = 0%).</p></div>
   </section>
 
   <!-- ===== Czaty ===== -->
@@ -377,7 +400,7 @@
 
   <!-- ===== Mapper SF6 ===== -->
   <section class="screen" id="scr-mapper" hidden>
-    <div class="map-wrap"><div class="map map-full" id="mapMap"></div>
+    <div class="map-wrap"><div class="mp-bar" id="mpBar" role="status" aria-live="polite"></div><div class="map map-full" id="mapMap"></div>
     </div>
     <section class="map-panel" aria-label="Panel mappera">
       <div class="row-head"><h1 class="h2">Mapper SF6</h1><span class="mono small" id="mpState"></span></div>
@@ -458,6 +481,6 @@
 <script src="vendor/capacitor-core.js"></script>
 <script src="vendor/bluetooth-le.js"></script>
 <script src="vendor/leaflet.js"></script>
-<script type="module" src="js/app.js?v=0.13.0"></script>
+<script type="module" src="js/app.js?v=0.14.0"></script>
 </body>
 </html>

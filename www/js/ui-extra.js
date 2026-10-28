@@ -1,6 +1,7 @@
 /* MeshSpeed — etap 1 cz. 2: opcje wiadomości, szybkie wiadomości, trasa na mapie, logowanie do roomu. */
 import { C, sortedConvs, sendText, openDm, react, isBlocked, setBlocked, roomLogin, roomPassword } from './chat.js';
 import { R } from './radio.js';
+import { myPos } from './mapper.js';
 import { ADV_TYPE } from './protocol.js';
 import { currentConv, findMsg, rerenderMsgs, insertText, setOnOpen, openConversation } from './ui-chat.js';
 import { $, esc, nf, plural, store, distBearing, fmtDist } from './util.js';
@@ -144,7 +145,7 @@ const pin = (color, label, ring) => L.divIcon({ className: '', iconSize: null, h
 
 function showTrace(m, conv) {
   go('trasa');
-  const me = R.self && R.self.hasPos ? { lat: R.self.lat, lon: R.self.lon } : null;
+  const me = myPos();
   let sender = null;
   if (!m.mine) {
     const c = conv.kind === 'dm' || conv.kind === 'room' ? R.contacts.get(conv.pubKey) : contactByName(m.from);

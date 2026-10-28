@@ -187,6 +187,18 @@ let pend = null, stillAnchor = null, stillN = 0;
 const rnd32 = () => (crypto.getRandomValues(new Uint32Array(1))[0] || 1) >>> 0;
 const u32 = (v) => { const b = new Uint8Array(4); new DataView(b.buffer).setUint32(0, v >>> 0, true); return [...b]; };
 
+/* „Ty” na mapach: pozycja z GPS telefonu (świeża), a dopiero gdy jej brak — pozycja radia */
+let lastAsk = 0;
+export function myPos() {
+  const fresh = M.pos && Date.now() - M.pos.ts < 120000;
+  if (!fresh && Date.now() - lastAsk > 60000 && navigator.geolocation) {
+    lastAsk = Date.now();
+    navigator.geolocation.getCurrentPosition((p) => { if (!M.pos || Date.now() - M.pos.ts > 5000) { M.pos = { lat: p.coords.latitude, lon: p.coords.longitude, acc: p.coords.accuracy || 0, ts: Date.now() }; changed(); } }, () => {}, { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 });
+  }
+  if (fresh) return { lat: M.pos.lat, lon: M.pos.lon, src: 'phone' };
+  return R.self && R.self.hasPos ? { lat: R.self.lat, lon: R.self.lon, src: 'radio' } : null;
+}
+
 /* podgląd pozycji na mapie Mappera, zanim włączysz mapowanie */
 let preview = false;
 export async function previewGps(on) {

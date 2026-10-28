@@ -72,7 +72,7 @@ function drawHex() {
     c.n++; c.last = Math.max(c.last, ts); if (who) c.who.add(who);
     if (rpt) { c.hits++; if (c.best === null || snr > c.best) c.best = snr; const e = c.reps.get(rpt); if (!e || snr > e) c.reps.set(rpt, snr); } else c.miss++;
   };
-  for (const p of PTS) add(p[P.LAT], p[P.LON], p[P.RPT], p[P.SNR], p[P.TS], USERS.get(p[P.USER]));
+  if (store.get('mapHex', true)) for (const p of PTS) add(p[P.LAT], p[P.LON], p[P.RPT], p[P.SNR], p[P.TS], USERS.get(p[P.USER]));
   for (const p of M.points) { if (p.hits.length) p.hits.forEach((h) => add(p.lat, p.lon, h.id, h.dn, Date.now() / 1000, M.nick)); else add(p.lat, p.lon, null, null, Date.now() / 1000, M.nick); }
   for (const c of [...cells.values()].sort((a, b) => (a.best ?? -1e9) - (b.best ?? -1e9))) {
     const style = c.best === null ? { renderer: canvas, stroke: false, fillColor: '#8a99a3', fillOpacity: 0.3 }
@@ -107,7 +107,7 @@ function ensureMap() {
   tiles = darkTiles(L).addTo(map);
   canvas = L.canvas({ padding: 0.3 });
   hexLayer = L.layerGroup().addTo(map); layer = L.layerGroup(); lines = L.layerGroup().addTo(map);
-  map.setView(M.pos ? [M.pos.lat, M.pos.lon] : R.self && R.self.hasPos ? [R.self.lat, R.self.lon] : [49.8, 19.0], 14);
+  map.setView(M.pos ? [M.pos.lat, M.pos.lon] : [49.8, 19.0], M.pos ? 14 : 9); // środek z GPS telefonu (radio tylko jako źródło wybrane ręcznie)
   // mapa zawsze śledzi pozycję; po przesunięciu palcem wraca do śledzenia po 15 s
   let ft = 0;
   map.on('dragstart', () => { follow = false; clearTimeout(ft); ft = setTimeout(() => { follow = true; if (M.pos) map.panTo([M.pos.lat, M.pos.lon]); }, 15000); });
@@ -117,11 +117,11 @@ function ensureMap() {
   // przyciski warstw jako ikony (jak w Mapperze SF6): kratki pomiarów i repeatery
   const iconBtn = (title, svg, key, layer) => L.Control.extend({ options: { position: 'topright' }, onAdd: () => {
     const b = L.DomUtil.create('button', 'map-ico'); b.type = 'button'; b.title = title; b.setAttribute('aria-label', title); b.innerHTML = svg;
-    const upd = () => { const on = store.get(key, true); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); if (on) map.addLayer(layer); else map.removeLayer(layer); };
+    const upd = () => { const on = store.get(key, true); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); if (!layer) { scheduleHex(); return; } if (on) map.addLayer(layer); else map.removeLayer(layer); };
     L.DomEvent.on(b, 'click', (e) => { L.DomEvent.stop(e); store.set(key, !store.get(key, true)); upd(); });
     setTimeout(upd); return b; } });
   rptLayer = L.layerGroup();
-  map.addControl(new (iconBtn('Kratki pomiarów', '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M7 3.5l4 2.3v4.6l-4 2.3-4-2.3V5.8zM17 9.3l4 2.3v4.6l-4 2.3-4-2.3v-4.6zM7 13.5l4 2.3v4.6l-4 2.3-4-2.3v-4.6z"/></svg>', 'mapHex', hexLayer))());
+  map.addControl(new (iconBtn('Kratki pomiarów', '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M7 3.5l4 2.3v4.6l-4 2.3-4-2.3V5.8zM17 9.3l4 2.3v4.6l-4 2.3-4-2.3v-4.6zM7 13.5l4 2.3v4.6l-4 2.3-4-2.3v-4.6z"/></svg>', 'mapHex', null))()); // wyłączone = tylko kratki z pingów bieżącej sesji
   map.addControl(new (iconBtn('Repeatery', '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 9v12M8.5 21h7M8 6.5a5 5 0 0 0 0 7M16 6.5a5 5 0 0 1 0 7M5 4a9 9 0 0 0 0 12M19 4a9 9 0 0 1 0 12"/><circle cx="12" cy="10" r="1.5"/></svg>', 'mapRpt', rptLayer))());
   map.on('zoomend', () => drawRpt());
 }
@@ -137,7 +137,21 @@ export function renderMapper() {
   draw();
 }
 
+/* belka stanu pingów nad mapą (zawsze widoczna): odliczanie do pingu, stan, wynik ostatniego pingu */
+function drawBar() {
+  const el = $('mpBar'); if (!el) return;
+  const live = pending(), hits = live || (M.last ? M.last.hits : null);
+  const left = M.running && !M.paused ? Math.max(0, Math.ceil((M.nextAt - Date.now()) / 1000)) : null;
+  const frac = left == null ? 0 : 1 - left / Math.max(20, M.interval);
+  const C = 2 * Math.PI * 17;
+  const ring = `<svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="17" fill="none" stroke="#2A3A33" stroke-width="4"/><circle cx="22" cy="22" r="17" fill="none" stroke="${live ? '#FF9F43' : '#6FD3A4'}" stroke-width="4" stroke-linecap="round" stroke-dasharray="${(C * (live ? 1 : frac)).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 22 22)"/><text x="22" y="26.5" text-anchor="middle" fill="#F0F3F1" font-size="13" font-weight="700" font-family="IBM Plex Sans, sans-serif">${live ? '•••' : left == null ? '—' : left}</text></svg>`;
+  const state = !M.running ? 'Mapowanie wyłączone' : M.paused ? 'Pauza — czekam na ruch' : live ? 'Ping wysłany, czekam na odpowiedzi…' : `Następny ping za ${left} s`;
+  const res = hits == null ? '' : hits.length ? hits.slice(0, 4).map((h) => `<span style="color:${snrColor(h.dn)}">${esc(repName(h.id))} ${nf(h.dn, 1)}</span>`).join(' · ') : (live ? '' : '<span style="color:#F09A7A">brak odpowiedzi</span>');
+  el.innerHTML = `${ring}<div class="mb-t"><b>${state}</b><span>${res || `pingi ${M.stats.sent} · trafione ${M.stats.hit} · brak ${M.stats.miss}`}</span></div>`;
+}
+
 function draw() {
+  drawBar();
   const issue = R.connected ? presetIssue() : 'Połącz radio, żeby mapować.';
   $('mpWarn').hidden = !(issue || M.gpsErr);
   $('mpWarn').textContent = M.gpsErr ? 'GPS: ' + M.gpsErr : issue || '';
@@ -147,9 +161,7 @@ function draw() {
   $('mpStats').innerHTML = st.map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join('');
   const live = pending();
   const hits = live || (M.last ? M.last.hits : null);
-  $('mpLast').innerHTML = hits == null ? (M.running ? 'Czekam na pierwszy ping…' : 'Mapowanie wyłączone.')
-    : hits.length ? (live ? 'Teraz: ' : 'Ostatni: ') + hits.map((h) => `<span style="color:${col(h.dn)}">${esc(repName(h.id))} ${nf(h.dn, 1)}</span>`).join(' · ')
-      : live ? 'Czekam na odpowiedzi…' : 'Ostatni: brak odpowiedzi';
+  $('mpLast').hidden = true; // wynik pingu jest na belce nad mapą
   const srv = M.srv.state === 'err' ? `<span style="color:var(--bad)">serwer: ${esc(M.srv.msg)}</span>` : M.srv.msg ? esc(M.srv.msg) : 'serwer OK';
   const acct = M.token ? `konto: ${esc(M.nick)}${M.role === 'admin' ? ' (admin)' : ''}` : M.acctErr ? `<span style="color:var(--bad)">konto: ${esc(M.acctErr)}</span>` : 'konto: logowanie…';
   $('mpLine').innerHTML = `${acct} · ${M.queue.length ? `w kolejce ${M.queue.length} · ` : ''}${srv} · interwał ${M.interval} s · pauza po 4 pingach bez ruchu`;

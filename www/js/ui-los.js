@@ -1,7 +1,7 @@
 /* MeshSpeed — narzędzia LOS do repeatera (z każdego zaznaczonego punktu) i Zasięg LOS (z repeatera albo dowolnego punktu). */
 import { R } from './radio.js';
 import { nodeCode } from './protocol.js';
-import { M, loadConfig } from './mapper.js';
+import { M, loadConfig, myPos } from './mapper.js';
 import { losProfile, losReach, reachFan, profileSvg, parseCoords, geoDest } from './los.js';
 import { $, esc, nf, fmtDist, store, darkTiles } from './util.js';
 
@@ -23,7 +23,7 @@ function repeaters() {
 function makeMap(el, onClick) {
   const map = L.map(el, { zoomControl: false, preferCanvas: true });
   darkTiles(L).addTo(map);
-  map.setView(R.self && R.self.hasPos ? [R.self.lat, R.self.lon] : [49.8, 19.0], 10);
+  const me = myPos(); map.setView(me ? [me.lat, me.lon] : [49.8, 19.0], 10);
   const rl = L.layerGroup().addTo(map), work = L.layerGroup().addTo(map);
   map.on('click', (e) => onClick(e.latlng.lat, e.latlng.lng));
   return { map, rl, work };
@@ -36,6 +36,8 @@ function drawRepeaters(m, sel, onPick) {
     const mk = L.circleMarker([r.lat, r.lon], { radius: on ? 9 : 6, color: on ? '#F0F3F1' : '#0E1512', weight: 2, fillColor: on ? '#FF9F43' : '#6FD3A4', fillOpacity: 1 }).addTo(m.rl);
     if (labels || on) mk.bindTooltip(esc(r.name), { permanent: true, direction: 'right', offset: [6, 0], className: 'map-label' });
     mk.on('click', (e) => { L.DomEvent.stop(e); onPick(r); });
+    // większe, niewidoczne pole dotyku wokół punktu (łatwiej trafić palcem)
+    L.circleMarker([r.lat, r.lon], { radius: 20, stroke: false, fillOpacity: 0, fillColor: '#000' }).on('click', (e) => { L.DomEvent.stop(e); onPick(r); }).addTo(m.rl);
   }
 }
 

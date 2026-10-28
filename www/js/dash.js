@@ -3,7 +3,7 @@
 import { radio, R, packetsPerMin, airtimePct, sendAdvert } from './radio.js';
 import { ble } from './ble.js';
 import { chat, C, sortedConvs, sendText } from './chat.js';
-import { M, start, stopTap, presetIssue } from './mapper.js';
+import { M, start, stopTap, presetIssue, myPos } from './mapper.js';
 import { D, discover, tools } from './tools.js';
 import { rpt, sess, myList, refreshOne, refreshAll, isRefreshing, dailyDue, refreshingNow } from './repeater.js';
 import { ADV_TYPE, nodeCode } from './protocol.js';
@@ -70,7 +70,7 @@ const R_ = {
       el.querySelector('.wmap').addEventListener('click', () => go('wezly'));
     }
     const m = el._map; el._lay.clearLayers();
-    const me = R.self && R.self.hasPos ? [R.self.lat, R.self.lon] : null;
+    const mp = myPos(), me = mp ? [mp.lat, mp.lon] : null;
     const pts = [];
     for (const c of R.contacts.values()) {
       const h = R.heard.get(nodeCode(c.pubKey, (R.dev && R.dev.pathBytes) || 2));

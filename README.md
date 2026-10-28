@@ -69,6 +69,17 @@ radiem przez Web Bluetooth (wybór radia w oknie systemowym).
 
 ## Historia zmian
 
+### 0.14.0
+- Ustawienia w układzie jak w CAIRN: karta Połączenia (radio, stan, Bluetooth), TO RADIO (Radio z presetem, Lokalizacja
+  i udostępnianie, Bateria, Węzły i auto-dodawanie, Połączenie i bezpieczeństwo, Informacje i firmware), APLIKACJA
+  (Czaty, Narzędzia i widmo, Moje repeatery, Pulpit). Nowe ekrany Połączenia (Połącz/Rozłącz, Informacje,
+  „Łącz przy uruchomieniu”, Zapomnij radio, plus = parowanie) i Bateria.
+- Pulpit bez radia: duża karta „Brak połączonego radia” z przyciskiem „Połącz urządzenie”.
+- Mapper: belka stanu nad mapą (zawsze): odliczanie do pingu, stan, wynik ostatniego pingu; wynik zniknął z dolnego panelu.
+  Kratki wyłączone = tylko kratki z pingów bieżącej sesji. Mapa startuje z pozycji GPS telefonu.
+- „Ty” na mapach (węzły, LOS, zasięg, trasa, mini mapa) z GPS telefonu, a gdy go brak — z radia.
+- LOS i Zasięg: większe pole dotyku przy repeaterach.
+
 ### 0.13.0 — wszystkie ustawienia radia
 - Ustawienia → RADIO: Nazwa i radio, Lokalizacja i telemetria, Połączenie i bezpieczeństwo, Informacje o radiu.
 - Lokalizacja i telemetria: pozycja w advercie (udostępniaj / nie), GPS radia wł./wył., pozycja ręczna (współrzędne
