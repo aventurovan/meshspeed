@@ -13,7 +13,7 @@ import { initMapperUi, renderMapper, leaveMapper } from './ui-mapper.js';
 import { initLosUi, renderLos, renderZasieg } from './ui-los.js';
 import { initDash, applyLayout, renderWidgets, renderEdit } from './dash.js';
 
-export const VERSION = '0.10.2';
+export const VERSION = '0.10.3';
 
 /* ---------- ikony (jedna ścieżka SVG każda) ---------- */
 const I = {
@@ -146,7 +146,8 @@ async function doConnect(dev) {
     show('pulpit');
   } catch (e) {
     if (e && e.name === 'NotFoundError') return; // anulowano wybór
-    toast('Nie udało się połączyć: ' + ((e && e.message) || e));
+    const msg = (e && e.message) || String(e);
+    toast('Nie udało się połączyć: ' + (/not found|nie widzę/i.test(msg) ? 'radio nie odpowiada — włącz je, odłącz od innych aplikacji i spróbuj ponownie' : msg));
     renderPulpit();
   }
 }

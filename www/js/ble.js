@@ -82,8 +82,22 @@ async function reconnect(n) {
   catch { setTimeout(() => reconnect(n + 1), Math.min(15000, 1000 * 2 ** n)); }
 }
 
+/* iOS łączy się tylko z urządzeniem znanym w tej sesji: najpierw pytamy system o zapamiętane radio (getDevices),
+   a gdy go nie zna — krótko skanujemy, aż radio się pokaże */
+async function makeKnown(dev) {
+  try { const l = await Ble.getDevices([dev.id]); if (l && l.length) return; } catch { /* starsza wtyczka / Android */ }
+  if (PLATFORM !== 'ios') return;
+  await new Promise((res, rej) => {
+    let done = false;
+    const fin = (ok) => { if (done) return; done = true; Ble.stopLEScan().catch(() => {}); ok ? res() : rej(new Error('nie widzę radia — włącz je i podejdź bliżej')); };
+    Ble.requestLEScan({ optionalServices: [NUS] }, (r) => { if (r.device && r.device.deviceId === dev.id) fin(true); }).catch(() => fin(false));
+    setTimeout(() => fin(false), 10000);
+  });
+}
+
 async function openNative(dev) {
   await init();
+  await makeKnown(dev);
   for (let attempt = 1; ; attempt++) {
     await Ble.connect(dev.id, onDrop, { timeout: 15000 });
     let mtu = 0;

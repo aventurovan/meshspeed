@@ -65,6 +65,10 @@ radiem przez Web Bluetooth (wybór radia w oknie systemowym).
 
 ## Historia zmian
 
+### 0.10.3
+- iOS: ponowne łączenie z zapamiętanym radiem (najpierw pytanie systemu o znane urządzenie, potem krótkie skanowanie) —
+  naprawia błąd „Device not found” po uruchomieniu aplikacji.
+
 ### 0.10.2
 - „Węzły w zasięgu”: liczone też z odpowiedzi na Discovery (narzędzie, Mapper, automatyczne po połączeniu);
   okno czasu 10 / 30 / 60 min w Ustawieniach → Narzędzia, widoczne pod pierścieniem.
