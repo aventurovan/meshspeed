@@ -7,7 +7,7 @@
 <meta name="color-scheme" content="dark">
 <title>MeshSpeed</title>
 <link rel="stylesheet" href="vendor/leaflet.css">
-<link rel="stylesheet" href="css/app.css?v=0.11.0">
+<link rel="stylesheet" href="css/app.css?v=0.11.1">
 </head>
 <body>
 <div id="app">
@@ -383,6 +383,13 @@
   <h2>Dodaj widżet</h2>
   <div id="widgetCat"></div>
 </div>
+<div class="sheet" id="sheetDump" hidden role="dialog" aria-label="Dane do zrzutu">
+  <div class="handle"></div>
+  <h2>Dane do zrzutu w radiu</h2>
+  <p class="small" id="sdText"></p>
+  <button class="btn primary big" id="sdGo">Zrzuć i wyślij teraz</button>
+  <button class="btn" id="sdLater">Później</button>
+</div>
 <div class="sheet" id="sheetPick" hidden role="dialog" aria-label="Przekaż do">
   <div class="handle"></div>
   <h2>Przekaż do</h2>
@@ -393,6 +400,6 @@
 <script src="vendor/capacitor-core.js"></script>
 <script src="vendor/bluetooth-le.js"></script>
 <script src="vendor/leaflet.js"></script>
-<script type="module" src="js/app.js?v=0.11.0"></script>
+<script type="module" src="js/app.js?v=0.11.1"></script>
 </body>
 </html>

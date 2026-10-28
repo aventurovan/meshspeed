@@ -67,6 +67,11 @@ radiem przez Web Bluetooth (wybór radia w oknie systemowym).
 
 ## Historia zmian
 
+### 0.11.1
+- Po wejściu na Mapper (z połączonym companionem) aplikacja raz na połączenie pyta radio o dane do zrzutu;
+  przy firmware companion+mapper z punktami w pamięci wyskakuje okno „Zrzuć i wyślij teraz / Później”.
+- Punkty z trackera w formacie aktualnego api.php Mappera SF6: src = 't' (limit wieku 365 dni), ivl, sats, lim.
+
 ### 0.11.0 — zrzut z trackera
 - Mapper → „Zrzut danych z trackera” (też w Narzędziach): połączenie z trackerem SF6 Mapper (Wio L1 / T-Echo,
   firmware aventurovan/meshcore-sf6-mapper-firmware) albo sprawdzenie, czy połączone radio ma firmware companion+mapper.

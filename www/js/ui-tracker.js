@@ -1,10 +1,29 @@
 /* MeshSpeed — ekran „Zrzut danych z trackera”. */
 import { ble, startScan, stopScan, connect, disconnect } from './ble.js';
 import { trk, T, hello, dump, setRun, setInterval as setInt } from './tracker.js';
-import { $, esc, nf, store } from './util.js';
+import { $, esc, nf, store, plural } from './util.js';
 
-let toast = alert, current = () => '';
-export function initTrackerUi(o) { ({ toast, current } = o); }
+let toast = alert, current = () => '', go = () => {};
+export function initTrackerUi(o) { ({ toast, current, go } = o); }
+
+/* po połączeniu z companionem i wejściu na Mapper: czy radio (firmware companion + mapper) ma punkty do zrzutu?
+   pytamy raz na połączenie; zwykły companion odpowie błędem i nic się nie pokaże */
+let askedFor = null;
+export async function checkOnMapper() {
+  if (ble.state !== 'on' || ble.mode !== 'radio' || T.busy) return;
+  const conn = (ble.device && ble.device.id) + '@' + connStamp;
+  if (askedFor === conn) return;
+  askedFor = conn;
+  const i = await hello();
+  if (!i || !i.pending || current() !== 'mapper') return;
+  $('sdText').innerHTML = `Radio <b>${esc(i.name || (ble.device && ble.device.name) || '')}</b> ma w pamięci <b>${i.pending}</b> ${plural(i.pending, 'punkt', 'punkty', 'punktów')} z mapowania, które nie są jeszcze w bazie Mappera SF6. Ostatni zrzut: ${dt(i.lastSync)}.`;
+  $('sheetBg').hidden = false; $('sheetDump').hidden = false;
+}
+let connStamp = 0;
+ble.on('state', (s) => { if (s === 'on') connStamp++; });
+const closeDump = () => { $('sheetBg').hidden = true; $('sheetDump').hidden = true; };
+$('sdLater').addEventListener('click', closeDump);
+$('sdGo').addEventListener('click', () => { closeDump(); go('zrzut'); dump(); });
 
 const found = new Map();
 const dt = (s) => (s ? new Date(s * 1000).toLocaleString('pl-PL', { day: 'numeric', month: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'nigdy');

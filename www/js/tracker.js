@@ -5,7 +5,7 @@
 import { ble, send } from './ble.js';
 import { waitFrame } from './radio.js';
 import { api, accountFor, PRESET } from './mapper.js';
-import { Emitter, hex, s8 } from './util.js';
+import { Emitter, hex, s8, plural } from './util.js';
 
 export const trk = new Emitter(); // zdarzenia: change
 export const T = { info: null, busy: '', progress: '', sent: 0, error: '' };
@@ -58,9 +58,13 @@ function parseRecord(b) {
   return r;
 }
 function toSamples(r, key) {
-  const base = { ts: r.ts, lat: +r.lat.toFixed(6), lon: +r.lon.toFixed(6), acc: 0, freq: PRESET.freqKhz, bw: PRESET.bwHz, sf: PRESET.sf, cr: null, tx: null, pb: PRESET.pathBytes, sid: ('t' + key.slice(0, 8) + ((r.flags >> 4) & 15).toString(16)).slice(0, 24), prof: 0 };
+  // pola jak w api.php Mappera SF6: src 't' = tracker (dane z pamięci, limit wieku 365 dni), ivl = interwał pingów,
+  // sats = satelity, lim = pudło przy możliwym limicie repeatera (bit 3 flag)
+  const ivl = (r.flags & 7) * 10;
+  const base = { ts: r.ts, lat: +r.lat.toFixed(6), lon: +r.lon.toFixed(6), acc: 0, freq: PRESET.freqKhz, bw: PRESET.bwHz, sf: PRESET.sf, cr: null, tx: null, pb: PRESET.pathBytes,
+    sid: ('t' + key.slice(0, 8) + ((r.flags >> 4) & 15).toString(16)).slice(0, 24), prof: 0, src: 't', ivl: ivl >= 20 ? ivl : null, sats: r.sats };
   const uid = (x) => `t${key.slice(0, 8)}-${r.seq}-${x}`; // stały identyfikator — ponowny zrzut tego samego punktu serwer odrzuci jako duplikat
-  if (!r.hits.length) return [{ ...base, uid: uid('x'), rpt: null, snr: null, usnr: null, rssi: null }];
+  if (!r.hits.length) return [{ ...base, uid: uid('x'), rpt: null, snr: null, usnr: null, rssi: null, lim: (r.flags & 8) ? 1 : 0 }];
   return r.hits.map((h) => ({ ...base, uid: uid(h.id.slice(0, 6)), rpt: h.id, snr: h.dn, usnr: h.up, rssi: h.rssi }));
 }
 
@@ -90,7 +94,7 @@ export async function dump() {
       const e = await end;
       if (recs.length) {
         const samples = recs.flatMap((r) => toSamples(r, info.pubKey));
-        T.progress = `Wysyłam ${recs.length} punktów na serwer…`; changed();
+        T.progress = `Wysyłam ${recs.length} ${plural(recs.length, 'punkt', 'punkty', 'punktów')} na serwer…`; changed();
         for (let i = 0; i < samples.length; i += 100) await api('submit', { token, samples: samples.slice(i, i + 100) });
         T.sent += recs.length;
       }
@@ -101,7 +105,7 @@ export async function dump() {
       }
       if (!e.more) break;
     }
-    T.progress = T.sent ? `Gotowe: wysłano ${T.sent} punktów, tracker je usunął.` : 'Brak nowych punktów w trackerze.';
+    T.progress = T.sent ? `Gotowe: wysłano ${T.sent} ${plural(T.sent, 'punkt', 'punkty', 'punktów')}, urządzenie je usunęło.` : 'Brak nowych punktów w trackerze.';
     await hello();
   } catch (err) { T.error = err.message; T.progress = ''; }
   T.busy = ''; changed();

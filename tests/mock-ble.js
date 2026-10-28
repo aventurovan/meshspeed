@@ -33,7 +33,7 @@
   }
   function reply(b) {
     const out = (a) => setTimeout(() => emit && emit(Uint8Array.from(a)), 15);
-    if (devId === 'AA:BB:CC:02') { // atrapa trackera SF6 Mapper (protokół 4)
+    if (devId === 'AA:BB:CC:02' || (window.__MOCK_COMBINED && b[0] >= 0xa0 && b[0] <= 0xa7)) { // atrapa trackera SF6 Mapper (protokół 4); companion+mapper gdy __MOCK_COMBINED
       const TK = key(77), recs = [5, 6, 7].filter((s) => s > trkAcked);
       const pend = recs.length;
       if (b[0] === 0xa0) { const nm = enc.encode('Pawlo_T1'), fw = enc.encode('1.5.7'); out([0xa0, 4, 0x03, ...TK, ...le32(pend), ...le32(trkAcked), ...le32(7), ...le32(120), ...le16(3950), 9, ...le32(49865000), ...le32(18995000), ...le32(4096), ...le32(1572864), 20, fw.length, ...fw, nm.length, ...nm, ...le32(now() - 86400), 3, 1]); return; }
