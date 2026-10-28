@@ -9,9 +9,10 @@ import { initNodesUi, renderWezly, renderUstWezly, aaSummary } from './ui-nodes.
 import { initExtraUi, closeSheets } from './ui-extra.js';
 import { initToolsUi, renderNarzedzia, renderDiscovery, renderTrace, renderWidmo, renderUstNarz } from './ui-tools.js';
 import { initRepeaterUi, renderRepeatery, renderRepeater } from './ui-repeater.js';
-import { initMapperUi, renderMapper } from './ui-mapper.js';
+import { initMapperUi, renderMapper, leaveMapper } from './ui-mapper.js';
+import { initLosUi, renderLos, renderZasieg } from './ui-los.js';
 
-export const VERSION = '0.8.0';
+export const VERSION = '0.9.0';
 
 /* ---------- ikony (jedna ścieżka SVG każda) ---------- */
 const I = {
@@ -45,7 +46,7 @@ function show(name, push = true) {
   for (const s of document.querySelectorAll('.screen')) s.hidden = s.id !== 'scr-' + scr;
   current = name;
   const tabbed = TABS.some(([t]) => t === name);
-  $('tabs').hidden = ['parowanie', 'rozmowa', 'trasa'].includes(name);
+  $('tabs').hidden = ['parowanie', 'trasa'].includes(name);
   for (const b of $('tabs').children) b.classList.toggle('on', b.dataset.go === (tabbed ? name : ''));
   if (name === 'parowanie') enterPairing(); else stopScan();
   if (name !== 'rozmowa' && name !== 'trasa') leaveConversation();
@@ -63,7 +64,9 @@ function show(name, push = true) {
   if (name === 'widmo') renderWidmo();
   if (name === 'repeatery') renderRepeatery();
   if (name === 'repeater') renderRepeater();
-  if (name === 'mapper') renderMapper();
+  if (name === 'mapper') renderMapper(); else leaveMapper();
+  if (name === 'los') renderLos();
+  if (name === 'zasieg') renderZasieg();
 }
 initChatUi(show);
 initExtraUi(show, (m) => toast(m));
@@ -71,6 +74,7 @@ initToolsUi({ go: show, toast: (m) => toast(m), openAdvert: () => openSheet(), c
 initRepeaterUi({ go: show, toast: (m) => toast(m), current: () => current });
 initMapperUi({ toast: (m) => toast(m), current: () => current });
 initNodesUi({ toast: (m) => toast(m), current: () => current });
+initLosUi({ toast: (m) => toast(m), current: () => current });
 chat.on('convs', () => { if (current === 'czaty') renderCzaty(); if (current === 'pulpit') renderPulpitChats(); });
 function back() { show(history.pop() || 'pulpit', false); }
 

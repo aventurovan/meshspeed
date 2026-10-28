@@ -40,6 +40,7 @@ function airtimeMs(sf, bwHz, cr, len = 60) {
 const TILES = [
   ['discovery', 'Discovery', 'Kto słyszy mnie bezpośrednio'], ['trace', 'Trace', 'SNR na każdym hopie'],
   ['widmo', 'Widmo', 'Szum, ruch, zajętość eteru'], ['advert', 'Advert', 'Ogłoś swój węzeł'],
+  ['los', 'LOS do repeatera', 'Profil terenu z każdego punktu na mapie'], ['zasieg', 'Zasięg LOS', 'Obszar widoczny z repeatera lub punktu'],
   ['repeatery', 'Moje repeatery', 'Status, sąsiedzi, CLI'], ['repeatery', 'Telemetria', 'Czujniki i bateria repeaterów'],
 ];
 $('toolTiles').innerHTML = TILES.map(([k, l, s], i) => `<button class="tool" data-tool="${k}"><b>${l}</b><span>${s}</span></button>`).join('');

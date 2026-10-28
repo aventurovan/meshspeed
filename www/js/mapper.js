@@ -5,7 +5,7 @@
  *  - ping co 20–60 s, auto-pauza po 4 pingach bez ruchu (wznowienie po > 25 m),
  *  - brak odpowiedzi zapisywany zawsze, kolejka offline wysyłana co 15 s i po powrocie sieci. */
 import { ble, send } from './ble.js';
-import { R, ask, waitFrame } from './radio.js';
+import { R, ask, waitFrame, refreshSelf } from './radio.js';
 import { RESP } from './protocol.js';
 import { Emitter, hex, s8, store, distBearing } from './util.js';
 
@@ -135,7 +135,19 @@ function onPos(lat, lon, acc) {
   changed();
   if (M.running) tick(); // „zegar zapasowy”: w tle zwykłe zegary zwalniają, odczyty GPS przychodzą dalej
 }
+export const gpsSource = () => store.get('mapGps', 'phone'); // 'phone' | 'radio'
+export function setGpsSource(s) { store.set('mapGps', s); if (watchId != null || radioT) { stopGps(); startGps(); } changed(); }
+let radioT = 0;
 async function startGps() {
+  if (gpsSource() === 'radio') {
+    const poll = async () => {
+      const s = await refreshSelf();
+      if (s && s.hasPos) { M.gpsErr = null; onPos(s.lat, s.lon, 0); }
+      else if (R.connected) { M.gpsErr = 'radio nie ma pozycji GPS (brak fix albo wyłączony GPS)'; changed(); }
+    };
+    poll(); radioT = setInterval(poll, 5000);
+    return;
+  }
   if (BG) {
     watchId = await BG.addWatcher({ backgroundTitle: 'MeshSpeed mapuje zasięg SF6', backgroundMessage: 'Pingi discovery i zapis pozycji trwają w tle.', requestPermissions: true, stale: false, distanceFilter: 0 },
       (loc, err) => { if (err) { M.gpsErr = err.code === 'NOT_AUTHORIZED' ? 'brak zgody na lokalizację' : err.message; changed(); return; } if (loc) { M.gpsErr = null; onPos(loc.latitude, loc.longitude, loc.accuracy || 0); } });
@@ -145,6 +157,7 @@ async function startGps() {
   } else M.gpsErr = 'telefon nie udostępnia lokalizacji';
 }
 function stopGps() {
+  if (radioT) { clearInterval(radioT); radioT = 0; }
   if (watchId == null) return;
   if (BG) BG.removeWatcher({ id: watchId }).catch(() => {}); else navigator.geolocation.clearWatch(watchId);
   watchId = null;
@@ -163,6 +176,13 @@ let pend = null, stillAnchor = null, stillN = 0;
 const rnd32 = () => (crypto.getRandomValues(new Uint32Array(1))[0] || 1) >>> 0;
 const u32 = (v) => { const b = new Uint8Array(4); new DataView(b.buffer).setUint32(0, v >>> 0, true); return [...b]; };
 
+/* podgląd pozycji na mapie Mappera, zanim włączysz mapowanie */
+let preview = false;
+export async function previewGps(on) {
+  if (on && !preview && !M.running) { preview = true; await startGps(); }
+  if (!on && preview && !M.running) { preview = false; stopGps(); }
+}
+
 export async function start() {
   const issue = presetIssue();
   if (issue) throw new Error(issue);
@@ -170,6 +190,7 @@ export async function start() {
   Object.assign(M, { running: true, paused: false, sid: hex(crypto.getRandomValues(new Uint8Array(6))), stats: { sent: 0, hit: 0, miss: 0, saved: 0 }, points: [], last: null, stopArmed: 0, nextAt: Date.now() + 1500 });
   stillAnchor = null; stillN = 0;
   await keepAwake(true);
+  if (preview) { preview = false; stopGps(); }
   await startGps();
   ensureAccount();
   changed();

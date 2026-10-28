@@ -1,6 +1,6 @@
 /* MeshSpeed — ekran Mapper SF6 (etap 4). */
 import { R } from './radio.js';
-import { mapper, M, INTERVALS, presetIssue, start, stopTap, setInterval_, loadConfig, ensureAccount, repName, repPos, pending, API } from './mapper.js';
+import { mapper, M, INTERVALS, presetIssue, start, stopTap, setInterval_, loadConfig, ensureAccount, repName, repPos, pending, API, gpsSource, setGpsSource, previewGps } from './mapper.js';
 import { $, esc, nf, fmtDist, distBearing, store } from './util.js';
 import { darkTiles } from './util.js';
 
@@ -9,9 +9,10 @@ export function initMapperUi(o) { ({ toast, current } = o); }
 
 $('mpInt').innerHTML = INTERVALS.map((s) => `<option value="${s}">co ${s} s</option>`).join('');
 $('mpInt').addEventListener('change', () => setInterval_(+$('mpInt').value));
+$('mpGps').addEventListener('change', () => setGpsSource($('mpGps').value));
+export function leaveMapper() { previewGps(false); }
 
 let map = null, layer = null, me = null, lines = null, configured = false, follow = true, tiles = null, canvas = null, hexLayer = null, base = 'dark';
-function setBase(b) { base = b; store.set('mapBase', b); const el = tiles && tiles.getContainer && tiles.getContainer(); if (el) el.classList.toggle('tiles-light', b === 'light'); $('mapMap').classList.toggle('base-light', b === 'light'); }
 
 /* ---------- pomiary z bazy Mappera SF6 jako kratki sześciokątne (jak w Mapperze SF6) ---------- */
 const P = { ID: 0, TS: 1, LAT: 2, LON: 3, RPT: 4, SNR: 5, USNR: 6, RSSI: 7, USER: 8 };
@@ -89,16 +90,15 @@ function ensureMap() {
   if (map || !window.L) return;
   map = L.map('mapMap', { zoomControl: false, preferCanvas: true });
   tiles = darkTiles(L).addTo(map);
-  setBase(store.get('mapBase', 'dark'));
   canvas = L.canvas({ padding: 0.3 });
   hexLayer = L.layerGroup().addTo(map); layer = L.layerGroup(); lines = L.layerGroup().addTo(map);
   map.setView(R.self && R.self.hasPos ? [R.self.lat, R.self.lon] : [49.8, 19.0], 11);
   map.on('dragstart', () => { follow = false; });
   map.on('moveend zoomend', () => scheduleHex());
-  const Base = L.Control.extend({ options: { position: 'topright' }, onAdd: () => {
-    const b = L.DomUtil.create('button', 'map-btn'); b.type = 'button'; b.textContent = 'Jasna / ciemna';
-    L.DomEvent.on(b, 'click', (e) => { L.DomEvent.stop(e); setBase(base === 'dark' ? 'light' : 'dark'); }); return b; } });
-  map.addControl(new Base());
+  const Follow = L.Control.extend({ options: { position: 'topright' }, onAdd: () => {
+    const b = L.DomUtil.create('button', 'map-btn'); b.type = 'button'; b.textContent = 'Śledź mnie';
+    L.DomEvent.on(b, 'click', (e) => { L.DomEvent.stop(e); follow = true; if (M.pos) map.setView([M.pos.lat, M.pos.lon], Math.max(map.getZoom(), 14)); }); return b; } });
+  map.addControl(new Follow());
 }
 
 export function renderMapper() {
@@ -107,6 +107,7 @@ export function renderMapper() {
   if (R.connected && !M.token && !M.acctErr) ensureAccount();
   setTimeout(() => { if (map) { map.invalidateSize(); scheduleHex(); } }, 50);
   loadPoints();
+  previewGps(true);
   draw();
 }
 
@@ -127,6 +128,7 @@ function draw() {
   const acct = M.token ? `konto: ${esc(M.nick)}${M.role === 'admin' ? ' (admin)' : ''}` : M.acctErr ? `<span style="color:var(--bad)">konto: ${esc(M.acctErr)}</span>` : 'konto: logowanie…';
   $('mpLine').innerHTML = `${acct} · ${M.queue.length ? `w kolejce ${M.queue.length} · ` : ''}${srv} · interwał ${M.interval} s · pauza po 4 pingach bez ruchu`;
   $('mpInt').value = String(M.interval);
+  $('mpGps').value = gpsSource();
   const btn = $('mpStart');
   btn.disabled = !M.running && (!!issue || !R.connected);
   btn.classList.toggle('armed', !!M.stopArmed);
@@ -136,7 +138,7 @@ function draw() {
     const ll = [M.pos.lat, M.pos.lon];
     if (!me) me = L.circleMarker(ll, { radius: 8, color: '#F0F3F1', weight: 3, fillColor: '#6CB6FF', fillOpacity: 1, interactive: false }).addTo(map);
     else me.setLatLng(ll);
-    if (follow && M.running) map.panTo(ll, { animate: false });
+    if (follow) map.panTo(ll, { animate: false });
   }
 }
 
@@ -147,7 +149,7 @@ mapper.on('ping', (last) => {
   lines.clearLayers();
   for (const h of last.hits) {
     const r = repPos(h.id);
-    if (r) L.polyline([[last.pos.lat, last.pos.lon], [r.lat, r.lon]], { color: col(h.dn), weight: 2, opacity: 0.8 }).bindTooltip(`${repName(h.id)} · ${fmtDist(distBearing(last.pos, r).dist)}`).addTo(lines);
+    if (r) L.polyline([[last.pos.lat, last.pos.lon], [r.lat, r.lon]], { color: '#E6EEF0', weight: 1.8, opacity: 0.85, dashArray: '6 6' }).bindTooltip(`${repName(h.id)} · ${fmtDist(distBearing(last.pos, r).dist)}`).addTo(lines);
   }
   drawPoints();
 });

@@ -29,6 +29,8 @@ www/                 aplikacja (HTML/CSS/JS bez frameworka i bez budowania)
   js/mapper.js       Mapper SF6: pingi, konto (podpis), kolejka, GPS, auto-pauza
   js/ui-mapper.js    ekran Mapper
   js/ui-nodes.js     Węzły (zapisane / usłyszane / mapa) i ustawienia auto-dodawania
+  js/los.js          LOS i zasięg: teren Terrarium, profil, Fresnel, promienie widoczności
+  js/ui-los.js       narzędzia LOS do repeatera i Zasięg LOS
   js/app.js          ekrany i nawigacja
   vendor/            Capacitor i wtyczka Bluetooth (kopie z node_modules)
   fonts/             IBM Plex Sans/Mono (licencja OFL w OFL-IBM-Plex.txt)
@@ -61,6 +63,16 @@ Pulpit, advert, Ustawienia i ponowne łączenie. W Chrome na komputerze aplikacj
 radiem przez Web Bluetooth (wybór radia w oknie systemowym).
 
 ## Historia zmian
+
+### 0.9.0
+- Narzędzie „LOS do repeatera”: wybór repeatera (wyszukiwanie albo dotknięcie na mapie), każdy dotknięty punkt
+  (albo wpisane współrzędne) dostaje linię do repeatera w kolorze oceny i profil terenu ze strefą Fresnela.
+- Narzędzie „Zasięg LOS”: z repeatera (dotknięcie na mapie), z dowolnego punktu albo ze współrzędnych; wysokości anten
+  i promień 10–80 km; obszar widoczności, najdalszy punkt, % widocznego obszaru, najbliższa przeszkoda.
+  Silnik jak w Mapperze SF6 (teren Terrarium, K = 4/3, Fresnel), z gęstszym doborem kafelków terenu.
+- Mapper: mapa śledzi pozycję (także przed startem; przycisk „Śledź mnie” po przesunięciu mapy), wybór GPS telefonu
+  albo radia, linie do repeaterów jasne przerywane, mapa zawsze ciemna.
+- Czat: dolne menu widoczne także w rozmowie.
 
 ### 0.8.0
 - Mapper: pomiary z bazy Mappera SF6 jako kratki sześciokątne (stała siatka, rozmiar wg przybliżenia, kolor = najlepszy SNR

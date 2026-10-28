@@ -7,7 +7,7 @@
 <meta name="color-scheme" content="dark">
 <title>MeshSpeed</title>
 <link rel="stylesheet" href="vendor/leaflet.css">
-<link rel="stylesheet" href="css/app.css?v=0.8.0">
+<link rel="stylesheet" href="css/app.css?v=0.9.0">
 </head>
 <body>
 <div id="app">
@@ -259,6 +259,43 @@
     </div>
   </section>
 
+  <!-- ===== LOS do repeatera ===== -->
+  <section class="screen" id="scr-los" hidden>
+    <header class="bar"><button class="back" data-go="back" aria-label="Wróć"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><div class="bar-t"><h1>LOS do repeatera</h1><span class="sub" id="losSub">wybierz repeater, potem zaznaczaj punkty na mapie</span></div></header>
+    <div class="map-wrap"><div class="map map-full" id="losMap"></div></div>
+    <section class="tool-panel scroll">
+      <div class="tp-row"><label for="losRpt" class="sr">Repeater</label><input id="losRpt" class="search" placeholder="Repeater — szukaj albo dotknij na mapie" autocomplete="off"></div>
+      <div class="node-list" id="losRptList"></div>
+      <div class="tp-grid">
+        <label>Antena RPT (m)<input id="losH" type="number" inputmode="decimal" min="0" max="300" step="1"></label>
+        <label>Odbiornik (m)<input id="losHr" type="number" inputmode="decimal" min="0" max="300" step="0.5"></label>
+      </div>
+      <div class="tp-row"><label for="losCoord" class="sr">Współrzędne punktu</label><input id="losCoord" class="search" placeholder="Dodaj punkt: 49.8652, 18.9959"><button class="btn" id="losAdd">Dodaj</button></div>
+      <p class="muted small" id="losStatus"></p>
+      <div id="losOut"></div>
+      <div class="node-list" id="losPts"></div>
+      <button class="row-btn" id="losClear">Wyczyść punkty</button>
+    </section>
+  </section>
+
+  <!-- ===== Zasięg LOS ===== -->
+  <section class="screen" id="scr-zasieg" hidden>
+    <header class="bar"><button class="back" data-go="back" aria-label="Wróć"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><div class="bar-t"><h1>Zasięg LOS</h1><span class="sub">dotknij repeater albo dowolny punkt na mapie</span></div></header>
+    <div class="map-wrap"><div class="map map-full" id="zsMap"></div></div>
+    <section class="tool-panel scroll">
+      <div class="tp-row"><label for="zsCoord" class="sr">Współrzędne</label><input id="zsCoord" class="search" placeholder="Współrzędne: 49.8652, 18.9959"><button class="btn" id="zsSet">Ustaw</button></div>
+      <p class="small" id="zsCenter"></p>
+      <div class="tp-grid three">
+        <label>Antena (m)<input id="zsH" type="number" inputmode="decimal" min="0" max="300" step="1"></label>
+        <label>Odbiornik (m)<input id="zsHr" type="number" inputmode="decimal" min="0" max="300" step="0.5"></label>
+        <label>Promień<select id="zsR"><option value="10">10 km</option><option value="20">20 km</option><option value="30" selected>30 km</option><option value="50">50 km</option><option value="80">80 km</option></select></label>
+      </div>
+      <button class="btn primary" id="zsGo" disabled>Oblicz zasięg</button>
+      <p class="muted small" id="zsStatus"></p>
+      <div id="zsOut"></div>
+    </section>
+  </section>
+
   <!-- ===== Mapper SF6 ===== -->
   <section class="screen" id="scr-mapper" hidden>
     <div class="map-wrap"><div class="map map-full" id="mapMap"></div>
@@ -273,6 +310,8 @@
         <button class="btn primary big" id="mpStart">Start</button>
         <label for="mpInt" class="sr">Interwał</label>
         <select id="mpInt" class="mp-sel"></select>
+        <label for="mpGps" class="sr">Źródło GPS</label>
+        <select id="mpGps" class="mp-sel"><option value="phone">GPS telefonu</option><option value="radio">GPS radia</option></select>
       </div>
     </section>
   </section>
@@ -319,6 +358,6 @@
 <script src="vendor/capacitor-core.js"></script>
 <script src="vendor/bluetooth-le.js"></script>
 <script src="vendor/leaflet.js"></script>
-<script type="module" src="js/app.js?v=0.8.0"></script>
+<script type="module" src="js/app.js?v=0.9.0"></script>
 </body>
 </html>

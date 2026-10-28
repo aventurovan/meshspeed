@@ -247,6 +247,13 @@ export async function autoPrune() {
   return removeMany((c) => !(c.flags & 1) && c.lastAdvert && c.lastAdvert < limit);
 }
 
+/* pozycja z GPS radia: świeży SELF_INFO (bez przerywania pobierania kontaktów) */
+export async function refreshSelf() {
+  if (!R.connected || syncing) return null;
+  try { await ask(cmd.appStart(), [RESP.SELF_INFO], 3000); } catch { /* radio nie odpowiedziało */ }
+  return R.self;
+}
+
 export async function pollRadioStats() {
   if (R.connected) await quiet(() => ask(cmd.stats(STATS.RADIO), [RESP.STATS, RESP.ERR], 2500));
 }
