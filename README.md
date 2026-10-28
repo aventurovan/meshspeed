@@ -65,6 +65,12 @@ radiem przez Web Bluetooth (wybór radia w oknie systemowym).
 
 ## Historia zmian
 
+### 0.10.1
+- Odczyt repeaterów po kolei (nigdy równolegle), każde zapytanie floodem: przed odczytem kasowana jest zapisana trasa
+  (CMD_RESET_PATH), odpowiedź ustala aktualną. Najwyżej jedna powtórka przy braku odpowiedzi.
+- Widżety repeaterów pokazują datę i godzinę odczytu przy każdym repeaterze; przy braku odpowiedzi — kiedy
+  i z jakiego dnia są ostatnie dane. Alarm „nie odpowiada” z liczbą prób.
+
 ### 0.10.0 — pulpit z widżetami
 - Pulpit z widżetami: jeden układ startowy (jak dotąd: Stan radia, Skróty, Ostatnie rozmowy, Ostatni advert),
   ołówek „Dostosuj pulpit”: kolejność, szerokość (cały / ½), usuwanie, dodawanie z katalogu, przywrócenie startowego.

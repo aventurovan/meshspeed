@@ -152,20 +152,37 @@ chat.on('cli', ({ prefix, text }) => {
 });
 
 /* ---------- odświeżanie: raz na dobę automatycznie albo ręcznie z widżetu ---------- */
+/* ścieżka do repeatera: przed odczytem kasujemy zapisaną trasę (CMD_RESET_PATH 13) — zapytanie idzie floodem,
+   a odpowiedź sama ustali aktualną trasę */
+async function floodPath(pk) {
+  try { await ask(Uint8Array.of(13, ...keyBytes(pk)), [RESP.OK, RESP.ERR], 3000); } catch { /* starsze radio */ }
+  const c = R.contacts.get(pk); if (c) c.outPathLen = -1;
+}
+async function readOnce(pk, nb, tel) {
+  const s = sess(pk);
+  await floodPath(pk);
+  if (!s.loggedIn) { const pw = await savedPassword(pk); if (pw != null) await login(pk, pw, false); }
+  await status(pk);
+  if (nb) await neighbours(pk).catch(() => {});
+  if (tel) await telemetry(pk).catch(() => {});
+}
+/* odczyt jednego repeatera: flood, najwyżej jedna powtórka */
 export async function refreshOne(pk, { nb = false, tel = false } = {}) {
   const s = sess(pk);
-  try {
-    if (!s.loggedIn) { const pw = await savedPassword(pk); if (pw != null) await login(pk, pw, false); }
-    await status(pk);
-    if (nb) await neighbours(pk).catch(() => {});
-    if (tel) await telemetry(pk).catch(() => {});
-  } catch (e) { s.fail = true; s.failAt = Date.now(); s.failMsg = e.message; persist(pk); rpt.emit('change', pk); }
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    try { s.tryNo = attempt; rpt.emit('change', pk); await readOnce(pk, nb, tel); s.tryNo = 0; return true; }
+    catch (e) { s.failMsg = e.message; s.loggedIn = attempt === 1 ? null : s.loggedIn; }
+  }
+  s.tryNo = 0; s.fail = true; s.failAt = Date.now(); persist(pk); rpt.emit('change', pk);
+  return false;
 }
-let refreshing = false;
+let refreshing = false, refreshingPk = null;
+export const refreshingNow = () => refreshingPk;
 export async function refreshAll(opts = {}) {
   if (refreshing || !R.connected) return;
   refreshing = true; rpt.emit('change');
-  for (const pk of myList()) await refreshOne(pk, { nb: (opts.nb || []).includes(pk), tel: (opts.tel || []).includes(pk) });
+  for (const pk of myList()) { refreshingPk = pk; await refreshOne(pk, { nb: (opts.nb || []).includes(pk), tel: (opts.tel || []).includes(pk) }); } // po kolei, nigdy równolegle
+  refreshingPk = null;
   refreshing = false; store.set('rptDaily', Date.now()); rpt.emit('change');
 }
 export const isRefreshing = () => refreshing;

@@ -66,7 +66,7 @@
       case 33: out([19, 1, 0]); break;
       case 34: out([0]); break;
       case 35: out([20, ...new Array(64).fill(0xab)]); break;
-      case 27: { const k = [...b.slice(1, 33)]; out([6, 0, 1, 2, 3, 4, ...le32(3000)]);
+      case 27: { const k = [...b.slice(1, 33)]; out([6, 0, 1, 2, 3, 4, ...le32(3000)]); if (k[0] === 0xa3) break; // A3F1 nie odpowiada (test powtórki)
         const st = [...le16(4120), ...le16(0), ...le16(-117 & 0xffff), ...le16(-92 & 0xffff), ...le32(18204), ...le32(9731), ...le32(4200), ...le32(1051200),
           ...le32(8000), ...le32(1731), ...le32(15000), ...le32(3204), ...le16(2), ...le16(21 & 0xffff), ...le16(5), ...le16(310), ...le32(52000), ...le32(14)];
         setTimeout(() => emit && emit(Uint8Array.from([0x87, 0, ...k.slice(0, 6), ...st])), 700); break; }
@@ -77,7 +77,7 @@
         const e = (c, ago, snr) => [...c.k.slice(0, 4), ...le32(ago), snr & 255];
         const ents = []; for (let i = 0; i < n; i++) ents.push(...e(contacts[(off + i) * 3 % contacts.length], 60 * (off + i + 1), (20 - (off + i) * 2) & 255));
         setTimeout(() => emit && emit(Uint8Array.from([0x8c, 0, ...tag, ...le16(total), ...le16(n), ...ents])), 500); break; }
-      case 9: case 15: case 38: case 58: out([0]); break;
+      case 9: case 15: case 38: case 58: case 13: out([0]); break;
       case 59: out([25, 0x04, 0]); break;
       case 2: if (b[1] === 1) { out([6, 0, 1, 1, 1, 1, ...le32(3000)]); const cmdTxt = new TextDecoder().decode(b.slice(13)), pre = [...b.slice(7, 13)];
           const ans = { 'get radio': '> 869.618,62.5,6,8', ver: '> v1.17.1 (14 Aug 2026)', advert: '> OK - Advert sent', reboot: '> OK' }[cmdTxt] || '> ??: ' + cmdTxt;
@@ -104,7 +104,7 @@
       timers.push(setTimeout(() => rx(0x88, 10, -95, [(5 << 2) | 1, (1 << 6) | 2, 0xe4, 0x0d, 0x19, 0xbe, H.test, 1, 2, 77, 77, 77]), 3200));
       timers.push(setTimeout(() => rx(0x88, 8, -97, [(5 << 2) | 1, (1 << 6) | 4, 0xe4, 0x0d, 0xa3, 0xf1, 0x7c, 0x02, 0x55, 0x55, H.test, 1, 2, 77, 77, 77]), 3600));
     },
-    write(b) { reply(b); return Promise.resolve(); },
+    write(b) { (window.__cmds = window.__cmds || []).push(b[0] + ':' + Array.from(b.slice(1, 3)).map((x) => x.toString(16).padStart(2, '0')).join('')); reply(b); return Promise.resolve(); },
     disconnect() { timers.forEach((x) => { clearTimeout(x); clearInterval(x); }); timers = []; emit = null; },
     kill() { const d = drop; this.disconnect(); d && d(); },
   };

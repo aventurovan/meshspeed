@@ -13,7 +13,7 @@ import { initMapperUi, renderMapper, leaveMapper } from './ui-mapper.js';
 import { initLosUi, renderLos, renderZasieg } from './ui-los.js';
 import { initDash, applyLayout, renderWidgets, renderEdit } from './dash.js';
 
-export const VERSION = '0.10.0';
+export const VERSION = '0.10.1';
 
 /* ---------- ikony (jedna ścieżka SVG każda) ---------- */
 const I = {

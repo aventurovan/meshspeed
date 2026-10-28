@@ -5,7 +5,7 @@ import { ble } from './ble.js';
 import { chat, C, sortedConvs, sendText } from './chat.js';
 import { M, start, stopTap, presetIssue } from './mapper.js';
 import { D, discover, tools } from './tools.js';
-import { rpt, sess, myList, refreshOne, refreshAll, isRefreshing, dailyDue } from './repeater.js';
+import { rpt, sess, myList, refreshOne, refreshAll, isRefreshing, dailyDue, refreshingNow } from './repeater.js';
 import { ADV_TYPE, nodeCode } from './protocol.js';
 import { $, esc, nf, ago, uptime, store, plural, darkTiles } from './util.js';
 
@@ -53,6 +53,7 @@ export function applyLayout() {
 const REF = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6"/></svg>';
 const snrCol = (s) => (s >= 5 ? 'var(--good)' : s >= 0 ? 'var(--mid)' : 'var(--bad)');
 const hhmm = (ts) => (ts ? new Date(ts).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' }) : '—');
+const dateTime = (ts) => (ts ? new Date(ts).toLocaleString('pl-PL', { day: 'numeric', month: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'brak odczytu');
 const dayTime = (ts) => { if (!ts) return 'brak odczytu'; const d = new Date(ts), t = new Date(); return (d.toDateString() === t.toDateString() ? 'dziś ' : d.toLocaleDateString('pl-PL', { day: 'numeric', month: 'short' }) + ' ') + hhmm(ts); };
 const rname = (pk) => { const c = R.contacts.get(pk); return c ? c.name : nodeCode(pk); };
 const head = (title, right = '') => `<div class="whead"><span class="label">${title}</span>${right}</div>`;
@@ -107,11 +108,14 @@ const R_ = {
     el.innerHTML = `<div class="wcard">${head('NOWE WĘZŁY', `<button class="link" data-go="wezly">Wszystkie</button>`)}${list.length ? list.map((h) => `<div class="wrow"><span class="code">${nodeCode(h.pubKey)}</span><span><b>${esc(h.name || 'bez nazwy')}</b><small>${esc(ADV_TYPE[h.type] || 'węzeł')} · ${ago(h.ts)}</small></span><span class="mono small" style="color:${h.snr != null ? snrCol(h.snr) : 'var(--muted)'}">${h.snr != null ? nf(h.snr, 1) : ''}</span></div>`).join('') : '<p class="empty">Brak nowych węzłów spoza kontaktów.</p>'}</div>`;
   },
   rpt(el) {
-    const l = myList();
-    const right = `<button class="wref" data-wref="all">${isRefreshing() ? 'odświeżam…' : dayTime(Math.max(0, ...l.map((pk) => sess(pk).statusAt || 0)) || null)} ${REF}</button>`;
+    const l = myList(), busyPk = refreshingNow();
+    const right = `<button class="wref" data-wref="all">${isRefreshing() ? 'odczytuję…' : 'odczytaj'} ${REF}</button>`;
     el.innerHTML = `<div class="wcard">${head('MOJE REPEATERY', right)}${l.length ? l.map((pk) => {
       const s = sess(pk), st = s.status, low = st && st.mv < 3600;
-      const sub = s.fail ? `<span style="color:var(--bad)">brak odpowiedzi ${hhmm(s.failAt)}</span>` : st ? `działa ${uptime(st.uptime)}${low ? ' · <span style="color:var(--mid)">niska bateria</span>' : ''}` : 'brak odczytu';
+      const when = busyPk === pk ? `<span style="color:var(--accent)">odczyt w toku${s.tryNo === 2 ? ' (powtórka)' : ''}…</span>`
+        : s.fail && (!s.statusAt || s.failAt > s.statusAt) ? `<span style="color:var(--bad)">brak odpowiedzi ${dateTime(s.failAt)}</span>${st ? ` · dane z ${dateTime(s.statusAt)}` : ''}`
+        : st ? `odczyt ${dateTime(s.statusAt)}` : 'brak odczytu';
+      const sub = st ? `działa ${uptime(st.uptime)}${low ? ' · <span style="color:var(--mid)">niska bateria</span>' : ''}<br>${when}` : when;
       return `<div class="wrow click" data-rp="${pk}"><span class="code">${nodeCode(pk)}</span><span><b>${esc(rname(pk))}</b><small>${sub}</small></span><span class="mono small" style="color:${s.fail ? 'var(--bad)' : low ? 'var(--mid)' : 'var(--good)'}">${st ? nf(st.mv / 1000, 2) + ' V' : '—'}</span></div>`;
     }).join('') : '<p class="empty">Dodaj repeatery w Narzędzia → Moje repeatery.</p>'}</div>`;
   },
@@ -119,7 +123,7 @@ const R_ = {
     const al = [];
     for (const pk of myList()) {
       const s = sess(pk), st = s.status;
-      if (s.fail) al.push(['bad', `${esc(rname(pk))} nie odpowiada (${dayTime(s.failAt)})`]);
+      if (s.fail && (!s.statusAt || s.failAt > s.statusAt)) al.push(['bad', `${esc(rname(pk))} nie odpowiada (${dateTime(s.failAt)}, 2 próby)`]);
       if (st && st.mv < 3600) al.push(['mid', `${esc(rname(pk))}: bateria ${nf(st.mv / 1000, 2)} V`]);
       if (st && s.prevUptime != null && st.uptime < s.prevUptime) al.push(['mid', `${esc(rname(pk))} uruchomił się ponownie (działa ${uptime(st.uptime)})`]);
       if (st && st.errors > 50) al.push(['mid', `${esc(rname(pk))}: ${st.errors} błędów`]);
@@ -149,9 +153,10 @@ const R_ = {
 function renderRptDetail(el, wid, pk, title, body, at) {
   if (!pk) { el.innerHTML = `<div class="wcard">${head(title)}<p class="empty" style="margin:0">Dodaj repeater w Moich repeaterach.</p></div>`; return; }
   const s = sess(pk), l = myList(), html = body(s);
-  el.innerHTML = `<div class="wcard">${head(title, `<button class="wref" data-wref="${wid}">${s._busy ? 'pobieram…' : dayTime(at(s))} ${REF}</button>`)}
+  el.innerHTML = `<div class="wcard">${head(title, `<button class="wref" data-wref="${wid}">${s._busy ? 'odczytuję…' : 'odczytaj'} ${REF}</button>`)}
     ${l.length > 1 ? `<select class="mp-sel" style="height:36px;max-width:100%" data-wsel="${wid}" aria-label="Repeater">${l.map((k) => `<option value="${k}" ${k === pk ? 'selected' : ''}>${esc(rname(k))}</option>`).join('')}</select>` : `<span class="small"><b>${esc(rname(pk))}</b></span>`}
-    ${html || '<p class="empty" style="margin:0">Brak odczytu — dotknij strzałkę.</p>'}</div>`;
+    <span class="small" style="color:var(--muted)">${at(s) ? 'odczyt ' + dateTime(at(s)) : 'brak odczytu'}</span>
+    ${html || '<p class="empty" style="margin:0">Dotknij „odczytaj”.</p>'}</div>`;
 }
 
 let wT = 0;
