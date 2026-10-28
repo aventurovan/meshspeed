@@ -13,7 +13,7 @@ import { initMapperUi, renderMapper, leaveMapper } from './ui-mapper.js';
 import { initLosUi, renderLos, renderZasieg } from './ui-los.js';
 import { initDash, applyLayout, renderWidgets, renderEdit } from './dash.js';
 
-export const VERSION = '0.10.3';
+export const VERSION = '0.10.4';
 
 /* ---------- ikony (jedna ścieżka SVG każda) ---------- */
 const I = {
@@ -48,7 +48,7 @@ function show(name, push = true) {
   for (const s of document.querySelectorAll('.screen')) s.hidden = s.id !== 'scr-' + scr;
   current = name;
   const tabbed = TABS.some(([t]) => t === name);
-  $('tabs').hidden = ['parowanie', 'trasa'].includes(name);
+  $('tabs').hidden = ['parowanie', 'rozmowa', 'trasa'].includes(name);
   for (const b of $('tabs').children) b.classList.toggle('on', b.dataset.go === (tabbed ? name : ''));
   if (name === 'parowanie') enterPairing(); else stopScan();
   if (name !== 'rozmowa' && name !== 'trasa') leaveConversation();

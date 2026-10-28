@@ -5,7 +5,7 @@ time.sleep(1); errors = []; submits = []; logins = []
 def api(route):
     url = route.request.url; act = url.split('action=')[1].split('&')[0]
     body = {'config': {'ok': True, 'preset': {'name': 'SF6', 'freq_khz': 869618, 'bw_hz': 62500, 'sf': 6, 'path_bytes': 2, 'freq_tol_khz': 5, 'bw_tol_hz': 100}},
-            'repeaters': {'ok': True, 'repeaters': []}, 'challenge': {'ok': True, 'challenge': 'abc123'},
+            'repeaters': {'ok': True, 'repeaters': [{'id': 'aabbccddeeff0011', 'name': 'RPT z bazy', 'lat': 49.87, 'lon': 19.0}]}, 'challenge': {'ok': True, 'challenge': 'abc123'},
             'points': {'ok': True, 'points': [[1, int(time.time()) - 900, 49.8662, 18.9969, '7c02444b52596067', 5.5, 3, -90, 1, 5, None, 0], [2, int(time.time()) - 800, 49.8752, 19.0159, None, None, None, None, 1, 5, None, 0]], 'last': 2, 'more': False, 'users': {'1': 'Ktoś'}}}.get(act)
     if act == 'login': logins.append(json.loads(route.request.post_data)); body = {'ok': True, 'token': 'T1', 'exp': int(time.time()) + 86400 * 30, 'role': 'user', 'nick': 'Pawlo_Bielsko', 'uid': 1}
     if act == 'submit': submits.append(json.loads(route.request.post_data)); body = {'ok': True, 'saved': len(submits[-1]['samples'])}
@@ -19,6 +19,8 @@ try:
         pg.goto('http://localhost:8770/index.html'); pg.wait_for_selector('.dev'); pg.click('.dev >> nth=0'); pg.wait_for_timeout(5000)
         pg.click('#tabs [data-go=mapper]'); pg.wait_for_timeout(1500)
         print('PRZED:', pg.inner_text('#mpLine'), '| przycisk:', pg.inner_text('#mpStart'), pg.is_enabled('#mpStart'))
+        print('IKONY:', pg.evaluate("[...document.querySelectorAll('.map-ico')].map(b => b.title + (b.classList.contains('on') ? ' wł' : ' wył'))"), '| RPT na mapie:', pg.evaluate("document.querySelectorAll('#mapMap .leaflet-rpt-pane canvas, #mapMap .leaflet-rpt-pane path').length"))
+        pg.click('.map-ico >> nth=0'); print('kratki po kliknięciu:', pg.evaluate("document.querySelector('.map-ico').classList.contains('on')"))
         print('KRATKI z bazy:', pg.evaluate("document.querySelectorAll('#mapMap canvas').length"), '| legenda:', pg.evaluate("!!document.querySelector('.map-legend')"))
         pg.click('#mpStart'); pg.wait_for_timeout(3000); print('W TRAKCIE:', pg.inner_text('#mpLast'))
         pg.wait_for_timeout(6000); pg.screenshot(path='/tmp/i1_mapper.png')

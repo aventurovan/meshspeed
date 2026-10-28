@@ -65,6 +65,11 @@ radiem przez Web Bluetooth (wybór radia w oknie systemowym).
 
 ## Historia zmian
 
+### 0.10.4
+- Czat: bez dolnego menu w otwartej rozmowie.
+- Mapper: przełączniki warstw jako ikony (kratki pomiarów, repeatery); nowa warstwa repeaterów (baza MeshCore Płd.
+  + kontakty radia, nazwy od przybliżenia 11), nad kratkami i pod kropką GPS.
+
 ### 0.10.3
 - iOS: ponowne łączenie z zapamiętanym radiem (najpierw pytanie systemu o znane urządzenie, potem krótkie skanowanie) —
   naprawia błąd „Device not found” po uruchomieniu aplikacji.

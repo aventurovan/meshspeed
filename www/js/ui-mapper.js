@@ -12,6 +12,7 @@ $('mpInt').addEventListener('change', () => setInterval_(+$('mpInt').value));
 $('mpGps').addEventListener('change', () => setGpsSource($('mpGps').value));
 export function leaveMapper() { previewGps(false); }
 
+let rptLayer = null;
 let map = null, layer = null, me = null, lines = null, configured = false, follow = true, tiles = null, canvas = null, hexLayer = null, base = 'dark';
 
 /* ---------- pomiary z bazy Mappera SF6 jako kratki sześciokątne (jak w Mapperze SF6) ---------- */
@@ -86,6 +87,20 @@ function drawHex() {
 }
 const col = (snr) => snrColor(snr);
 
+/* warstwa repeaterów: baza MeshCore Południe + kontakty radia z pozycją; nazwy od przybliżenia 11 */
+function drawRpt() {
+  if (!map || !rptLayer) return;
+  rptLayer.clearLayers();
+  const labels = map.getZoom() >= 11, seen = new Set();
+  const add = (id, name, lat, lon) => {
+    if (seen.has(id) || lat == null) return; seen.add(id);
+    const m = L.circleMarker([lat, lon], { pane: 'rpt', radius: 6, color: '#0E1512', weight: 2, fillColor: '#F0F3F1', fillOpacity: 1 }).bindPopup(`<b>${esc(name)}</b><br>${id.slice(0, 4).toUpperCase()} · repeater`).addTo(rptLayer);
+    if (labels) m.bindTooltip(esc(name), { permanent: true, direction: 'right', offset: [6, 0], className: 'map-label' });
+  };
+  for (const r of M.reps.values()) add(r.id.slice(0, 8), r.name || r.id.slice(0, 4).toUpperCase(), r.lat, r.lon);
+  for (const c of R.contacts.values()) if (c.type === 2 && (c.lat || c.lon)) add(c.pubKey.slice(0, 8), c.name, c.lat, c.lon);
+}
+mapper.on('change', () => { if (rptLayer && !rptLayer.getLayers().length && M.reps.size) drawRpt(); });
 function ensureMap() {
   if (map || !window.L) return;
   map = L.map('mapMap', { zoomControl: false, preferCanvas: true });
@@ -98,12 +113,17 @@ function ensureMap() {
   map.on('dragstart', () => { follow = false; clearTimeout(ft); ft = setTimeout(() => { follow = true; if (M.pos) map.panTo([M.pos.lat, M.pos.lon]); }, 15000); });
   map.on('moveend zoomend', () => scheduleHex());
   map.createPane('me').style.zIndex = 650; // kropka GPS zawsze nad kratkami
-  const Hex = L.Control.extend({ options: { position: 'topright' }, onAdd: () => {
-    const b = L.DomUtil.create('button', 'map-btn'); b.type = 'button';
-    const upd = () => { const on = store.get('mapHex', true); b.textContent = on ? 'Kratki: wł.' : 'Kratki: wył.'; b.classList.toggle('on', on); if (on) map.addLayer(hexLayer); else map.removeLayer(hexLayer); };
-    L.DomEvent.on(b, 'click', (e) => { L.DomEvent.stop(e); store.set('mapHex', !store.get('mapHex', true)); upd(); });
+  map.createPane('rpt').style.zIndex = 640; // repeatery nad kratkami, pod kropką GPS
+  // przyciski warstw jako ikony (jak w Mapperze SF6): kratki pomiarów i repeatery
+  const iconBtn = (title, svg, key, layer) => L.Control.extend({ options: { position: 'topright' }, onAdd: () => {
+    const b = L.DomUtil.create('button', 'map-ico'); b.type = 'button'; b.title = title; b.setAttribute('aria-label', title); b.innerHTML = svg;
+    const upd = () => { const on = store.get(key, true); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); if (on) map.addLayer(layer); else map.removeLayer(layer); };
+    L.DomEvent.on(b, 'click', (e) => { L.DomEvent.stop(e); store.set(key, !store.get(key, true)); upd(); });
     setTimeout(upd); return b; } });
-  map.addControl(new Hex());
+  rptLayer = L.layerGroup();
+  map.addControl(new (iconBtn('Kratki pomiarów', '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M7 3.5l4 2.3v4.6l-4 2.3-4-2.3V5.8zM17 9.3l4 2.3v4.6l-4 2.3-4-2.3v-4.6zM7 13.5l4 2.3v4.6l-4 2.3-4-2.3v-4.6z"/></svg>', 'mapHex', hexLayer))());
+  map.addControl(new (iconBtn('Repeatery', '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 9v12M8.5 21h7M8 6.5a5 5 0 0 0 0 7M16 6.5a5 5 0 0 1 0 7M5 4a9 9 0 0 0 0 12M19 4a9 9 0 0 1 0 12"/><circle cx="12" cy="10" r="1.5"/></svg>', 'mapRpt', rptLayer))());
+  map.on('zoomend', () => drawRpt());
 }
 
 export function renderMapper() {
@@ -112,6 +132,7 @@ export function renderMapper() {
   if (R.connected && !M.token && !M.acctErr) ensureAccount();
   setTimeout(() => { if (map) { map.invalidateSize(); scheduleHex(); } }, 50);
   loadPoints();
+  drawRpt();
   previewGps(true);
   draw();
 }
