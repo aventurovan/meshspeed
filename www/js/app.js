@@ -12,8 +12,9 @@ import { initRepeaterUi, renderRepeatery, renderRepeater } from './ui-repeater.j
 import { initMapperUi, renderMapper, leaveMapper } from './ui-mapper.js';
 import { initLosUi, renderLos, renderZasieg } from './ui-los.js';
 import { initDash, applyLayout, renderWidgets, renderEdit } from './dash.js';
+import { initTrackerUi, renderZrzut } from './ui-tracker.js';
 
-export const VERSION = '0.10.4';
+export const VERSION = '0.11.0';
 
 /* ---------- ikony (jedna ścieżka SVG każda) ---------- */
 const I = {
@@ -69,6 +70,7 @@ function show(name, push = true) {
   if (name === 'mapper') renderMapper(); else leaveMapper();
   if (name === 'los') renderLos();
   if (name === 'dostosuj') renderEdit();
+  if (name === 'zrzut') renderZrzut();
   if (name === 'zasieg') renderZasieg();
 }
 initChatUi(show);
@@ -79,6 +81,7 @@ initMapperUi({ toast: (m) => toast(m), current: () => current });
 initNodesUi({ toast: (m) => toast(m), current: () => current });
 initLosUi({ toast: (m) => toast(m), current: () => current });
 initDash({ go: show, toast: (m) => toast(m), current: () => current });
+initTrackerUi({ toast: (m) => toast(m), current: () => current });
 chat.on('convs', () => { if (current === 'czaty') renderCzaty(); if (current === 'pulpit') renderPulpitChats(); });
 function back() { show(history.pop() || 'pulpit', false); }
 

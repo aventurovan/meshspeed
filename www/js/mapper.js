@@ -37,7 +37,7 @@ export function presetIssue() {
   return bad.length ? `Mapper działa tylko przy presecie ${PRESET.name} (869,618 MHz · 62,5 kHz · SF6 · hash 2 B). W radiu nie pasuje: ${bad.join(', ')}.` : null;
 }
 
-async function api(action, body, ms = 25000) {
+export async function api(action, body, ms = 25000) {
   const ac = new AbortController(), t = setTimeout(() => ac.abort(), ms);
   try {
     const r = await fetch(`${API}?action=${action}`, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: ac.signal } : { signal: ac.signal });
@@ -68,7 +68,7 @@ export const repPos = (id) => { const r = M.reps.get(id); if (r && r.lat != null
 const tokens = () => store.get('mapTokens', {});
 function forgetToken() { const t = tokens(); if (R.self) delete t[R.self.pubKey]; store.set('mapTokens', t); }
 
-async function sign(data) {
+export async function sign(data) {
   const exp = (codes, ms) => waitFrame((b) => codes.includes(b[0]), ms);
   let w = exp([RESP.SIGN_START, RESP.ERR], 4000); await send(Uint8Array.of(33)); let r = await w;
   if (r[0] === RESP.ERR) throw new Error('radio odrzuciło podpisywanie');
@@ -79,6 +79,17 @@ async function sign(data) {
   w = exp([RESP.SIGNATURE, RESP.ERR], 6000); await send(Uint8Array.of(35)); r = await w;
   if (r[0] !== RESP.SIGNATURE || r.length < 65) throw new Error('radio nie zwróciło podpisu');
   return hex(r.subarray(1, 65));
+}
+
+/* konto dowolnego klucza (np. trackera z firmware SF6 Mapper): podpis wyzwania przez aktualne połączenie BLE */
+export async function accountFor(key, nick) {
+  const t = tokens()[key];
+  if (t && t.exp * 1000 > Date.now() + 3600e3 && t.nick === nick) return t.token;
+  const ch = await api('challenge');
+  const sig = await sign(new TextEncoder().encode(ch.challenge));
+  const j = await api('login', { key, challenge: ch.challenge, sig, nick });
+  const all = tokens(); all[key] = { token: j.token, exp: j.exp, role: j.role, nick }; store.set('mapTokens', all);
+  return j.token;
 }
 
 let loggingIn = null;

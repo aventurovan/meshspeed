@@ -18,7 +18,7 @@
   contacts.forEach((c, i) => { c.lat = 49.6 + (i % 13) * 0.03; c.lon = 18.7 + (i % 7) * 0.06; });
   Object.assign(contacts[0], { lat: 49.68, lon: 19.03 }); Object.assign(contacts[5], { lat: 49.78, lon: 19.08 });
   Object.assign(contacts[15], { lat: 50.4, lon: 20.2 }); Object.assign(contacts[10], { lat: 49.68, lon: 18.80 }); Object.assign(contacts[2], { lat: 49.62, lon: 18.70 });
-  let emit = null, drop = null, timers = [];
+  let emit = null, drop = null, timers = [], devId = null, trkAcked = 4;
   const H = { pub: 17, test: 75 };
   const rx = (code, snr, rssi, pkt) => emit && emit(Uint8Array.from([code, snr & 255, rssi & 255, ...pkt]));
   const queue = []; let air = 0;
@@ -33,6 +33,18 @@
   }
   function reply(b) {
     const out = (a) => setTimeout(() => emit && emit(Uint8Array.from(a)), 15);
+    if (devId === 'AA:BB:CC:02') { // atrapa trackera SF6 Mapper (protokół 4)
+      const TK = key(77), recs = [5, 6, 7].filter((s) => s > trkAcked);
+      const pend = recs.length;
+      if (b[0] === 0xa0) { const nm = enc.encode('Pawlo_T1'), fw = enc.encode('1.5.7'); out([0xa0, 4, 0x03, ...TK, ...le32(pend), ...le32(trkAcked), ...le32(7), ...le32(120), ...le16(3950), 9, ...le32(49865000), ...le32(18995000), ...le32(4096), ...le32(1572864), 20, fw.length, ...fw, nm.length, ...nm, ...le32(now() - 86400), 3, 1]); return; }
+      if (b[0] === 0xa1) { recs.forEach((s, i) => setTimeout(() => emit && emit(Uint8Array.from([0xa1, ...le32(s), ...le32(now() - 600 + s * 20), ...le32(49865000 + s * 300), ...le32(18995000 + s * 400), ...le16(420), 9, 0x32, s === 6 ? 0 : 1, ...(s === 6 ? [] : [...contacts[0].k.slice(0, 8), 30, 22, -70 & 255])])), 20 + i * 10));
+        setTimeout(() => emit && emit(Uint8Array.from([0xa2, ...le16(recs.length), ...le32(7), 0])), 80); return; }
+      if (b[0] === 0xa3) { trkAcked = b[1] | (b[2] << 8); out([0xa3, ...le32(trkAcked), ...le32(0)]); return; }
+      if (b[0] === 0xa4) { out([0xa4, b[1], 0x03]); return; }
+      if (b[0] === 0xa5) { out([0xa5, b[1]]); return; }
+      if (b[0] === 33) { out([19, 0, ...le32(512)]); return; } if (b[0] === 34) { out([0]); return; } if (b[0] === 35) { out([20, ...new Array(64).fill(0xcd)]); return; }
+      out([1, 1]); return;
+    }
     switch (b[0]) {
       case 22: out([13, 10, 250, 40, ...le32(123456), ...pad('14 Aug 2026', 12), ...pad('Seeed Wio Tracker L1', 40), ...pad('v1.17.1', 20), 0, 1]); break;
       case 1: out([5, 1, 22, 22, ...SELF, ...le32(49865200), ...le32(18995900), 0, 0, 0, 1, ...le32(869618), ...le32(62500), 6, 8, ...enc.encode('Pawlo_Bielsko')]); break;
@@ -89,7 +101,8 @@
   window.__MS_MOCK_BLE = {
     scan(cb) { setTimeout(() => cb({ id: 'AA:BB:CC:01', name: 'MeshCore-Pawlo_Bielsko', rssi: -58 }), 200); setTimeout(() => cb({ id: 'AA:BB:CC:02', name: 'MeshCore-Tracker2', rssi: -81 }), 400); },
     async connect(dev, onFrame, onDrop) {
-      emit = onFrame; drop = onDrop;
+      emit = onFrame; drop = onDrop; devId = dev && dev.id;
+      if (devId === 'AA:BB:CC:02') return; // tracker: bez ruchu companiona
       timers.push(setTimeout(() => emit && emit(Uint8Array.from([0x88, 35, -61 & 255, ...advertPacket(contacts[0], 0, [])])), 1500));
       timers.push(setTimeout(() => emit && emit(Uint8Array.from([0x88, 10, -90 & 255, (5 << 2) | 1, (1 << 6) | 2, 0xa3, 0xf1, 0xe4, 0x0d, 1, 2, 3, 4, 5])), 1800));
       timers.push(setTimeout(() => { const k = key(500); emit && emit(Uint8Array.from(contactFrame(0x8a, { k, type: 1, name: 'Nowy Wędrowiec', lat: 49.75, lon: 19.1 }))); }, 2200));

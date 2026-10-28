@@ -188,9 +188,9 @@ async function handshake() {
 
 ble.on('state', async (s) => {
   timers.forEach(clearInterval); timers = [];
-  R.connected = s === 'on';
+  R.connected = s === 'on' && ble.mode !== 'tracker';
   changed();
-  if (s !== 'on') return;
+  if (s !== 'on' || ble.mode === 'tracker') return; // tracker: bez powitania companiona i bez zapamiętywania urządzenia
   store.set('device', { id: ble.device.id, name: ble.device.name });
   await handshake();
   timers.push(setInterval(() => { if (document.visibilityState === 'visible') refreshStatus(); }, 60000));

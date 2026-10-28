@@ -32,6 +32,8 @@ www/                 aplikacja (HTML/CSS/JS bez frameworka i bez budowania)
   js/los.js          LOS i zasięg: teren Terrarium, profil, Fresnel, promienie widoczności
   js/ui-los.js       narzędzia LOS do repeatera i Zasięg LOS
   js/dash.js         pulpit z widżetami (katalog, układ, tryb Dostosuj, odczyt repeaterów raz na dobę)
+  js/tracker.js      zrzut danych z trackera SF6 Mapper (protokół 0xA0–0xA7)
+  js/ui-tracker.js   ekran Zrzut danych z trackera
   js/app.js          ekrany i nawigacja
   vendor/            Capacitor i wtyczka Bluetooth (kopie z node_modules)
   fonts/             IBM Plex Sans/Mono (licencja OFL w OFL-IBM-Plex.txt)
@@ -64,6 +66,14 @@ Pulpit, advert, Ustawienia i ponowne łączenie. W Chrome na komputerze aplikacj
 radiem przez Web Bluetooth (wybór radia w oknie systemowym).
 
 ## Historia zmian
+
+### 0.11.0 — zrzut z trackera
+- Mapper → „Zrzut danych z trackera” (też w Narzędziach): połączenie z trackerem SF6 Mapper (Wio L1 / T-Echo,
+  firmware aventurovan/meshcore-sf6-mapper-firmware) albo sprawdzenie, czy połączone radio ma firmware companion+mapper.
+- Stan trackera: punkty do wysłania, wszystkie, pamięć, bateria, GPS, interwał, nazwa, firmware, ostatni zrzut.
+- Zrzut wg PROTOCOL.md (wersja 4): logowanie do Mappera kluczem trackera (nick = nazwa trackera), paczki po 200 punktów,
+  zapis na serwerze, dopiero potem ACK — tracker usuwa tylko zapisane punkty. Stały uid punktu (klucz + numer) chroni przed duplikatami.
+- Włączanie / wyłączanie mapowania i interwał 20–60 s w trackerze; „Wróć do radia” łączy z powrotem zapamiętany companion.
 
 ### 0.10.4
 - Czat: bez dolnego menu w otwartej rozmowie.

@@ -15,6 +15,7 @@ ble.native = NATIVE && !!Ble;
 ble.platform = PLATFORM;
 ble.state = 'off'; // off | connecting | on | reconnecting
 ble.device = null; // {id, name}
+ble.mode = 'radio'; // 'radio' — companion, 'tracker' — chwilowe połączenie z trackerem SF6 Mapper (zrzut danych)
 
 let wq = Promise.resolve();
 let webChars = null; // Web Bluetooth: {rx, tx, dev}
@@ -139,8 +140,9 @@ async function open(dev) {
 }
 
 /* połącz z radiem z listy (aplikacja) albo z okna wyboru (przeglądarka) */
-export async function connect(dev) {
+export async function connect(dev, mode = 'radio') {
   userClosed = false;
+  ble.mode = mode;
   await stopScan();
   if (!dev && !ble.native && !MOCK()) {
     if (!navigator.bluetooth) throw new Error('Ta przeglądarka nie obsługuje Bluetooth — użyj aplikacji albo Chrome.');
