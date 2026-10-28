@@ -11,8 +11,9 @@ import { initToolsUi, renderNarzedzia, renderDiscovery, renderTrace, renderWidmo
 import { initRepeaterUi, renderRepeatery, renderRepeater } from './ui-repeater.js';
 import { initMapperUi, renderMapper, leaveMapper } from './ui-mapper.js';
 import { initLosUi, renderLos, renderZasieg } from './ui-los.js';
+import { initDash, applyLayout, renderWidgets, renderEdit } from './dash.js';
 
-export const VERSION = '0.9.1';
+export const VERSION = '0.10.0';
 
 /* ---------- ikony (jedna ścieżka SVG każda) ---------- */
 const I = {
@@ -67,6 +68,7 @@ function show(name, push = true) {
   if (name === 'repeater') renderRepeater();
   if (name === 'mapper') renderMapper(); else leaveMapper();
   if (name === 'los') renderLos();
+  if (name === 'dostosuj') renderEdit();
   if (name === 'zasieg') renderZasieg();
 }
 initChatUi(show);
@@ -76,6 +78,7 @@ initRepeaterUi({ go: show, toast: (m) => toast(m), current: () => current });
 initMapperUi({ toast: (m) => toast(m), current: () => current });
 initNodesUi({ toast: (m) => toast(m), current: () => current });
 initLosUi({ toast: (m) => toast(m), current: () => current });
+initDash({ go: show, toast: (m) => toast(m), current: () => current });
 chat.on('convs', () => { if (current === 'czaty') renderCzaty(); if (current === 'pulpit') renderPulpitChats(); });
 function back() { show(history.pop() || 'pulpit', false); }
 
@@ -200,6 +203,7 @@ function renderPulpit() {
 
   renderAdvert();
   renderPulpitChats();
+  renderWidgets();
 }
 
 function renderAdvert() {
@@ -279,6 +283,7 @@ $('btnForget').addEventListener('click', async () => {
 });
 
 /* ---------- start ---------- */
+applyLayout();
 const saved = store.get('device', null);
 if (saved) {
   show('pulpit');

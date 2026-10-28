@@ -6,7 +6,7 @@
  *  - sąsiedzi    [50][klucz 32][6][0][ile][od 2][kolejność][dł. prefiksu][losowe 4] → SENT [tag], potem 0x8C [0][tag 4][razem 2][ile 2][wpisy]
  *  - CLI         [2][1][próba][czas 4][prefiks 6][polecenie] → odpowiedź przychodzi jak wiadomość typu 1 */
 import { ble } from './ble.js';
-import { R, ask, waitFrame } from './radio.js';
+import { R, radio, ask, waitFrame } from './radio.js';
 import { RESP } from './protocol.js';
 import { chat } from './chat.js';
 import { Emitter, hex, s8, store } from './util.js';
@@ -20,7 +20,13 @@ const dvOf = (b) => new DataView(b.buffer, b.byteOffset, b.byteLength);
 
 /* stan sesji z repeaterami (w pamięci) */
 export const S = new Map(); // klucz → {loggedIn, admin, status, statusAt, telemetry, neighbours, cli: []}
-export const sess = (pk) => S.get(pk) || S.set(pk, { cli: [] }).get(pk);
+const CACHE = store.get('rptCache', {}); // ostatnie odczyty zapamiętane na telefonie (widżety po restarcie aplikacji)
+export const sess = (pk) => S.get(pk) || S.set(pk, { cli: [], ...(CACHE[pk] || {}) }).get(pk);
+function persist(pk) {
+  const s = sess(pk);
+  CACHE[pk] = { status: s.status, statusAt: s.statusAt, prevUptime: s.prevUptime, fail: s.fail, failAt: s.failAt, telemetry: s.telemetry, telemetryAt: s.telemetryAt, neighbours: s.neighbours };
+  store.set('rptCache', CACHE);
+}
 
 /* lista „Moje repeatery” (klucze), hasła w bezpiecznym magazynie */
 export const myList = () => store.get('myRpt', []);
@@ -68,7 +74,7 @@ export async function status(pk) {
     dupDirect: b.length >= o + 48 ? d.getUint16(o + 44, true) : null, dupFlood: b.length >= o + 48 ? d.getUint16(o + 46, true) : null,
     rxAir: b.length >= o + 52 ? d.getUint32(o + 48, true) : null,
   };
-  const s = sess(pk); s.status = st; s.statusAt = Date.now();
+  const s = sess(pk); s.prevUptime = s.status ? s.status.uptime : null; s.status = st; s.statusAt = Date.now(); s.fail = false; persist(pk);
   rpt.emit('change', pk);
   return st;
 }
@@ -97,7 +103,7 @@ export function parseLpp(b) {
 }
 export async function telemetry(pk) {
   const b = await request(Uint8Array.of(39, 0, 0, 0, ...keyBytes(pk)), 0x8b, byPrefix(pk));
-  const s = sess(pk); s.telemetry = parseLpp(b.subarray(8)); s.telemetryAt = Date.now();
+  const s = sess(pk); s.telemetry = parseLpp(b.subarray(8)); s.telemetryAt = Date.now(); persist(pk);
   rpt.emit('change', pk);
   return s.telemetry;
 }
@@ -123,6 +129,7 @@ export async function neighbours(pk) {
     rpt.emit('change', pk);
     if (!n || offset >= total) break;
   }
+  persist(pk);
   return sess(pk).neighbours;
 }
 
@@ -143,5 +150,25 @@ chat.on('cli', ({ prefix, text }) => {
   if (s.cli.length > 200) s.cli.splice(0, s.cli.length - 200);
   rpt.emit('cli', pk);
 });
+
+/* ---------- odświeżanie: raz na dobę automatycznie albo ręcznie z widżetu ---------- */
+export async function refreshOne(pk, { nb = false, tel = false } = {}) {
+  const s = sess(pk);
+  try {
+    if (!s.loggedIn) { const pw = await savedPassword(pk); if (pw != null) await login(pk, pw, false); }
+    await status(pk);
+    if (nb) await neighbours(pk).catch(() => {});
+    if (tel) await telemetry(pk).catch(() => {});
+  } catch (e) { s.fail = true; s.failAt = Date.now(); s.failMsg = e.message; persist(pk); rpt.emit('change', pk); }
+}
+let refreshing = false;
+export async function refreshAll(opts = {}) {
+  if (refreshing || !R.connected) return;
+  refreshing = true; rpt.emit('change');
+  for (const pk of myList()) await refreshOne(pk, { nb: (opts.nb || []).includes(pk), tel: (opts.tel || []).includes(pk) });
+  refreshing = false; store.set('rptDaily', Date.now()); rpt.emit('change');
+}
+export const isRefreshing = () => refreshing;
+export const dailyDue = () => myList().length > 0 && Date.now() - store.get('rptDaily', 0) > 24 * 3600e3;
 
 ble.on('state', (st) => { if (st !== 'on') for (const s of S.values()) s.loggedIn = null; });

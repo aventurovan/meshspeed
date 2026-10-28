@@ -31,6 +31,7 @@ www/                 aplikacja (HTML/CSS/JS bez frameworka i bez budowania)
   js/ui-nodes.js     Węzły (zapisane / usłyszane / mapa) i ustawienia auto-dodawania
   js/los.js          LOS i zasięg: teren Terrarium, profil, Fresnel, promienie widoczności
   js/ui-los.js       narzędzia LOS do repeatera i Zasięg LOS
+  js/dash.js         pulpit z widżetami (katalog, układ, tryb Dostosuj, odczyt repeaterów raz na dobę)
   js/app.js          ekrany i nawigacja
   vendor/            Capacitor i wtyczka Bluetooth (kopie z node_modules)
   fonts/             IBM Plex Sans/Mono (licencja OFL w OFL-IBM-Plex.txt)
@@ -63,6 +64,15 @@ Pulpit, advert, Ustawienia i ponowne łączenie. W Chrome na komputerze aplikacj
 radiem przez Web Bluetooth (wybór radia w oknie systemowym).
 
 ## Historia zmian
+
+### 0.10.0 — pulpit z widżetami
+- Pulpit z widżetami: jeden układ startowy (jak dotąd: Stan radia, Skróty, Ostatnie rozmowy, Ostatni advert),
+  ołówek „Dostosuj pulpit”: kolejność, szerokość (cały / ½), usuwanie, dodawanie z katalogu, przywrócenie startowego.
+- Widżety dla każdego: Mini mapa, Szybka wiadomość, Mapper (start/stop), Nowe węzły.
+- Widżety dla repeaterów: Moje repeatery, Alarmy (brak odpowiedzi, niska bateria < 3,6 V, restart, błędy), Kanał,
+  Sąsiedzi i Telemetria wybranego repeatera, Ostatnie Discovery, Log odbioru.
+- Odczyt repeaterów raz na dobę automatycznie (po połączeniu radia, logowanie zapisanym hasłem) albo ręcznie strzałką;
+  ostatnie odczyty zapamiętane na telefonie.
 
 ### 0.9.1
 - Usłyszane: także węzły, które odpowiedziały na Discovery (narzędzie i Mapper), z nazwą i pozycją z bazy MeshCore Płd.;

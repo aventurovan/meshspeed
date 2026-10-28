@@ -7,7 +7,7 @@
 <meta name="color-scheme" content="dark">
 <title>MeshSpeed</title>
 <link rel="stylesheet" href="vendor/leaflet.css">
-<link rel="stylesheet" href="css/app.css?v=0.9.1">
+<link rel="stylesheet" href="css/app.css?v=0.10.0">
 </head>
 <body>
 <div id="app">
@@ -35,26 +35,36 @@
           <span class="brand">Mesh<b>Speed</b></span>
           <span class="sub"><span id="nodeName">—</span> <span class="pill" id="gpsPill" hidden></span></span>
         </div>
+        <div class="head-acts"><button class="icon-btn" data-go="dostosuj" aria-label="Dostosuj pulpit"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg></button>
         <button class="icon-btn" data-go="ustawienia" aria-label="Ustawienia">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>
-        </button>
+        </button></div>
       </header>
 
       <button class="banner" id="connBanner" hidden></button>
 
-      <section class="card rings" aria-label="Wskaźniki">
-        <div class="ring" id="ringBatt"></div>
-        <div class="ring" id="ringContacts"></div>
-        <div class="ring" id="ringNear"></div>
-      </section>
+      <div class="dash" id="dash">
+        <section class="w" data-w="stan"><div class="card rings" aria-label="Wskaźniki">
+          <div class="ring" id="ringBatt"></div>
+          <div class="ring" id="ringContacts"></div>
+          <div class="ring" id="ringNear"></div>
+        </div></section>
+        <section class="w" data-w="skroty"><div class="grid3" id="shortcuts"></div></section>
+        <section class="w" data-w="rozmowy"><div class="row-head"><span class="label">ROZMOWY</span><button class="link" data-go="czaty">Wszystkie</button></div>
+          <div class="card list" id="chatList"></div></section>
+        <section class="w" data-w="advert"><span class="label">OSTATNIO USŁYSZANY ADVERT</span><div id="lastAdvert"></div></section>
+      </div>
+    </div>
+  </section>
 
-      <div class="grid3" id="shortcuts"></div>
-
-      <div class="row-head"><span class="label">ROZMOWY</span><button class="link" data-go="czaty">Wszystkie</button></div>
-      <section class="card list" id="chatList"></section>
-
-      <span class="label">OSTATNIO USŁYSZANY ADVERT</span>
-      <div id="lastAdvert"></div>
+  <!-- ===== Dostosuj pulpit ===== -->
+  <section class="screen" id="scr-dostosuj" hidden>
+    <header class="bar"><button class="back" data-go="back" aria-label="Wróć"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1 style="flex:1">Dostosuj pulpit</h1><button class="btn primary" data-go="pulpit" style="min-height:40px">Gotowe</button></header>
+    <div class="scroll pad">
+      <p class="muted small">Strzałkami zmieniasz kolejność, ½ ustawia dwa widżety obok siebie.</p>
+      <div class="node-list" id="dashEdit"></div>
+      <button class="btn dashed" id="dashAdd">+ Dodaj widżet</button>
+      <button class="link" id="dashReset" style="align-self:center;color:var(--muted)">Przywróć pulpit startowy</button>
     </div>
   </section>
 
@@ -349,6 +359,11 @@
   <div class="q-add" id="qAdd" hidden><label for="qNew" class="sr">Nowy szablon</label><input id="qNew" class="search" placeholder="Nowy szablon"><button class="btn" id="qAddBtn">Dodaj</button></div>
   <button class="btn dashed" id="qPos">Wstaw moją pozycję</button>
 </div>
+<div class="sheet" id="sheetWidgets" hidden role="dialog" aria-label="Dodaj widżet">
+  <div class="handle"></div>
+  <h2>Dodaj widżet</h2>
+  <div id="widgetCat"></div>
+</div>
 <div class="sheet" id="sheetPick" hidden role="dialog" aria-label="Przekaż do">
   <div class="handle"></div>
   <h2>Przekaż do</h2>
@@ -359,6 +374,6 @@
 <script src="vendor/capacitor-core.js"></script>
 <script src="vendor/bluetooth-le.js"></script>
 <script src="vendor/leaflet.js"></script>
-<script type="module" src="js/app.js?v=0.9.1"></script>
+<script type="module" src="js/app.js?v=0.10.0"></script>
 </body>
 </html>
