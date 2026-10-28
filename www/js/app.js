@@ -14,7 +14,7 @@ import { initLosUi, renderLos, renderZasieg } from './ui-los.js';
 import { initDash, applyLayout, renderWidgets, renderEdit } from './dash.js';
 import { initTrackerUi, renderZrzut, checkOnMapper } from './ui-tracker.js';
 
-export const VERSION = '0.11.1';
+export const VERSION = '0.11.2';
 
 /* ---------- ikony (jedna ścieżka SVG każda) ---------- */
 const I = {

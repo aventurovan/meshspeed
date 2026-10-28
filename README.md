@@ -67,6 +67,9 @@ radiem przez Web Bluetooth (wybór radia w oknie systemowym).
 
 ## Historia zmian
 
+### 0.11.2
+- Narzędzia: usunięty kafel „Telemetria” (to samo co Moje repeatery); kafel Moje repeatery opisany jako status, telemetria, sąsiedzi, CLI.
+
 ### 0.11.1
 - Po wejściu na Mapper (z połączonym companionem) aplikacja raz na połączenie pyta radio o dane do zrzutu;
   przy firmware companion+mapper z punktami w pamięci wyskakuje okno „Zrzuć i wyślij teraz / Później”.
