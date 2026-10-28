@@ -263,6 +263,27 @@ export async function refreshSelf() {
   return R.self;
 }
 
+/* ---------- zmiana ustawień radia ---------- */
+const u32le = (v) => { const b = new Uint8Array(4); new DataView(b.buffer).setUint32(0, v >>> 0, true); return [...b]; };
+async function okOrThrow(bytes, what) {
+  const r = await ask(bytes, [RESP.OK, RESP.ERR], 4000);
+  if (r[0] !== RESP.OK) throw new Error('radio odrzuciło: ' + what);
+}
+export async function getTuning() {
+  try { const b = await ask(Uint8Array.of(43), [23, RESP.ERR], 3000); if (b[0] !== 23) return null; const d = new DataView(b.buffer, b.byteOffset); return { rx: d.getUint32(1, true) / 1000, af: d.getUint32(5, true) / 1000 }; } catch { return null; }
+}
+export async function applyRadio(c) {
+  const s = R.self || {};
+  if (c.name != null && c.name !== s.name) await okOrThrow(Uint8Array.of(8, ...new TextEncoder().encode(c.name).subarray(0, 31)), 'nazwę');
+  if (c.freqKhz !== s.freqKhz || c.bwHz !== s.bwHz || c.sf !== s.sf || c.cr !== s.cr) await okOrThrow(Uint8Array.of(11, ...u32le(c.freqKhz), ...u32le(c.bwHz), c.sf, c.cr), 'parametry radia');
+  if (c.txPower !== s.txPower) await okOrThrow(Uint8Array.of(12, c.txPower & 255), 'moc nadawania');
+  if (c.pathBytes && R.dev && c.pathBytes !== R.dev.pathBytes) await okOrThrow(Uint8Array.of(61, 0, c.pathBytes - 1), 'rozmiar hasha ścieżki');
+  if (c.tuning) await okOrThrow(Uint8Array.of(21, ...u32le(Math.round(c.tuning.rx * 1000)), ...u32le(Math.round(c.tuning.af * 1000))), 'strojenie');
+  await quiet(() => ask(cmd.appStart(), [RESP.SELF_INFO], 3000));
+  await quiet(() => ask(cmd.deviceQuery(), [RESP.DEVICE_INFO], 3000));
+  changed();
+}
+
 export async function pollRadioStats() {
   if (R.connected) await quiet(() => ask(cmd.stats(STATS.RADIO), [RESP.STATS, RESP.ERR], 2500));
 }

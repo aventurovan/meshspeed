@@ -7,7 +7,7 @@
 <meta name="color-scheme" content="dark">
 <title>MeshSpeed</title>
 <link rel="stylesheet" href="vendor/leaflet.css">
-<link rel="stylesheet" href="css/app.css?v=0.11.2">
+<link rel="stylesheet" href="css/app.css?v=0.12.0">
 </head>
 <body>
 <div id="app">
@@ -33,7 +33,7 @@
       <header class="top">
         <div class="top-l">
           <span class="brand">Mesh<b>Speed</b></span>
-          <span class="sub"><span id="nodeName">—</span> <span class="pill" id="gpsPill" hidden></span></span>
+          <span class="sub"><button class="nick" id="nodeName" data-go="radio">—</button> <span class="mono" id="radioSum"></span> <span class="pill" id="gpsPill" hidden></span></span>
         </div>
         <div class="head-acts"><button class="icon-btn" data-go="dostosuj" aria-label="Dostosuj pulpit"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg></button>
         <button class="icon-btn" data-go="ustawienia" aria-label="Ustawienia">
@@ -68,12 +68,31 @@
     </div>
   </section>
 
+  <!-- ===== Nazwa i radio ===== -->
+  <section class="screen" id="scr-radio" hidden>
+    <header class="bar"><button class="back" data-go="back" aria-label="Wróć"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1 style="flex:1">Nazwa i radio</h1></header>
+    <div class="scroll pad">
+      <span class="label">NAZWA WĘZŁA (NICK)</span>
+      <div class="card"><label for="rdName" class="sr">Nazwa węzła</label><input id="rdName" class="search" style="width:100%" maxlength="31" placeholder="Nazwa widoczna w sieci"></div>
+      <span class="label">PRESET</span>
+      <div class="card"><div class="seg2" id="rdPreset"><button data-p="sf6">SF6 — MeshCore Płd.</button><button data-p="custom">Własne</button></div>
+        <p class="muted small" id="rdPresetInfo" style="margin:8px 0 0"></p></div>
+      <span class="label">PARAMETRY RADIA</span>
+      <div class="card rows" id="rdParams"></div>
+      <span class="label">STROJENIE</span>
+      <div class="card rows" id="rdTune"></div>
+      <button class="btn primary big" id="rdSave">Zapisz w radiu</button>
+      <p class="muted small">Zmiana częstotliwości, SF lub szerokości pasma odcina od sieci, która używa innych ustawień. Wszystkie węzły w sieci MeshCore Południe pracują na presecie SF6.</p>
+    </div>
+  </section>
+
   <!-- ===== Ustawienia ===== -->
   <section class="screen" id="scr-ustawienia" hidden>
     <header class="bar"><button class="back" data-go="back" aria-label="Wróć"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1>Ustawienia</h1></header>
     <div class="scroll pad">
       <span class="label">RADIO</span>
       <div class="card rows" id="radioRows"></div>
+      <button class="btn" data-go="radio">Zmień nazwę i ustawienia radia</button>
       <span class="label">APLIKACJA</span>
       <div class="card rows"><button class="row-btn chev" data-go="ustnarz">Narzędzia<span class="v">discovery, widmo</span></button><button class="row-btn chev" data-go="ustwezly">Węzły i auto-dodawanie<span class="v" id="aaShort"></span></button><button class="row-btn chev" data-go="ustczaty">Czaty<span class="v">hopy, trasa, odbiory</span></button><button class="row-btn chev" data-go="repeatery">Moje repeatery<span class="v"></span></button></div>
       <span class="label">POŁĄCZENIE</span>
@@ -390,6 +409,14 @@
   <button class="btn primary big" id="sdGo">Zrzuć i wyślij teraz</button>
   <button class="btn" id="sdLater">Później</button>
 </div>
+<div class="sheet" id="sheetSf8" hidden role="dialog" aria-label="Zmiana SF">
+  <div class="handle"></div>
+  <h2>Uwaga: zmiana SF6 na SF8</h2>
+  <p class="small">Sieć MeshCore Południe działa na SF6. Po zmianie na SF8 radio przestanie się z nią komunikować.</p>
+  <p class="small"><b>Czy jesteś Misjonarzem SF8?</b></p>
+  <button class="btn" id="sf8Yes">Tak</button>
+  <button class="btn primary" id="sf8No">Nie — zmień SF</button>
+</div>
 <div class="sheet" id="sheetPick" hidden role="dialog" aria-label="Przekaż do">
   <div class="handle"></div>
   <h2>Przekaż do</h2>
@@ -400,6 +427,6 @@
 <script src="vendor/capacitor-core.js"></script>
 <script src="vendor/bluetooth-le.js"></script>
 <script src="vendor/leaflet.js"></script>
-<script type="module" src="js/app.js?v=0.11.2"></script>
+<script type="module" src="js/app.js?v=0.12.0"></script>
 </body>
 </html>

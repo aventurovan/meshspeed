@@ -19,6 +19,7 @@
   Object.assign(contacts[0], { lat: 49.68, lon: 19.03 }); Object.assign(contacts[5], { lat: 49.78, lon: 19.08 });
   Object.assign(contacts[15], { lat: 50.4, lon: 20.2 }); Object.assign(contacts[10], { lat: 49.68, lon: 18.80 }); Object.assign(contacts[2], { lat: 49.62, lon: 18.70 });
   let emit = null, drop = null, timers = [], devId = null, trkAcked = 4;
+  const ST = { name: 'Pawlo_Bielsko', freq: 869618, bw: 62500, sf: 6, cr: 8, tx: 22, pb: 1 };
   const H = { pub: 17, test: 75 };
   const rx = (code, snr, rssi, pkt) => emit && emit(Uint8Array.from([code, snr & 255, rssi & 255, ...pkt]));
   const queue = []; let air = 0;
@@ -46,8 +47,14 @@
       out([1, 1]); return;
     }
     switch (b[0]) {
-      case 22: out([13, 10, 250, 40, ...le32(123456), ...pad('14 Aug 2026', 12), ...pad('Seeed Wio Tracker L1', 40), ...pad('v1.17.1', 20), 0, 1]); break;
-      case 1: out([5, 1, 22, 22, ...SELF, ...le32(49865200), ...le32(18995900), 0, 0, 0, 1, ...le32(869618), ...le32(62500), 6, 8, ...enc.encode('Pawlo_Bielsko')]); break;
+      case 22: out([13, 10, 250, 40, ...le32(123456), ...pad('14 Aug 2026', 12), ...pad('Seeed Wio Tracker L1', 40), ...pad('v1.17.1', 20), 0, ST.pb]); break;
+      case 1: out([5, 1, ST.tx & 255, 22, ...SELF, ...le32(49865200), ...le32(18995900), 0, 0, 0, 1, ...le32(ST.freq), ...le32(ST.bw), ST.sf, ST.cr, ...enc.encode(ST.name)]); break;
+      case 8: ST.name = new TextDecoder().decode(b.slice(1)); out([0]); break;
+      case 11: { const d = new DataView(b.buffer, b.byteOffset); ST.freq = d.getUint32(1, true); ST.bw = d.getUint32(5, true); ST.sf = b[9]; ST.cr = b[10]; window.__radioSet = { ...ST }; out([0]); break; }
+      case 12: ST.tx = b[1] > 127 ? b[1] - 256 : b[1]; out([0]); break;
+      case 61: ST.pb = b[2]; out([0]); break;
+      case 21: out([0]); break;
+      case 43: out([23, ...le32(0), ...le32(1000)]); break;
       case 6: out([0]); break;
       case 20: out([12, ...le16(3905), ...le32(336), ...le32(2048)]); break;
       case 56: if (b[1] === 0) out([24, 0, ...le16(3905), ...le32(55680), 0, 0, 0]); else if (b[1] === 1) { air += 3; out([24, 1, ...le16((-119 + Math.round(Math.random() * 3)) & 0xffff), -104 & 255, 14, ...le32(120 + air), ...le32(900 + air * 2)]); } else out([1, 6]); break;

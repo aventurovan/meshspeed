@@ -13,8 +13,9 @@ import { initMapperUi, renderMapper, leaveMapper } from './ui-mapper.js';
 import { initLosUi, renderLos, renderZasieg } from './ui-los.js';
 import { initDash, applyLayout, renderWidgets, renderEdit } from './dash.js';
 import { initTrackerUi, renderZrzut, checkOnMapper } from './ui-tracker.js';
+import { initRadioUi, renderRadio } from './ui-radio.js';
 
-export const VERSION = '0.11.2';
+export const VERSION = '0.12.0';
 
 /* ---------- ikony (jedna ścieżka SVG każda) ---------- */
 const I = {
@@ -71,6 +72,7 @@ function show(name, push = true) {
   if (name === 'los') renderLos();
   if (name === 'dostosuj') renderEdit();
   if (name === 'zrzut') renderZrzut();
+  if (name === 'radio') renderRadio();
   if (name === 'zasieg') renderZasieg();
 }
 initChatUi(show);
@@ -82,6 +84,7 @@ initNodesUi({ toast: (m) => toast(m), current: () => current });
 initLosUi({ toast: (m) => toast(m), current: () => current });
 initDash({ go: show, toast: (m) => toast(m), current: () => current });
 initTrackerUi({ toast: (m) => toast(m), current: () => current, go: show });
+initRadioUi({ toast: (m) => toast(m) });
 chat.on('convs', () => { if (current === 'czaty') renderCzaty(); if (current === 'pulpit') renderPulpitChats(); });
 function back() { show(history.pop() || 'pulpit', false); }
 
@@ -177,7 +180,7 @@ function ring(el, { label, val, sub, pct, color }) {
 function gpsState() {
   const s = R.self;
   if (!R.connected && !s) return null;
-  if (R.gpsVar === '1') return s && s.hasPos ? ['GPS fix', ''] : ['GPS: szukam', 'warn'];
+  if (R.gpsVar === '1') return s && s.hasPos ? ['GPS fix', ''] : ['GPS: brak fix', 'warn'];
   if (R.gpsVar === '0') return ['GPS wył.', 'off'];
   if (R.gpsVar === undefined && R.connected) return s && s.hasPos ? ['pozycja stała', 'off'] : ['bez GPS', 'off'];
   return null;
@@ -187,6 +190,7 @@ function renderPulpit() {
   if (current !== 'pulpit') return;
   const s = R.self, dev = R.dev, conn = R.connected;
   $('nodeName').textContent = (s && s.name) || (ble.device && ble.device.name) || 'Radio niepołączone';
+  $('radioSum').textContent = s && s.freqKhz ? `${nf(s.freqKhz / 1000, 3)} · SF${s.sf} · ${nf(s.bwHz / 1000, s.bwHz % 1000 ? 1 : 0)}` : '';
   const g = gpsState(), pill = $('gpsPill');
   pill.hidden = !g;
   if (g) { pill.textContent = '● ' + g[0]; pill.className = 'pill ' + g[1]; }

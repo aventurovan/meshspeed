@@ -34,6 +34,7 @@ www/                 aplikacja (HTML/CSS/JS bez frameworka i bez budowania)
   js/dash.js         pulpit z widżetami (katalog, układ, tryb Dostosuj, odczyt repeaterów raz na dobę)
   js/tracker.js      zrzut danych z trackera SF6 Mapper (protokół 0xA0–0xA7)
   js/ui-tracker.js   ekran Zrzut danych z trackera
+  js/ui-radio.js     ekran Nazwa i radio (preset SF6, parametry, strojenie, okno SF8)
   js/app.js          ekrany i nawigacja
   vendor/            Capacitor i wtyczka Bluetooth (kopie z node_modules)
   fonts/             IBM Plex Sans/Mono (licencja OFL w OFL-IBM-Plex.txt)
@@ -66,6 +67,13 @@ Pulpit, advert, Ustawienia i ponowne łączenie. W Chrome na komputerze aplikacj
 radiem przez Web Bluetooth (wybór radia w oknie systemowym).
 
 ## Historia zmian
+
+### 0.12.0 — nazwa i ustawienia radia
+- Pulpit: za nickiem skrót ustawień radia (częstotliwość · SF · szerokość pasma) i stan GPS: fix / brak fix / wył. / bez GPS.
+- Dotknięcie nicka (albo Ustawienia → „Zmień nazwę i ustawienia radia”) otwiera „Nazwa i radio”: nick, preset
+  (SF6 — MeshCore Płd. domyślny / Własne), częstotliwość, szerokość pasma, SF, CR, moc, hash ścieżki, strojenie;
+  zapis do radia (CMD 8, 11, 12, 61, 21).
+- Zmiana SF6 → SF8: okno „Czy jesteś Misjonarzem SF8?” — Tak: SF zostaje SF6, Nie: SF zmienione na SF8.
 
 ### 0.11.2
 - Narzędzia: usunięty kafel „Telemetria” (to samo co Moje repeatery); kafel Moje repeatery opisany jako status, telemetria, sąsiedzi, CLI.
