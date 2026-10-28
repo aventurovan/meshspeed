@@ -7,11 +7,11 @@ import { chat } from './chat.js';
 import { initChatUi, renderCzaty, renderUstCzaty, renderPulpitChats, leaveConversation } from './ui-chat.js';
 import { initNodesUi, renderWezly, renderUstWezly, aaSummary } from './ui-nodes.js';
 import { initExtraUi, closeSheets } from './ui-extra.js';
-import { initToolsUi, renderNarzedzia, renderDiscovery, renderTrace, renderWidmo } from './ui-tools.js';
+import { initToolsUi, renderNarzedzia, renderDiscovery, renderTrace, renderWidmo, renderUstNarz } from './ui-tools.js';
 import { initRepeaterUi, renderRepeatery, renderRepeater } from './ui-repeater.js';
 import { initMapperUi, renderMapper } from './ui-mapper.js';
 
-export const VERSION = '0.7.1';
+export const VERSION = '0.8.0';
 
 /* ---------- ikony (jedna ścieżka SVG każda) ---------- */
 const I = {
@@ -56,6 +56,7 @@ function show(name, push = true) {
   if (name === 'wezly') renderWezly();
   if (name === 'ustczaty') renderUstCzaty();
   if (name === 'ustwezly') renderUstWezly();
+  if (name === 'ustnarz') renderUstNarz();
   if (name === 'narzedzia') renderNarzedzia();
   if (name === 'discovery') renderDiscovery();
   if (name === 'trace') renderTrace();

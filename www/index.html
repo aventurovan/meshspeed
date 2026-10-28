@@ -7,7 +7,7 @@
 <meta name="color-scheme" content="dark">
 <title>MeshSpeed</title>
 <link rel="stylesheet" href="vendor/leaflet.css">
-<link rel="stylesheet" href="css/app.css?v=0.7.1">
+<link rel="stylesheet" href="css/app.css?v=0.8.0">
 </head>
 <body>
 <div id="app">
@@ -65,7 +65,7 @@
       <span class="label">RADIO</span>
       <div class="card rows" id="radioRows"></div>
       <span class="label">APLIKACJA</span>
-      <div class="card rows"><button class="row-btn chev" data-go="ustwezly">Węzły i auto-dodawanie<span class="v" id="aaShort"></span></button><button class="row-btn chev" data-go="ustczaty">Czaty<span class="v">hopy, trasa, odbiory</span></button><button class="row-btn chev" data-go="repeatery">Moje repeatery<span class="v"></span></button></div>
+      <div class="card rows"><button class="row-btn chev" data-go="ustnarz">Narzędzia<span class="v">discovery, widmo</span></button><button class="row-btn chev" data-go="ustwezly">Węzły i auto-dodawanie<span class="v" id="aaShort"></span></button><button class="row-btn chev" data-go="ustczaty">Czaty<span class="v">hopy, trasa, odbiory</span></button><button class="row-btn chev" data-go="repeatery">Moje repeatery<span class="v"></span></button></div>
       <span class="label">POŁĄCZENIE</span>
       <div class="card rows">
         <button class="row-btn" id="btnDisconnect">Rozłącz</button>
@@ -79,7 +79,7 @@
   <!-- ===== Czaty ===== -->
   <section class="screen" id="scr-czaty" hidden>
     <div class="pad head-pad">
-      <h1 class="h1">Czaty</h1>
+      <div class="row-head"><h1 class="h1">Czaty</h1><button class="icon-btn" data-go="ustczaty" aria-label="Ustawienia czatów"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button></div>
       <div class="chips" id="chatChips"></div>
     </div>
     <div class="scroll"><div class="conv-list" id="convList"></div></div>
@@ -134,6 +134,19 @@
     </div>
   </section>
 
+  <!-- ===== Ustawienia → Narzędzia ===== -->
+  <section class="screen" id="scr-ustnarz" hidden>
+    <header class="bar"><button class="back" data-go="back" aria-label="Wróć"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1>Narzędzia</h1></header>
+    <div class="scroll pad">
+      <span class="label">DISCOVERY — KTO MA ODPOWIADAĆ</span>
+      <div class="card" id="unDisc"></div>
+      <span class="label">WIDMO</span>
+      <div class="card rows" id="unWidmo"></div>
+      <span class="label">LOG ODBIORU</span>
+      <div class="card rows" id="unLog"></div>
+    </div>
+  </section>
+
   <!-- ===== Ustawienia → Czaty ===== -->
   <section class="screen" id="scr-ustczaty" hidden>
     <header class="bar"><button class="back" data-go="back" aria-label="Wróć"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1>Czaty</h1></header>
@@ -155,7 +168,7 @@
   <!-- ===== Narzędzia ===== -->
   <section class="screen" id="scr-narzedzia" hidden>
     <div class="scroll pad">
-      <h1 class="h1">Narzędzia</h1>
+      <div class="row-head"><h1 class="h1">Narzędzia</h1><button class="icon-btn" data-go="ustnarz" aria-label="Ustawienia narzędzi"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button></div>
       <section class="card stat6" id="toolStats" aria-label="Stan radia"></section>
       <div class="grid2" id="toolTiles"></div>
       <section class="card" aria-label="Log odbioru na żywo">
@@ -249,7 +262,6 @@
   <!-- ===== Mapper SF6 ===== -->
   <section class="screen" id="scr-mapper" hidden>
     <div class="map-wrap"><div class="map map-full" id="mapMap"></div>
-      <div class="map-legend"><span><i style="background:#6FD3A4"></i>odpowiedź</span><span><i style="background:#FF7A66"></i>brak</span><span><i style="background:#6CB6FF"></i>ja</span></div>
     </div>
     <section class="map-panel" aria-label="Panel mappera">
       <div class="row-head"><h1 class="h2">Mapper SF6</h1><span class="mono small" id="mpState"></span></div>
@@ -307,6 +319,6 @@
 <script src="vendor/capacitor-core.js"></script>
 <script src="vendor/bluetooth-le.js"></script>
 <script src="vendor/leaflet.js"></script>
-<script type="module" src="js/app.js?v=0.7.1"></script>
+<script type="module" src="js/app.js?v=0.8.0"></script>
 </body>
 </html>

@@ -3,7 +3,7 @@ import { ble } from './ble.js';
 import { radio, R, pollRadioStats, packetsPerMin, airtimePct, nearCount } from './radio.js';
 import { ADV_TYPE, nodeCode } from './protocol.js';
 import { tools, D, T, discover, trace, discoveryLive, roundTrip } from './tools.js';
-import { $, esc, nf, ago, plural, battPct, distBearing, fmtDist } from './util.js';
+import { $, esc, nf, ago, plural, battPct, distBearing, fmtDist, store } from './util.js';
 
 let go = () => {}, toast = alert, openAdvert = () => {}, current = () => '';
 export function initToolsUi(o) { ({ go, toast, openAdvert, current } = o); }
@@ -57,7 +57,7 @@ export function renderNarzedzia() {
     ['Radio', s ? `SF${s.sf} · ${nf(s.bwHz / 1000, 1)}` : '—'], ['Firmware', (d && d.version) || '—'], ['W zasięgu', R.connected ? String(nearCount()) : '—'],
   ];
   $('toolStats').innerHTML = stats.map(([k, v]) => `<div><span>${k}</span><b>${esc(v)}</b></div>`).join('');
-  $('toolRx').innerHTML = rxRows(5);
+  $('toolRx').innerHTML = rxRows(store.get('logRows', 5));
 }
 
 /* ---------- Discovery ---------- */
@@ -134,7 +134,7 @@ tools.on('trace', () => { if (current() === 'trace') { renderRoute(); renderTrac
 
 /* ---------- Widmo ---------- */
 const RANGES = [['1 min', 60e3], ['10 min', 600e3], ['1 h', 3600e3]];
-let range = 0;
+let range = store.get('widmoRange', 0);
 $('wRange').innerHTML = RANGES.map(([l], i) => `<button data-r="${i}">${l}</button>`).join('');
 $('wRange').addEventListener('click', (e) => { const b = e.target.closest('[data-r]'); if (b) { range = +b.dataset.r; renderWidmo(); } });
 $('wLegend').innerHTML = [2, 5, 4, 3, 9, 8].map((t) => `<span style="color:${pt(t)[1]}">${pt(t)[0]}</span>`).join('') + '<span style="color:#6FD3A4">— szum</span>';
@@ -177,7 +177,28 @@ function refresh() {
   if (c === 'narzedzia') renderNarzedzia();
   if (c === 'widmo') renderWidmo();
 }
+let lastPoll = 0;
 setInterval(() => {
-  const c = current();
-  if ((c === 'widmo' || c === 'narzedzia') && document.visibilityState === 'visible' && ble.state === 'on') pollRadioStats().then(refresh);
-}, 2000);
+  const c = current(), every = store.get('noiseEvery', 2) * 1000;
+  if (Date.now() - lastPoll < every - 100) return;
+  if ((c === 'widmo' || c === 'narzedzia') && document.visibilityState === 'visible' && ble.state === 'on') { lastPoll = Date.now(); pollRadioStats().then(refresh); }
+}, 1000);
+
+/* ---------- Ustawienia → Narzędzia ---------- */
+const DTYPES = [[2, 'Repeatery'], [3, 'Roomy'], [4, 'Czujniki']];
+const sel = (id, opts, cur) => `<select id="${id}">${opts.map(([v, l]) => `<option value="${v}" ${String(v) === String(cur) ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
+export function renderUstNarz() {
+  const dt = store.get('discTypes', [2, 3, 4]);
+  $('unDisc').innerHTML = DTYPES.map(([v, l]) => `<label class="opt"><input type="checkbox" data-dt="${v}" ${dt.includes(v) ? 'checked' : ''}> ${l}</label>`).join('')
+    + '<p class="muted small" style="margin:6px 0 0">Mapper zawsze pyta tylko repeatery — to ustawienie dotyczy narzędzia Discovery.</p>';
+  $('unWidmo').innerHTML = `<div class="r"><span class="k">Odczyt szumu co<small>częściej = dokładniejszy wykres, więcej zapytań do radia</small></span>${sel('unNoise', [[2, '2 s'], [5, '5 s'], [10, '10 s']], store.get('noiseEvery', 2))}</div>
+    <div class="r"><span class="k">Domyślny zakres wykresu</span>${sel('unRange', [[0, '1 min'], [1, '10 min'], [2, '1 h']], store.get('widmoRange', 0))}</div>`;
+  $('unLog').innerHTML = `<div class="r"><span class="k">Wierszy w Narzędziach</span>${sel('unRows', [[5, '5'], [10, '10'], [20, '20']], store.get('logRows', 5))}</div>`;
+}
+document.addEventListener('change', (e) => {
+  const t = e.target;
+  if (t.dataset && t.dataset.dt) { store.set('discTypes', [...document.querySelectorAll('[data-dt]:checked')].map((x) => +x.dataset.dt)); }
+  if (t.id === 'unNoise') store.set('noiseEvery', +t.value);
+  if (t.id === 'unRange') { store.set('widmoRange', +t.value); range = +t.value; }
+  if (t.id === 'unRows') store.set('logRows', +t.value);
+});

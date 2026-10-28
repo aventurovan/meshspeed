@@ -267,7 +267,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .h2 { margin: 0; font-size: 20px; font-weight: 700; }
 .grid4.plain div { background: none; border: 0; padding: 0; }
 .mp-last { font: 400 12px var(--mono); color: var(--text); min-height: 16px; }
-.mp-line { font: 400 11px var(--mono); color: var(--muted); }
+.mp-line { font-size: 12px; line-height: 1.45; color: var(--muted); }
 .mp-btns { display: flex; gap: 10px; }
 .mp-btns .btn { flex: 1; }
 .btn.armed { background: var(--bad); color: #fff; }
@@ -295,3 +295,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .leaflet-tile.tiles-dark, .tiles-dark { filter: invert(1) hue-rotate(180deg) grayscale(.7) contrast(.85) brightness(.9); }
 .leaflet-control-attribution { background: rgba(12,18,16,.75) !important; color: #A9B8B0 !important; font-size: 10.5px; }
 .leaflet-control-attribution a { color: #A9B8B0 !important; }
+
+.tiles-light .leaflet-tile.tiles-dark { filter: none; }
+.base-light.leaflet-container { background: #e8ecef; }
+.map-btn { height: 34px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--line2); background: rgba(12,18,16,.88); color: var(--text); font: 600 12px 'IBM Plex Sans', sans-serif; }
+.map-label { background: rgba(12,18,16,.85); border: 0; box-shadow: none; color: #F0F3F1; font: 500 11px 'IBM Plex Sans', sans-serif; padding: 1px 5px; border-radius: 4px; }
+.map-label::before { display: none; }

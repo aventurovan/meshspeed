@@ -7,7 +7,7 @@
 import { ble } from './ble.js';
 import { R, ask } from './radio.js';
 import { RESP, ADV_TYPE } from './protocol.js';
-import { Emitter, hex, s8 } from './util.js';
+import { Emitter, hex, s8, store } from './util.js';
 
 export const tools = new Emitter(); // zdarzenia: discovery, trace
 const rnd32 = () => (crypto.getRandomValues(new Uint32Array(1))[0] || 1) >>> 0;
@@ -25,7 +25,8 @@ export async function discover() {
   const tag = rnd32();
   pend = { tag, at: Date.now(), hits: new Map() };
   D.running = true; tools.emit('discovery');
-  const mask = (1 << 2) | (1 << 3) | (1 << 4); // repeatery, roomy, czujniki
+  const types = store.get('discTypes', [2, 3, 4]); // kto ma odpowiadać: repeatery, roomy, czujniki
+  const mask = types.reduce((a, x) => a | (1 << x), 0) || (1 << 2);
   try {
     const r = await ask(Uint8Array.of(55, 0x80 | 1, mask, ...u32(tag)), [RESP.OK, RESP.ERR], 3000);
     if (r[0] !== RESP.OK) throw new Error('radio nie obsługuje discovery (potrzebny nowszy firmware)');

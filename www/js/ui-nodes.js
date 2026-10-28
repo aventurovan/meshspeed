@@ -84,27 +84,34 @@ function renderMap() {
     map = L.map('nodeMap', { zoomControl: false });
     darkTiles(L).addTo(map);
     layer = L.layerGroup().addTo(map);
-    map.setView(R.self && R.self.hasPos ? [R.self.lat, R.self.lon] : [49.8, 19.0], 9);
+    map.setView(R.self && R.self.hasPos ? [R.self.lat, R.self.lon] : [49.8, 19.0], 10);
+    let lastZ = map.getZoom();
+    map.on('zoomend', () => { const z = map.getZoom(); if ((z >= 10) !== (lastZ >= 10)) renderMap(); lastZ = z; });
   }
   loadServerNodes();
   setTimeout(() => map.invalidateSize(), 50);
   layer.clearLayers();
   const q = $('nodeSearch').value.trim().toLowerCase(), seen = new Set();
-  const dot = (lat, lon, color, ring, html, r = 6) => L.circleMarker([lat, lon], { radius: r, color: ring, weight: 2, fillColor: color, fillOpacity: ring === color ? 0.25 : 1 }).bindPopup(html).addTo(layer);
+  const labels = map.getZoom() >= 10; // nazwy repeaterów i roomów przy punktach od przybliżenia 10
+  const dot = (lat, lon, color, ring, html, r = 6, name = '') => {
+    const m = L.circleMarker([lat, lon], { radius: r, color: ring, weight: 2, fillColor: color, fillOpacity: ring === color ? 0.25 : 1 }).bindPopup(html).addTo(layer);
+    if (labels && name) m.bindTooltip(esc(name), { permanent: true, direction: 'right', offset: [6, 0], className: 'map-label' });
+    return m;
+  };
   for (const c of R.contacts.values()) {
     if (!(c.lat || c.lon) || !typeOk(c.type) || !matches(c, q)) continue;
     seen.add(c.pubKey.slice(0, 16));
-    dot(c.lat, c.lon, TYPE_COL[c.type] || '#A9B8B0', (c.flags & 1) ? '#F5C542' : '#0E1512', `<b>${esc(c.name)}</b><br>${nodeCode(c.pubKey, bytes())} · ${ADV_TYPE[c.type] || 'węzeł'} · zapisany`, 7);
+    dot(c.lat, c.lon, TYPE_COL[c.type] || '#A9B8B0', (c.flags & 1) ? '#F5C542' : '#0E1512', `<b>${esc(c.name)}</b><br>${nodeCode(c.pubKey, bytes())} · ${ADV_TYPE[c.type] || 'węzeł'} · zapisany`, 7, c.type === 2 || c.type === 3 ? c.name : '');
   }
   for (const h of R.heardAdv.values()) {
     if (!(h.lat || h.lon) || !typeOk(h.type) || !matches(h, q)) continue;
     seen.add(h.pubKey.slice(0, 16));
-    dot(h.lat, h.lon, TYPE_COL[h.type] || '#A9B8B0', TYPE_COL[h.type] || '#A9B8B0', `<b>${esc(h.name || 'bez nazwy')}</b><br>${nodeCode(h.pubKey, bytes())} · usłyszany ${ago(h.ts)}`);
+    dot(h.lat, h.lon, TYPE_COL[h.type] || '#A9B8B0', TYPE_COL[h.type] || '#A9B8B0', `<b>${esc(h.name || 'bez nazwy')}</b><br>${nodeCode(h.pubKey, bytes())} · usłyszany ${ago(h.ts)}`, 6, h.type === 2 || h.type === 3 ? h.name : '');
   }
   if (srvNodes && (filter === 'all' || filter === '2')) {
     for (const r of srvNodes) {
       if (seen.has(r.id) || (q && !(r.name || '').toLowerCase().includes(q) && !r.id.startsWith(q))) continue;
-      dot(r.lat, r.lon, '#5A6A62', '#0E1512', `<b>${esc(r.name || r.id)}</b><br>${r.id.slice(0, 4).toUpperCase()} · repeater z bazy MeshCore Południe${r.city ? ' · ' + esc(r.city) : ''}`, 5);
+      dot(r.lat, r.lon, '#5A6A62', '#0E1512', `<b>${esc(r.name || r.id)}</b><br>${r.id.slice(0, 4).toUpperCase()} · repeater z bazy MeshCore Południe${r.city ? ' · ' + esc(r.city) : ''}`, 5, r.name || r.id.slice(0, 4).toUpperCase());
     }
   }
   if (R.self && R.self.hasPos) L.circleMarker([R.self.lat, R.self.lon], { radius: 8, color: '#F0F3F1', weight: 3, fillColor: '#FF9F43', fillOpacity: 1 }).bindPopup('Ty').addTo(layer);

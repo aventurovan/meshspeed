@@ -62,6 +62,15 @@ radiem przez Web Bluetooth (wybór radia w oknie systemowym).
 
 ## Historia zmian
 
+### 0.8.0
+- Mapper: pomiary z bazy Mappera SF6 jako kratki sześciokątne (stała siatka, rozmiar wg przybliżenia, kolor = najlepszy SNR
+  w skali −8…12 dB, same braki — szare), razem z pingami bieżącej sesji; kliknięcie kratki — podsumowanie.
+  Przełącznik mapy jasna / ciemna. Bez legendy na mapie; czytelniejsza czcionka linii konta i serwera.
+- Mapa węzłów: nazwy repeaterów i roomów przy punktach (od przybliżenia 10).
+- Ikona ustawień w prawym górnym rogu ekranów Czaty i Narzędzia.
+- Nowe Ustawienia → Narzędzia: kto odpowiada na Discovery, odczyt szumu co 2/5/10 s, domyślny zakres Widma,
+  liczba wierszy logu odbioru.
+
 ### 0.7.1
 - Ciemne mapy na kafelkach OpenStreetMap z filtrem przyciemniającym (jak w Mapperze SF6) — CARTO wymaga teraz klucza.
 

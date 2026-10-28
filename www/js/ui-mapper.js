@@ -1,7 +1,7 @@
 /* MeshSpeed — ekran Mapper SF6 (etap 4). */
 import { R } from './radio.js';
-import { mapper, M, INTERVALS, presetIssue, start, stopTap, setInterval_, loadConfig, ensureAccount, repName, repPos, pending } from './mapper.js';
-import { $, esc, nf, fmtDist, distBearing } from './util.js';
+import { mapper, M, INTERVALS, presetIssue, start, stopTap, setInterval_, loadConfig, ensureAccount, repName, repPos, pending, API } from './mapper.js';
+import { $, esc, nf, fmtDist, distBearing, store } from './util.js';
 import { darkTiles } from './util.js';
 
 let toast = alert, current = () => '';
@@ -10,24 +10,104 @@ export function initMapperUi(o) { ({ toast, current } = o); }
 $('mpInt').innerHTML = INTERVALS.map((s) => `<option value="${s}">co ${s} s</option>`).join('');
 $('mpInt').addEventListener('change', () => setInterval_(+$('mpInt').value));
 
-let map = null, layer = null, me = null, lines = null, configured = false, follow = true;
-const col = (snr) => (snr >= 5 ? '#6FD3A4' : snr >= 0 ? '#F2C27A' : '#F09A7A');
+let map = null, layer = null, me = null, lines = null, configured = false, follow = true, tiles = null, canvas = null, hexLayer = null, base = 'dark';
+function setBase(b) { base = b; store.set('mapBase', b); const el = tiles && tiles.getContainer && tiles.getContainer(); if (el) el.classList.toggle('tiles-light', b === 'light'); $('mapMap').classList.toggle('base-light', b === 'light'); }
+
+/* ---------- pomiary z bazy Mappera SF6 jako kratki sześciokątne (jak w Mapperze SF6) ---------- */
+const P = { ID: 0, TS: 1, LAT: 2, LON: 3, RPT: 4, SNR: 5, USNR: 6, RSSI: 7, USER: 8 };
+const PTS = [], USERS = new Map(); let lastId = 0, loading = false, loadedAt = 0;
+const STOPS = ['#b2182b', '#ef8a3c', '#f2d15c', '#5fb49c', '#1b6ca8'];
+const h2rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+function colorAt(x) {
+  x = Math.max(0, Math.min(1, x)) * (STOPS.length - 1);
+  const i = Math.min(STOPS.length - 2, Math.floor(x)), f = x - i, a = h2rgb(STOPS[i]), b = h2rgb(STOPS[i + 1]);
+  return '#' + a.map((v, k) => Math.round(v + (b[k] - v) * f).toString(16).padStart(2, '0')).join('');
+}
+const snrColor = (v) => colorAt((v + 8) / 20); // skala SNR −8…12 dB jak w Mapperze SF6
+const HEX0 = { lat: 50, lon: 19 }, HEX_KX = 111320 * Math.cos(50 * Math.PI / 180), HEX_KY = 110574, SQ3 = Math.sqrt(3);
+const hexSize = (z) => (z >= 17 ? 18 : z >= 16 ? 28 : z >= 15 ? 45 : z >= 14 ? 75 : z >= 13 ? 130 : z >= 12 ? 230 : z >= 11 ? 420 : z >= 10 ? 750 : 1400);
+function hexKey(lat, lon, sz) {
+  const x = (lon - HEX0.lon) * HEX_KX, y = (lat - HEX0.lat) * HEX_KY;
+  const q = (SQ3 / 3 * x - y / 3) / sz, r = (2 / 3 * y) / sz, s3 = -q - r;
+  let rq = Math.round(q), rr = Math.round(r); const rs = Math.round(s3);
+  const dq = Math.abs(rq - q), dr = Math.abs(rr - r), ds = Math.abs(rs - s3);
+  if (dq > dr && dq > ds) rq = -rr - rs; else if (dr > ds) rr = -rq - rs;
+  return [rq, rr];
+}
+function hexCenter(q, r, sz) { const x = sz * SQ3 * (q + r / 2), y = sz * 1.5 * r; return [HEX0.lat + y / HEX_KY, HEX0.lon + x / HEX_KX]; }
+function hexRing(q, r, sz) {
+  const [la, lo] = hexCenter(q, r, sz), out = [];
+  for (let i = 0; i < 6; i++) { const a = Math.PI / 180 * (60 * i - 30); out.push([la + sz * Math.sin(a) / HEX_KY, lo + sz * Math.cos(a) / HEX_KX]); }
+  return out;
+}
+async function loadPoints() {
+  if (loading || Date.now() - loadedAt < 60000) return;
+  loading = true;
+  try {
+    for (let n = 0; n < 50; n++) {
+      const j = await (await fetch(`${API}?action=points&since=${lastId}&limit=20000`)).json();
+      if (!j.ok) break;
+      for (const [id, nick] of Object.entries(j.users || {})) USERS.set(Number(id), nick);
+      for (const p of j.points) PTS.push(p);
+      if (j.last > lastId) lastId = j.last;
+      if (!j.more) break;
+    }
+    loadedAt = Date.now();
+  } catch { /* bez sieci — tylko pomiary z tej sesji */ }
+  loading = false;
+  scheduleHex();
+}
+let hexT = 0;
+const scheduleHex = () => { clearTimeout(hexT); hexT = setTimeout(drawHex, 120); };
+function drawHex() {
+  if (!map || current() !== 'mapper') return;
+  hexLayer.clearLayers();
+  const sz = hexSize(map.getZoom()), view = map.getBounds().pad(0.2), cells = new Map();
+  const add = (lat, lon, rpt, snr, ts, who) => {
+    if (!view.contains([lat, lon])) return;
+    const [q, r] = hexKey(lat, lon, sz), k = q + ':' + r;
+    let c = cells.get(k); if (!c) cells.set(k, c = { q, r, n: 0, hits: 0, miss: 0, best: null, reps: new Map(), last: 0, who: new Set() });
+    c.n++; c.last = Math.max(c.last, ts); if (who) c.who.add(who);
+    if (rpt) { c.hits++; if (c.best === null || snr > c.best) c.best = snr; const e = c.reps.get(rpt); if (!e || snr > e) c.reps.set(rpt, snr); } else c.miss++;
+  };
+  for (const p of PTS) add(p[P.LAT], p[P.LON], p[P.RPT], p[P.SNR], p[P.TS], USERS.get(p[P.USER]));
+  for (const p of M.points) { if (p.hits.length) p.hits.forEach((h) => add(p.lat, p.lon, h.id, h.dn, Date.now() / 1000, M.nick)); else add(p.lat, p.lon, null, null, Date.now() / 1000, M.nick); }
+  for (const c of [...cells.values()].sort((a, b) => (a.best ?? -1e9) - (b.best ?? -1e9))) {
+    const style = c.best === null ? { renderer: canvas, stroke: false, fillColor: '#8a99a3', fillOpacity: 0.3 }
+      : { renderer: canvas, color: '#fff', weight: 0.6, opacity: 0.7, fillColor: snrColor(c.best), fillOpacity: c.hits > 1 ? 0.8 : 0.6 };
+    const reps = [...c.reps.entries()].sort((a, b) => b[1] - a[1]);
+    L.polygon(hexRing(c.q, c.r, sz), style).bindPopup(
+      (c.best === null ? '<b>Brak odpowiedzi w tej kratce</b>' : `<b style="color:${snrColor(c.best)}">Najlepszy sygnał: ${nf(c.best, 1)} dB</b>`)
+      + `<br>${c.n} ${c.n === 1 ? 'ping' : 'pingów'} · ${c.hits} z odpowiedzią · ${c.miss} bez`
+      + reps.slice(0, 8).map(([id, s]) => `<br>${esc(repName(id))}: ${nf(s, 1)} dB`).join('')
+      + `<br><small>ostatni: ${new Date(c.last * 1000).toLocaleString('pl-PL')}${c.who.size ? ' · ' + esc([...c.who].slice(0, 3).join(', ')) : ''}</small>`).addTo(hexLayer);
+  }
+}
+const col = (snr) => snrColor(snr);
 
 function ensureMap() {
   if (map || !window.L) return;
-  map = L.map('mapMap', { zoomControl: false });
-  darkTiles(L).addTo(map);
-  layer = L.layerGroup().addTo(map); lines = L.layerGroup().addTo(map);
+  map = L.map('mapMap', { zoomControl: false, preferCanvas: true });
+  tiles = darkTiles(L).addTo(map);
+  setBase(store.get('mapBase', 'dark'));
+  canvas = L.canvas({ padding: 0.3 });
+  hexLayer = L.layerGroup().addTo(map); layer = L.layerGroup(); lines = L.layerGroup().addTo(map);
   map.setView(R.self && R.self.hasPos ? [R.self.lat, R.self.lon] : [49.8, 19.0], 11);
   map.on('dragstart', () => { follow = false; });
+  map.on('moveend zoomend', () => scheduleHex());
+  const Base = L.Control.extend({ options: { position: 'topright' }, onAdd: () => {
+    const b = L.DomUtil.create('button', 'map-btn'); b.type = 'button'; b.textContent = 'Jasna / ciemna';
+    L.DomEvent.on(b, 'click', (e) => { L.DomEvent.stop(e); setBase(base === 'dark' ? 'light' : 'dark'); }); return b; } });
+  map.addControl(new Base());
 }
 
 export function renderMapper() {
   ensureMap();
   if (!configured) { configured = true; loadConfig(); }
   if (R.connected && !M.token && !M.acctErr) ensureAccount();
-  setTimeout(() => map && map.invalidateSize(), 50);
-  draw(); drawPoints();
+  setTimeout(() => { if (map) { map.invalidateSize(); scheduleHex(); } }, 50);
+  loadPoints();
+  draw();
 }
 
 function draw() {
@@ -61,17 +141,7 @@ function draw() {
 }
 
 let drawn = 0;
-function drawPoints() {
-  if (!map) return;
-  if (drawn > M.points.length) { layer.clearLayers(); drawn = 0; }
-  for (; drawn < M.points.length; drawn++) {
-    const p = M.points[drawn];
-    L.circleMarker([p.lat, p.lon], { radius: 6, color: '#0E1512', weight: 2, fillColor: p.hit ? col(p.best.dn) : '#F09A7A', fillOpacity: 1 })
-      .bindPopup(p.hit ? p.hits.map((h) => `${esc(repName(h.id))}: SNR ${nf(h.dn, 1)} dB (u rpt ${nf(h.up, 1)}) · RSSI ${h.rssi}`).join('<br>') : 'brak odpowiedzi')
-      .addTo(layer);
-  }
-}
-
+function drawPoints() { scheduleHex(); }
 mapper.on('ping', (last) => {
   if (!map) return;
   lines.clearLayers();
