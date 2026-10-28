@@ -14,8 +14,9 @@ import { initLosUi, renderLos, renderZasieg } from './ui-los.js';
 import { initDash, applyLayout, renderWidgets, renderEdit } from './dash.js';
 import { initTrackerUi, renderZrzut, checkOnMapper } from './ui-tracker.js';
 import { initRadioUi, renderRadio } from './ui-radio.js';
+import { initRadioExt, renderUstLok, renderUstPol, renderUstInfo, locShort } from './ui-radioext.js';
 
-export const VERSION = '0.12.0';
+export const VERSION = '0.13.0';
 
 /* ---------- ikony (jedna ścieżka SVG każda) ---------- */
 const I = {
@@ -73,6 +74,9 @@ function show(name, push = true) {
   if (name === 'dostosuj') renderEdit();
   if (name === 'zrzut') renderZrzut();
   if (name === 'radio') renderRadio();
+  if (name === 'ustlok') renderUstLok();
+  if (name === 'ustpol') renderUstPol();
+  if (name === 'ustinfo') renderUstInfo();
   if (name === 'zasieg') renderZasieg();
 }
 initChatUi(show);
@@ -85,6 +89,7 @@ initLosUi({ toast: (m) => toast(m), current: () => current });
 initDash({ go: show, toast: (m) => toast(m), current: () => current });
 initTrackerUi({ toast: (m) => toast(m), current: () => current, go: show });
 initRadioUi({ toast: (m) => toast(m) });
+initRadioExt({ toast: (m) => toast(m) });
 chat.on('convs', () => { if (current === 'czaty') renderCzaty(); if (current === 'pulpit') renderPulpitChats(); });
 function back() { show(history.pop() || 'pulpit', false); }
 
@@ -277,6 +282,7 @@ function renderSettings() {
   $('aboutRows').innerHTML = `<div class="r"><span class="k">Wersja</span><span class="v">${VERSION}</span></div>`;
   $('btnDisconnect').textContent = ble.state === 'off' ? 'Połącz ponownie' : 'Rozłącz';
   $('aaShort').textContent = aaSummary();
+  $('ulShort').textContent = locShort();
 }
 $('btnDisconnect').addEventListener('click', () => {
   if (ble.state === 'off') { const saved = store.get('device', null); return saved && (ble.native || window.__MS_MOCK_BLE) ? doConnect(saved) : show('parowanie'); }

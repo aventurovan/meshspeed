@@ -7,7 +7,7 @@
 <meta name="color-scheme" content="dark">
 <title>MeshSpeed</title>
 <link rel="stylesheet" href="vendor/leaflet.css">
-<link rel="stylesheet" href="css/app.css?v=0.12.0">
+<link rel="stylesheet" href="css/app.css?v=0.13.0">
 </head>
 <body>
 <div id="app">
@@ -86,13 +86,44 @@
     </div>
   </section>
 
+  <section class="screen" id="scr-ustlok" hidden>
+    <header class="bar"><button class="back" data-go="back" aria-label="Wróć"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1>Lokalizacja i telemetria</h1></header>
+    <div class="scroll pad">
+      <span class="label">POZYCJA</span><div class="card rows" id="ulPos"></div>
+      <span class="label">TELEMETRIA — KTO MOŻE ODCZYTAĆ</span><div class="card rows" id="ulTel"></div>
+      <p class="muted small">„Kontakty z uprawnieniem” = kontakty, którym w radiu nadano dostęp. Telemetria pozwala innym m.in. śledzić ścieżkę do Ciebie i widzieć baterię.</p></div>
+  </section>
+
+  <section class="screen" id="scr-ustpol" hidden>
+    <header class="bar"><button class="back" data-go="back" aria-label="Wróć"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1>Połączenie i bezpieczeństwo</h1></header>
+    <div class="scroll pad">
+      <span class="label">BLUETOOTH</span><div class="card rows" id="upBle"></div>
+      <span class="label">WIADOMOŚCI</span><div class="card rows" id="upMsg"></div>
+      <span class="label">RADIO</span><div class="card rows">
+        <button class="row-btn" id="upTime">Ustaw czas radia z telefonu</button>
+        <button class="row-btn" id="upReboot">Uruchom radio ponownie</button></div>
+      <span class="label">STREFA ZAGROŻENIA</span><div class="card rows">
+        <button class="row-btn danger" id="upFactory">Przywróć ustawienia fabryczne radia</button></div>
+      <p class="muted small">Przywrócenie ustawień fabrycznych usuwa z radia wszystkie kontakty, kanały, wiadomości i ustawienia. Historia czatu w telefonie zostaje.</p></div>
+  </section>
+
+  <section class="screen" id="scr-ustinfo" hidden>
+    <header class="bar"><button class="back" data-go="back" aria-label="Wróć"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1>Informacje o radiu</h1></header>
+    <div class="scroll pad">
+      <div class="card rows" id="uiRows"></div>
+      <button class="btn" id="uiCopyKey">Kopiuj klucz publiczny</button></div>
+  </section>
+
   <!-- ===== Ustawienia ===== -->
   <section class="screen" id="scr-ustawienia" hidden>
     <header class="bar"><button class="back" data-go="back" aria-label="Wróć"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1>Ustawienia</h1></header>
     <div class="scroll pad">
       <span class="label">RADIO</span>
       <div class="card rows" id="radioRows"></div>
-      <button class="btn" data-go="radio">Zmień nazwę i ustawienia radia</button>
+      <div class="card rows"><button class="row-btn chev" data-go="radio">Nazwa i radio<span class="v">nick, preset, parametry</span></button>
+        <button class="row-btn chev" data-go="ustlok">Lokalizacja i telemetria<span class="v" id="ulShort"></span></button>
+        <button class="row-btn chev" data-go="ustpol">Połączenie i bezpieczeństwo<span class="v">PIN, restart, reset</span></button>
+        <button class="row-btn chev" data-go="ustinfo">Informacje o radiu<span class="v">firmware, pamięć, klucz</span></button></div>
       <span class="label">APLIKACJA</span>
       <div class="card rows"><button class="row-btn chev" data-go="ustnarz">Narzędzia<span class="v">discovery, widmo</span></button><button class="row-btn chev" data-go="ustwezly">Węzły i auto-dodawanie<span class="v" id="aaShort"></span></button><button class="row-btn chev" data-go="ustczaty">Czaty<span class="v">hopy, trasa, odbiory</span></button><button class="row-btn chev" data-go="repeatery">Moje repeatery<span class="v"></span></button></div>
       <span class="label">POŁĄCZENIE</span>
@@ -427,6 +458,6 @@
 <script src="vendor/capacitor-core.js"></script>
 <script src="vendor/bluetooth-le.js"></script>
 <script src="vendor/leaflet.js"></script>
-<script type="module" src="js/app.js?v=0.12.0"></script>
+<script type="module" src="js/app.js?v=0.13.0"></script>
 </body>
 </html>

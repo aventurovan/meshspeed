@@ -57,7 +57,7 @@ ble.on('frame', (b) => {
       break;
     }
     case RESP.DEVICE_INFO: R.dev = parseDeviceInfo(b); store.set('dev', R.dev); changed(); break;
-    case RESP.BATT_AND_STORAGE: { const x = parseBattery(b); if (x) { R.battMv = x.mv; R.battAt = Date.now(); changed(); } break; }
+    case RESP.BATT_AND_STORAGE: { const x = parseBattery(b); if (x) { R.battMv = x.mv; R.battAt = Date.now(); R.storage = x; changed(); } break; }
     case RESP.STATS: {
       const x = parseStats(b);
       if (x.type === STATS.CORE) { R.uptime = x.uptime; R.queue = x.queue; if (x.mv) { R.battMv = x.mv; R.battAt = Date.now(); } }
@@ -283,6 +283,23 @@ export async function applyRadio(c) {
   await quiet(() => ask(cmd.deviceQuery(), [RESP.DEVICE_INFO], 3000));
   changed();
 }
+
+/* ---------- pozostałe ustawienia radia ---------- */
+export async function setOther({ advertLoc, telemetry, multiAcks }) { // telemetry = {base, loc, env}: 0 nikt, 1 kontakty z uprawnieniem, 2 wszyscy
+  const s = R.self;
+  const tm = (telemetry.base & 3) | ((telemetry.loc & 3) << 2) | ((telemetry.env & 3) << 4);
+  await okOrThrow(Uint8Array.of(38, s.manualAdd ?? 1, tm, advertLoc ? 1 : 0, multiAcks & 255), 'ustawienia udostępniania');
+  Object.assign(s, { advertLocPolicy: advertLoc ? 1 : 0, telemetryModes: tm, multiAcks }); changed();
+}
+export async function setGpsEnabled(on) { await okOrThrow(Uint8Array.of(41, ...new TextEncoder().encode('gps:' + (on ? 1 : 0))), 'GPS'); R.gpsVar = on ? '1' : '0'; changed(); }
+export async function setLatLon(lat, lon) {
+  const b = new Uint8Array(9); const d = new DataView(b.buffer); b[0] = 14; d.setInt32(1, Math.round(lat * 1e6), true); d.setInt32(5, Math.round(lon * 1e6), true);
+  await okOrThrow(b, 'pozycję'); await quiet(() => ask(cmd.appStart(), [RESP.SELF_INFO], 3000));
+}
+export async function setPin(pin) { await okOrThrow(Uint8Array.of(37, ...u32le(pin)), 'PIN'); if (R.dev) R.dev.pin = pin; changed(); }
+export async function syncTime() { await okOrThrow(cmd.setTime(), 'czas'); }
+export async function rebootRadio() { await send(Uint8Array.of(19, ...new TextEncoder().encode('reboot'))); }
+export async function factoryReset() { await send(Uint8Array.of(51, ...new TextEncoder().encode('reset'))); }
 
 export async function pollRadioStats() {
   if (R.connected) await quiet(() => ask(cmd.stats(STATS.RADIO), [RESP.STATS, RESP.ERR], 2500));

@@ -54,7 +54,7 @@ export function parseSelfInfo(b) {
   return {
     advType: b[1], txPower: s8(b[2]), txMax: s8(b[3]), pubKey: hex(b.subarray(4, 36)),
     lat, lon, hasPos: !!(lat || lon),
-    multiAcks: b[44], advertLocPolicy: b[45], manualAdd: b[47],
+    multiAcks: b[44], advertLocPolicy: b[45], telemetryModes: b[46], manualAdd: b[47],
     freqKhz: d.getUint32(48, true), bwHz: d.getUint32(52, true), sf: b[56], cr: b[57],
     name: cstr(b.subarray(58)),
   };
@@ -63,6 +63,7 @@ export function parseSelfInfo(b) {
 export function parseDeviceInfo(b) {
   const o = { fwCode: b[1] };
   if (b.length >= 4) { o.maxContacts = b[2] * 2; o.maxChannels = b[3]; }
+  if (b.length >= 8) o.pin = new DataView(b.buffer, b.byteOffset).getUint32(4, true);
   if (b.length >= 80) { o.build = cstr(b.subarray(8, 20)); o.model = cstr(b.subarray(20, 60)); o.version = cstr(b.subarray(60, 80)); }
   o.pathBytes = b.length > 81 ? (b[81] & 3) + 1 : 1; // path_hash_mode (v10+): 0/1/2 → 1/2/3 B
   return o;

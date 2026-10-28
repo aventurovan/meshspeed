@@ -96,7 +96,7 @@
         const e = (c, ago, snr) => [...c.k.slice(0, 4), ...le32(ago), snr & 255];
         const ents = []; for (let i = 0; i < n; i++) ents.push(...e(contacts[(off + i) * 3 % contacts.length], 60 * (off + i + 1), (20 - (off + i) * 2) & 255));
         setTimeout(() => emit && emit(Uint8Array.from([0x8c, 0, ...tag, ...le16(total), ...le16(n), ...ents])), 500); break; }
-      case 9: case 15: case 38: case 58: case 13: out([0]); break;
+      case 9: case 15: case 38: case 58: case 13: case 41: case 14: case 37: out([0]); window.__set = (window.__set || []).concat([b[0]]); break;
       case 59: out([25, 0x04, 0]); break;
       case 2: if (b[1] === 1) { out([6, 0, 1, 1, 1, 1, ...le32(3000)]); const cmdTxt = new TextDecoder().decode(b.slice(13)), pre = [...b.slice(7, 13)];
           const ans = { 'get radio': '> 869.618,62.5,6,8', ver: '> v1.17.1 (14 Aug 2026)', advert: '> OK - Advert sent', reboot: '> OK' }[cmdTxt] || '> ??: ' + cmdTxt;

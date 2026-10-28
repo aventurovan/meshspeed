@@ -35,6 +35,7 @@ www/                 aplikacja (HTML/CSS/JS bez frameworka i bez budowania)
   js/tracker.js      zrzut danych z trackera SF6 Mapper (protokół 0xA0–0xA7)
   js/ui-tracker.js   ekran Zrzut danych z trackera
   js/ui-radio.js     ekran Nazwa i radio (preset SF6, parametry, strojenie, okno SF8)
+  js/ui-radioext.js  lokalizacja i telemetria, połączenie i bezpieczeństwo, informacje o radiu
   js/app.js          ekrany i nawigacja
   vendor/            Capacitor i wtyczka Bluetooth (kopie z node_modules)
   fonts/             IBM Plex Sans/Mono (licencja OFL w OFL-IBM-Plex.txt)
@@ -67,6 +68,14 @@ Pulpit, advert, Ustawienia i ponowne łączenie. W Chrome na komputerze aplikacj
 radiem przez Web Bluetooth (wybór radia w oknie systemowym).
 
 ## Historia zmian
+
+### 0.13.0 — wszystkie ustawienia radia
+- Ustawienia → RADIO: Nazwa i radio, Lokalizacja i telemetria, Połączenie i bezpieczeństwo, Informacje o radiu.
+- Lokalizacja i telemetria: pozycja w advercie (udostępniaj / nie), GPS radia wł./wył., pozycja ręczna (współrzędne
+  albo z telefonu), kto odczyta telemetrię: bateria, pozycja, czujniki (nikt / kontakty z uprawnieniem / wszyscy).
+- Połączenie i bezpieczeństwo: PIN Bluetooth (6 cyfr albo domyślny), dodatkowe potwierdzenia ACK, czas radia z telefonu,
+  restart radia, przywrócenie ustawień fabrycznych (podwójne potwierdzenie, wpisanie RESET).
+- Informacje: nazwa, urządzenie, firmware, klucz publiczny (kopiuj), pamięć, możliwości, czas pracy, bateria.
 
 ### 0.12.0 — nazwa i ustawienia radia
 - Pulpit: za nickiem skrót ustawień radia (częstotliwość · SF · szerokość pasma) i stan GPS: fix / brak fix / wył. / bez GPS.
