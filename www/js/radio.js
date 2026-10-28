@@ -73,7 +73,7 @@ ble.on('frame', (b) => {
     case RESP.CONTACTS_START: R.contactsCount = new DataView(b.buffer, b.byteOffset).getUint32(1, true); changed(); break;
     case RESP.CONTACT: {
       const c = parseContact(b);
-      if (c) { c.raw = b.slice(); R.contacts.set(c.pubKey, c); R.heardAdv.delete(c.pubKey); changed(); }
+      if (c) { c.raw = b.slice(); R.contacts.set(c.pubKey, c); for (const k of [...R.heardAdv.keys()]) if (c.pubKey.startsWith(k)) R.heardAdv.delete(k); changed(); }
       break;
     }
     case PUSH.NEW_ADVERT: { // advert węzła spoza kontaktów (radio go nie zapisało — dodawanie ręczne)
@@ -120,7 +120,8 @@ function onRx(b) {
 }
 
 function rememberHeard(pk, o) {
-  if (R.contacts.has(pk)) return;
+  if (R.contacts.has(pk) || [...R.contacts.keys()].some((k) => k.startsWith(pk))) return;
+  if (pk.length === 64) for (const k of [...R.heardAdv.keys()]) if (k.length < 64 && pk.startsWith(k)) R.heardAdv.delete(k); // wpis z discovery zastąpiony pełnym advertem
   const prev = R.heardAdv.get(pk) || {};
   R.heardAdv.set(pk, { ...prev, ...Object.fromEntries(Object.entries(o).filter(([, v]) => v != null)), pubKey: pk, ts: Date.now() });
   if (R.heardAdv.size > 600) { const old = [...R.heardAdv.values()].sort((a, b) => a.ts - b.ts)[0]; R.heardAdv.delete(old.pubKey); }
@@ -128,6 +129,11 @@ function rememberHeard(pk, o) {
   changed();
 }
 let heardT = 0;
+/* węzeł z odpowiedzi Discovery (radio zna tylko 8 bajtów klucza) — trafia do „Usłyszane”, jeśli nie ma go w kontaktach */
+export function heardFromDiscovery(id16, type, snr) {
+  if ([...R.heardAdv.keys()].some((k) => k.length === 64 && k.startsWith(id16))) { const h = [...R.heardAdv.values()].find((x) => x.pubKey.startsWith(id16)); h.ts = Date.now(); h.snr = snr; h.hops = 0; changed(); return; }
+  rememberHeard(id16, { type, snr, hops: 0, src: 'discovery' });
+}
 
 export function nearCount(now = Date.now()) {
   let n = 0;

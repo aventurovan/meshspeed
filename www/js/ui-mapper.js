@@ -92,13 +92,18 @@ function ensureMap() {
   tiles = darkTiles(L).addTo(map);
   canvas = L.canvas({ padding: 0.3 });
   hexLayer = L.layerGroup().addTo(map); layer = L.layerGroup(); lines = L.layerGroup().addTo(map);
-  map.setView(R.self && R.self.hasPos ? [R.self.lat, R.self.lon] : [49.8, 19.0], 11);
-  map.on('dragstart', () => { follow = false; });
+  map.setView(M.pos ? [M.pos.lat, M.pos.lon] : R.self && R.self.hasPos ? [R.self.lat, R.self.lon] : [49.8, 19.0], 14);
+  // mapa zawsze śledzi pozycję; po przesunięciu palcem wraca do śledzenia po 15 s
+  let ft = 0;
+  map.on('dragstart', () => { follow = false; clearTimeout(ft); ft = setTimeout(() => { follow = true; if (M.pos) map.panTo([M.pos.lat, M.pos.lon]); }, 15000); });
   map.on('moveend zoomend', () => scheduleHex());
-  const Follow = L.Control.extend({ options: { position: 'topright' }, onAdd: () => {
-    const b = L.DomUtil.create('button', 'map-btn'); b.type = 'button'; b.textContent = 'Śledź mnie';
-    L.DomEvent.on(b, 'click', (e) => { L.DomEvent.stop(e); follow = true; if (M.pos) map.setView([M.pos.lat, M.pos.lon], Math.max(map.getZoom(), 14)); }); return b; } });
-  map.addControl(new Follow());
+  map.createPane('me').style.zIndex = 650; // kropka GPS zawsze nad kratkami
+  const Hex = L.Control.extend({ options: { position: 'topright' }, onAdd: () => {
+    const b = L.DomUtil.create('button', 'map-btn'); b.type = 'button';
+    const upd = () => { const on = store.get('mapHex', true); b.textContent = on ? 'Kratki: wł.' : 'Kratki: wył.'; b.classList.toggle('on', on); if (on) map.addLayer(hexLayer); else map.removeLayer(hexLayer); };
+    L.DomEvent.on(b, 'click', (e) => { L.DomEvent.stop(e); store.set('mapHex', !store.get('mapHex', true)); upd(); });
+    setTimeout(upd); return b; } });
+  map.addControl(new Hex());
 }
 
 export function renderMapper() {
@@ -136,7 +141,7 @@ function draw() {
   // moja pozycja
   if (map && M.pos) {
     const ll = [M.pos.lat, M.pos.lon];
-    if (!me) me = L.circleMarker(ll, { radius: 8, color: '#F0F3F1', weight: 3, fillColor: '#6CB6FF', fillOpacity: 1, interactive: false }).addTo(map);
+    if (!me) { me = L.circleMarker(ll, { pane: 'me', radius: 8, color: '#F0F3F1', weight: 3, fillColor: '#6CB6FF', fillOpacity: 1, interactive: false }).addTo(map); map.setView(ll, Math.max(map.getZoom(), 14)); }
     else me.setLatLng(ll);
     if (follow) map.panTo(ll, { animate: false });
   }

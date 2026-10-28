@@ -5,7 +5,7 @@
  * Trace: CMD_SEND_TRACE_PATH (36) [tag 4][auth 4][flagi: rozmiar hasha][hashe trasy] → SENT,
  *   wynik: PUSH 0x89 [0][dł. ścieżki][flagi][tag 4][auth 4][hashe][SNR×4 każdego hopu][SNR×4 u nas]. */
 import { ble } from './ble.js';
-import { R, ask } from './radio.js';
+import { R, ask, heardFromDiscovery } from './radio.js';
 import { RESP, ADV_TYPE } from './protocol.js';
 import { Emitter, hex, s8, store } from './util.js';
 
@@ -83,6 +83,7 @@ ble.on('frame', (b) => {
     if ((p[0] & 0xf0) !== 0x90) return;
     if (new DataView(b.buffer, b.byteOffset).getUint32(4 + 2, true) !== pend.tag) return; // odpowiedź na czyjś ping
     const key = hex(p.subarray(6, 14)), c = contactByPrefix(key.slice(0, 8));
+    heardFromDiscovery(key, p[0] & 0x0f, s8(b[1]) / 4);
     pend.hits.set(key, { key, code: key.slice(0, 4).toUpperCase(), type: p[0] & 0x0f, name: c ? c.name : null, contact: c || null, snr: s8(b[1]) / 4, rssi: s8(b[2]), up: s8(p[1]) / 4 });
     tools.emit('discovery');
   }

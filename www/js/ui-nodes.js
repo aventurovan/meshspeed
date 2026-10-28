@@ -1,7 +1,7 @@
 /* MeshSpeed — Węzły: zapisane w radiu / usłyszane z advertów, ulubione, mapa węzłów; ustawienia auto-dodawania. */
 import { radio, R, setFavourite, addHeard, removeMany, setAutoAdd, autoPrune } from './radio.js';
 import { ADV_TYPE, nodeCode } from './protocol.js';
-import { API } from './mapper.js';
+import { API, M, loadConfig } from './mapper.js';
 import { $, esc, nf, ago, plural, store, darkTiles } from './util.js';
 
 let toast = alert, current = () => '';
@@ -11,12 +11,14 @@ const bytes = () => (R.dev && R.dev.pathBytes) || 2;
 const TYPE_COL = { 1: '#6CB6FF', 2: '#6FD3A4', 3: '#C9A2FF', 4: '#F2C27A' };
 const FILTERS = [['all', 'Wszystkie'], ['1', 'Kontakty'], ['2', 'Repeatery'], ['3', 'Roomy']];
 let tab = 'saved', filter = 'all', view = 'list';
+const layersOn = () => store.get('nodeLayers', { saved: true, heard: true, base: true });
 
 $('nodeChips').innerHTML = FILTERS.map(([k, l]) => `<button data-nf="${k}">${l}</button>`).join('');
 $('nodeChips').addEventListener('click', (e) => { const b = e.target.closest('[data-nf]'); if (b) { filter = b.dataset.nf; renderWezly(); } });
 $('nodeTabs').addEventListener('click', (e) => { const b = e.target.closest('[data-t]'); if (b) { tab = b.dataset.t; renderWezly(); } });
 $('nodeView').addEventListener('click', (e) => { const b = e.target.closest('[data-v]'); if (b) { view = b.dataset.v; renderWezly(); } });
 $('nodeSearch').addEventListener('input', () => renderWezly());
+$('mapLayers').addEventListener('click', (e) => { const b = e.target.closest('[data-ml]'); if (!b) return; const lo = layersOn(); lo[b.dataset.ml] = !lo[b.dataset.ml]; store.set('nodeLayers', lo); renderWezly(); });
 
 const pathTxt = (c) => (c.outPathLen < 0 ? 'flood' : c.outPathLen === 0 ? 'bezpośrednio' : `${c.outPathLen & 63} ${plural(c.outPathLen & 63, 'hop', 'hopy', 'hopów')}`);
 const matches = (o, q) => !q || (o.name || '').toLowerCase().includes(q) || o.pubKey.startsWith(q);
@@ -30,12 +32,18 @@ function savedRow(c) {
     <span class="code">${nodeCode(c.pubKey, bytes())}</span><span class="n-mid"><span class="n-name">${esc(c.name || 'bez nazwy')}</span>
     <span class="n-sub">${esc(ADV_TYPE[c.type] || 'węzeł')} · advert ${c.lastAdvert ? ago(c.lastAdvert * 1000) : '—'} · ${pathTxt(c)}${heard ? ` · <span style="color:var(--good)">w zasięgu, SNR ${nf(heard.snr, 1)}</span>` : ''}</span></span>${act}</div>`;
 }
+const srvRep = (k) => M.reps.get(k.slice(0, 16));
+const heardName = (h) => h.name || (srvRep(h.pubKey) && srvRep(h.pubKey).name) || null;
+const heardPos = (h) => (h.lat || h.lon ? h : srvRep(h.pubKey) && srvRep(h.pubKey).lat != null ? srvRep(h.pubKey) : null);
 function heardRow(h) {
   const how = h.hops == null ? '' : h.hops === 0 ? ' · bezpośrednio' : ` · ${h.hops} ${plural(h.hops, 'hop', 'hopy', 'hopów')}`;
-  return `<div class="node"><span class="code">${nodeCode(h.pubKey, bytes())}</span><span class="n-mid"><span class="n-name">${esc(h.name || 'bez nazwy')}</span>
-    <span class="n-sub">${esc(ADV_TYPE[h.type] || 'węzeł')} · usłyszany ${ago(h.ts)}${how}${h.snr != null ? ` · SNR ${nf(h.snr, 1)}` : ''}</span></span>
-    <button class="n-act" data-addh="${h.pubKey}">Dodaj</button></div>`;
+  const full = h.pubKey.length === 64;
+  return `<div class="node"><span class="code">${nodeCode(h.pubKey, bytes())}</span><span class="n-mid"><span class="n-name">${esc(heardName(h) || 'bez nazwy')}</span>
+    <span class="n-sub">${esc(ADV_TYPE[h.type] || 'węzeł')} · ${h.src === 'discovery' ? 'odpowiedział na discovery' : 'usłyszany advert'} ${ago(h.ts)}${how}${h.snr != null ? ` · SNR ${nf(h.snr, 1)}` : ''}</span></span>
+    ${full ? `<button class="n-act" data-addh="${h.pubKey}">Dodaj</button>` : '<span class="n-sub" style="flex:none;max-width:80px;text-align:right">dodasz po jego advercie</span>'}</div>`;
 }
+
+export function showNodesMap() { view = 'map'; }
 
 export function renderWezly() {
   for (const b of $('nodeChips').children) b.classList.toggle('on', b.dataset.nf === filter);
@@ -43,11 +51,14 @@ export function renderWezly() {
   const nh = R.heardAdv.size;
   $('nodeTabs').innerHTML = `<button data-t="saved" class="${tab === 'saved' ? 'on' : ''}">Zapisane (${R.contacts.size})</button><button data-t="heard" class="${tab === 'heard' ? 'on' : ''}">Usłyszane (${nh})</button>`;
   $('nodeListWrap').hidden = view !== 'list'; $('nodeMap').hidden = view !== 'map';
+  $('nodeTabs').hidden = view === 'map'; $('mapLayers').hidden = view !== 'map';
+  const lo = layersOn();
+  $('mapLayers').innerHTML = [['saved', 'Kontakty'], ['heard', 'Usłyszane'], ['base', 'Baza MeshCore Płd.']].map(([k, l]) => `<button data-ml="${k}" class="${lo[k] ? 'on' : ''}">${l}</button>`).join('');
   if (view === 'map') return renderMap();
   const q = $('nodeSearch').value.trim().toLowerCase();
   if (tab === 'heard') {
-    const list = [...R.heardAdv.values()].filter((h) => typeOk(h.type) && matches(h, q)).sort((a, b) => b.ts - a.ts);
-    $('nodeList').innerHTML = list.length ? `<p class="muted small">Węzły z advertów, których nie ma w kontaktach radia. „Dodaj” zapisuje węzeł w radiu.</p>${list.slice(0, 300).map(heardRow).join('')}`
+    const list = [...R.heardAdv.values()].filter((h) => typeOk(h.type) && (matches(h, q) || (heardName(h) || '').toLowerCase().includes(q))).sort((a, b) => b.ts - a.ts);
+    $('nodeList').innerHTML = list.length ? `<p class="muted small">Węzły z advertów i odpowiedzi Discovery, których nie ma w kontaktach radia. „Dodaj” zapisuje węzeł w radiu.</p>${list.slice(0, 300).map(heardRow).join('')}`
       : `<p class="empty">Brak usłyszanych węzłów spoza kontaktów. ${R.autoadd && R.autoadd.manual === 0 ? 'Radio dodaje nowe węzły automatycznie — zmienisz to w ustawieniach (ikona obok).' : ''}</p>`;
     return;
   }
@@ -88,7 +99,7 @@ function renderMap() {
     let lastZ = map.getZoom();
     map.on('zoomend', () => { const z = map.getZoom(); if ((z >= 10) !== (lastZ >= 10)) renderMap(); lastZ = z; });
   }
-  loadServerNodes();
+  loadServerNodes(); loadConfig();
   setTimeout(() => map.invalidateSize(), 50);
   layer.clearLayers();
   const q = $('nodeSearch').value.trim().toLowerCase(), seen = new Set();
@@ -98,17 +109,22 @@ function renderMap() {
     if (labels && name) m.bindTooltip(esc(name), { permanent: true, direction: 'right', offset: [6, 0], className: 'map-label' });
     return m;
   };
+  const lo = layersOn();
   for (const c of R.contacts.values()) {
-    if (!(c.lat || c.lon) || !typeOk(c.type) || !matches(c, q)) continue;
+    if (!lo.saved || !(c.lat || c.lon) || !typeOk(c.type) || !matches(c, q)) continue;
     seen.add(c.pubKey.slice(0, 16));
     dot(c.lat, c.lon, TYPE_COL[c.type] || '#A9B8B0', (c.flags & 1) ? '#F5C542' : '#0E1512', `<b>${esc(c.name)}</b><br>${nodeCode(c.pubKey, bytes())} · ${ADV_TYPE[c.type] || 'węzeł'} · zapisany`, 7, c.type === 2 || c.type === 3 ? c.name : '');
   }
   for (const h of R.heardAdv.values()) {
-    if (!(h.lat || h.lon) || !typeOk(h.type) || !matches(h, q)) continue;
+    const pos = heardPos(h), nm = heardName(h);
+    if (!lo.heard || !pos || !typeOk(h.type) || !(matches(h, q) || (nm || '').toLowerCase().includes(q))) continue;
     seen.add(h.pubKey.slice(0, 16));
-    dot(h.lat, h.lon, TYPE_COL[h.type] || '#A9B8B0', TYPE_COL[h.type] || '#A9B8B0', `<b>${esc(h.name || 'bez nazwy')}</b><br>${nodeCode(h.pubKey, bytes())} · usłyszany ${ago(h.ts)}`, 6, h.type === 2 || h.type === 3 ? h.name : '');
+    // usłyszane: pomarańczowa przerywana otoczka
+    const m = L.circleMarker([pos.lat, pos.lon], { radius: 8, color: '#FF9F43', weight: 2, dashArray: '3 3', fillColor: TYPE_COL[h.type] || '#A9B8B0', fillOpacity: 0.55 })
+      .bindPopup(`<b>${esc(nm || 'bez nazwy')}</b><br>${nodeCode(h.pubKey, bytes())} · ${h.src === 'discovery' ? 'discovery' : 'advert'} ${ago(h.ts)} · nie ma w kontaktach`).addTo(layer);
+    if (map.getZoom() >= 10 && nm && (h.type === 2 || h.type === 3)) m.bindTooltip(esc(nm), { permanent: true, direction: 'right', offset: [8, 0], className: 'map-label' });
   }
-  if (srvNodes && (filter === 'all' || filter === '2')) {
+  if (lo.base && srvNodes && (filter === 'all' || filter === '2')) {
     for (const r of srvNodes) {
       if (seen.has(r.id) || (q && !(r.name || '').toLowerCase().includes(q) && !r.id.startsWith(q))) continue;
       dot(r.lat, r.lon, '#5A6A62', '#0E1512', `<b>${esc(r.name || r.id)}</b><br>${r.id.slice(0, 4).toUpperCase()} · repeater z bazy MeshCore Południe${r.city ? ' · ' + esc(r.city) : ''}`, 5, r.name || r.id.slice(0, 4).toUpperCase());
@@ -141,7 +157,7 @@ export function renderUstWezly() {
   }
   const pr = store.get('prune', { on: false, days: 30 });
   $('pruneRows').innerHTML = `<div class="r"><span class="k">Usuwaj automatycznie<small>węzły bez advertu dłużej niż wybrany czas (bez ulubionych)</small></span><button class="switch" role="switch" aria-label="Usuwaj automatycznie" aria-checked="${pr.on}" id="pruneOn"></button></div>
-    <div class="r"><span class="k">Po czasie</span><select id="pruneDays" aria-label="Po czasie">${[7, 14, 30, 60, 90].map((d) => `<option value="${d}" ${pr.days === d ? 'selected' : ''}>${d} dni</option>`).join('')}</select></div>`;
+    <div class="r"><span class="k">Po czasie</span><select id="pruneDays" aria-label="Po czasie">${[7, 14, 30, 60, 90, 120, 180, 365].map((d) => `<option value="${d}" ${pr.days === d ? 'selected' : ''}>${d} dni</option>`).join('')}</select></div>`;
 }
 $('aaCard').addEventListener('click', async (e) => {
   const m = e.target.closest('[data-aam]');

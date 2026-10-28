@@ -5,14 +5,14 @@ import { ADV_TYPE } from './protocol.js';
 import { $, esc, nf, ago, uptime, battPct, distBearing, fmtDist, store, plural } from './util.js';
 import { chat } from './chat.js';
 import { initChatUi, renderCzaty, renderUstCzaty, renderPulpitChats, leaveConversation } from './ui-chat.js';
-import { initNodesUi, renderWezly, renderUstWezly, aaSummary } from './ui-nodes.js';
+import { initNodesUi, renderWezly, renderUstWezly, aaSummary, showNodesMap } from './ui-nodes.js';
 import { initExtraUi, closeSheets } from './ui-extra.js';
 import { initToolsUi, renderNarzedzia, renderDiscovery, renderTrace, renderWidmo, renderUstNarz } from './ui-tools.js';
 import { initRepeaterUi, renderRepeatery, renderRepeater } from './ui-repeater.js';
 import { initMapperUi, renderMapper, leaveMapper } from './ui-mapper.js';
 import { initLosUi, renderLos, renderZasieg } from './ui-los.js';
 
-export const VERSION = '0.9.0';
+export const VERSION = '0.9.1';
 
 /* ---------- ikony (jedna ścieżka SVG każda) ---------- */
 const I = {
@@ -26,6 +26,7 @@ const I = {
   trace: 'M5 6a2 2 0 1 0 .01 0M19 18a2 2 0 1 0 .01 0M7 6h6a3 3 0 0 1 0 6h-2a3 3 0 0 0 0 6h6',
   widmo: 'M3 12h2M7 8v8M11 5v14M15 9v6M19 11v2',
   szybkie: 'M4 5h16v11H9l-5 4zM8 9h8M8 12h5',
+  mapa: 'M9 4L3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14',
   repeatery: 'M12 4v16M8 7a5 5 0 0 0 0 8M16 7a5 5 0 0 1 0 8',
 };
 const icon = (d, w = 22) => `<svg width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
@@ -148,12 +149,13 @@ async function doConnect(dev) {
 }
 
 /* ---------- Pulpit ---------- */
-const SHORTCUTS = [['discovery', 'Discovery'], ['advert', 'Advert'], ['trace', 'Trace'], ['widmo', 'Widmo'], ['szybkie', 'Szybkie'], ['repeatery', 'Repeatery']];
+const SHORTCUTS = [['discovery', 'Discovery'], ['advert', 'Advert'], ['trace', 'Trace'], ['widmo', 'Widmo'], ['mapa', 'Mapa'], ['repeatery', 'Repeatery']];
 $('shortcuts').innerHTML = SHORTCUTS.map(([k, l]) => `<button class="tile" data-sc="${k}">${icon(I[k])}${l}</button>`).join('');
 $('shortcuts').addEventListener('click', (e) => {
   const b = e.target.closest('[data-sc]');
   if (!b) return;
   if (b.dataset.sc === 'advert') return openSheet();
+  if (b.dataset.sc === 'mapa') { showNodesMap(); show('wezly'); return; }
   show(b.dataset.sc);
 });
 

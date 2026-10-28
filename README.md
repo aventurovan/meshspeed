@@ -64,6 +64,15 @@ radiem przez Web Bluetooth (wybór radia w oknie systemowym).
 
 ## Historia zmian
 
+### 0.9.1
+- Usłyszane: także węzły, które odpowiedziały na Discovery (narzędzie i Mapper), z nazwą i pozycją z bazy MeshCore Płd.;
+  wpis z discovery zastępuje pełny advert, gdy tylko go usłyszymy (wtedy można dodać węzeł do radia).
+- Mapa węzłów: przełączniki warstw Kontakty / Usłyszane / Baza MeshCore Płd.; usłyszane z pomarańczową przerywaną otoczką.
+- Automatyczne usuwanie: także po 120, 180 i 365 dniach bez advertu.
+- Mapper: zawsze śledzi pozycję (po przesunięciu palcem wraca po 15 s), start z przybliżeniem 14, przycisk Kratki wł./wył.,
+  kropka GPS zawsze nad kratkami.
+- Pulpit: skrót „Mapa” (mapa węzłów) zamiast „Szybkie”.
+
 ### 0.9.0
 - Narzędzie „LOS do repeatera”: wybór repeatera (wyszukiwanie albo dotknięcie na mapie), każdy dotknięty punkt
   (albo wpisane współrzędne) dostaje linię do repeatera w kolorze oceny i profil terenu ze strefą Fresnela.

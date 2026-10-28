@@ -7,7 +7,7 @@
 <meta name="color-scheme" content="dark">
 <title>MeshSpeed</title>
 <link rel="stylesheet" href="vendor/leaflet.css">
-<link rel="stylesheet" href="css/app.css?v=0.9.0">
+<link rel="stylesheet" href="css/app.css?v=0.9.1">
 </head>
 <body>
 <div id="app">
@@ -110,6 +110,7 @@
         <button class="icon-btn" data-go="ustwezly" aria-label="Węzły i auto-dodawanie"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button></div></div>
       <div class="seg2" id="nodeTabs"><button data-t="saved">Zapisane</button><button data-t="heard">Usłyszane</button></div>
       <div class="chips" id="nodeChips"></div>
+      <div class="chips toggles" id="mapLayers" hidden></div>
       <label for="nodeSearch" class="sr">Szukaj węzła</label>
       <input id="nodeSearch" class="search" placeholder="Szukaj po nazwie lub kodzie">
     </div>
@@ -358,6 +359,6 @@
 <script src="vendor/capacitor-core.js"></script>
 <script src="vendor/bluetooth-le.js"></script>
 <script src="vendor/leaflet.js"></script>
-<script type="module" src="js/app.js?v=0.9.0"></script>
+<script type="module" src="js/app.js?v=0.9.1"></script>
 </body>
 </html>

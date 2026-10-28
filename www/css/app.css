@@ -315,3 +315,5 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .prof { width: 100%; height: auto; display: block; margin: 6px 0; background: #0B110E; border-radius: 10px; }
 .node.sel { outline: 2px solid var(--accent); }
 .rpt-pin { width: 14px; height: 14px; border-radius: 7px; border: 2px solid #0E1512; }
+
+.chips.toggles button.on { background: #3A2A18; color: var(--accent); border-color: #5A3A18; }

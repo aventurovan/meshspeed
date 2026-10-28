@@ -5,7 +5,7 @@
  *  - ping co 20–60 s, auto-pauza po 4 pingach bez ruchu (wznowienie po > 25 m),
  *  - brak odpowiedzi zapisywany zawsze, kolejka offline wysyłana co 15 s i po powrocie sieci. */
 import { ble, send } from './ble.js';
-import { R, ask, waitFrame, refreshSelf } from './radio.js';
+import { R, ask, waitFrame, refreshSelf, heardFromDiscovery } from './radio.js';
 import { RESP } from './protocol.js';
 import { Emitter, hex, s8, store, distBearing } from './util.js';
 
@@ -273,6 +273,7 @@ ble.on('frame', (b) => {
   if (new DataView(b.buffer, b.byteOffset).getUint32(6, true) !== pend.tag) return;
   const id = hex(p.subarray(6, 14));
   pend.hits.set(id, { id, dn: s8(b[1]) / 4, rssi: s8(b[2]), up: s8(p[1]) / 4 });
+  heardFromDiscovery(id, 2, s8(b[1]) / 4);
   changed();
 });
 export const pending = () => (pend ? [...pend.hits.values()] : null);
