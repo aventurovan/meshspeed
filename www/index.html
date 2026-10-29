@@ -7,7 +7,7 @@
 <meta name="color-scheme" content="dark">
 <title>MeshSpeed</title>
 <link rel="stylesheet" href="vendor/leaflet.css">
-<link rel="stylesheet" href="css/app.css?v=0.14.0">
+<link rel="stylesheet" href="css/app.css?v=0.15.0">
 </head>
 <body>
 <div id="app">
@@ -52,7 +52,7 @@
         <section class="w" data-w="skroty"><div class="grid3" id="shortcuts"></div></section>
         <section class="w" data-w="rozmowy"><div class="row-head"><span class="label">ROZMOWY</span><button class="link" data-go="czaty">Wszystkie</button></div>
           <div class="card list" id="chatList"></div></section>
-        <section class="w" data-w="advert"><span class="label">OSTATNIO USŁYSZANY ADVERT</span><div id="lastAdvert"></div></section>
+        <section class="w" data-w="advert"><span class="label">OSTATNI ADVERT</span><div id="lastAdvert"></div></section>
       </div>
     </div>
   </section>
@@ -61,7 +61,7 @@
   <section class="screen" id="scr-dostosuj" hidden>
     <header class="bar"><button class="back" data-go="back" aria-label="Wróć"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1 style="flex:1">Dostosuj pulpit</h1><button class="btn primary" data-go="pulpit" style="min-height:40px">Gotowe</button></header>
     <div class="scroll pad">
-      <p class="muted small">Strzałkami zmieniasz kolejność, ½ ustawia dwa widżety obok siebie.</p>
+      <p class="muted small">Strzałkami zmieniasz kolejność. Dwa widżety ½ stojące po sobie trafiają obok siebie; ½ bez pary zajmuje całą szerokość. Widżety ½ mają uproszczony, mniejszy wygląd.</p>
       <div class="node-list" id="dashEdit"></div>
       <button class="btn dashed" id="dashAdd">+ Dodaj widżet</button>
       <button class="link" id="dashReset" style="align-self:center;color:var(--muted)">Przywróć pulpit startowy</button>
@@ -481,6 +481,6 @@
 <script src="vendor/capacitor-core.js"></script>
 <script src="vendor/bluetooth-le.js"></script>
 <script src="vendor/leaflet.js"></script>
-<script type="module" src="js/app.js?v=0.14.0"></script>
+<script type="module" src="js/app.js?v=0.15.0"></script>
 </body>
 </html>

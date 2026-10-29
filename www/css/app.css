@@ -364,3 +364,27 @@ button { font: inherit; color: inherit; cursor: pointer; }
 
 .mp-bar { position: absolute; left: 10px; right: 60px; top: 10px; z-index: 600; display: flex; align-items: center; gap: 10px; padding: 6px 12px 6px 6px; border-radius: 14px; background: rgba(12,18,16,.9); border: 1px solid var(--line2); }
 .mp-bar .mb-t { display: flex; flex-direction: column; min-width: 0; } .mp-bar b { font-size: 14px; } .mp-bar span { font: 400 12px var(--mono); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ===== widżety w wersji ½ (kompaktowe) ===== */
+.dash { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.half .rings { grid-template-columns: 1fr; gap: 10px; padding: 12px; }
+.half .ring { flex-direction: row; text-align: left; gap: 10px; display: grid; grid-template-columns: 44px 1fr; grid-template-rows: auto auto; align-items: center; }
+.half .ring .dial { width: 44px; height: 44px; grid-row: span 2; }
+.half .ring .dial svg { width: 44px; height: 44px; }
+.half .ring .dial span { font-size: 12px; }
+.half .ring .t { font-size: 13px; align-self: end; } .half .ring .s { font-size: 11px; align-self: start; }
+.half .grid3 { gap: 6px; }
+.half .tile { min-height: 50px; padding: 6px 2px; font-size: 0; gap: 0; }
+.half .tile svg { width: 22px; height: 22px; }
+.half .list { padding: 4px 10px; }
+.half .conv { gap: 8px; padding: 8px 0; }
+.half .conv .avatar { display: none; }
+.half .conv .c-name { font-size: 14px; } .half .conv .c-last { font-size: 12px; }
+.half .advert { flex-direction: column; align-items: flex-start; gap: 6px; }
+.half .advert .name { white-space: normal; }
+.half .wcard { padding: 10px 12px; }
+.half .wrow { grid-template-columns: 44px minmax(0, 1fr) auto; gap: 6px; }
+.half .wrow b { font-size: 13px; } .half .wrow small { font-size: 10.5px; }
+.half .rxrow { grid-template-columns: 40px minmax(0, 1fr) 40px !important; }
+.half .row-head .label, .half .whead .label { font-size: 10px; }
+.half .wmap { height: 130px; }

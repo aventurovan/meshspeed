@@ -69,6 +69,13 @@ radiem przez Web Bluetooth (wybór radia w oknie systemowym).
 
 ## Historia zmian
 
+### 0.15.0 — widżety ½
+- Widżety w wersji ½ mają własny, kompaktowy wygląd: Stan radia jako lista z małymi pierścieniami, Skróty same ikony,
+  Rozmowy bez awatarów, Ostatni advert w pionie, węższe listy repeaterów, sąsiadów i Discovery.
+- Widżet ½ bez pary obok (sam w wierszu) rozciąga się na całą szerokość — w „Dostosuj” widać to przy widżecie.
+- Szybka wiadomość i Log odbioru tylko na całą szerokość (za mało miejsca w ½).
+- Log odbioru na Pulpicie z nazwami typów pakietów (MSG, ADV, GRP…).
+
 ### 0.14.0
 - Ustawienia w układzie jak w CAIRN: karta Połączenia (radio, stan, Bluetooth), TO RADIO (Radio z presetem, Lokalizacja
   i udostępnianie, Bateria, Węzły i auto-dodawanie, Połączenie i bezpieczeństwo, Informacje i firmware), APLIKACJA

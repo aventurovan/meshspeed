@@ -8,6 +8,7 @@ import { D, discover, tools } from './tools.js';
 import { rpt, sess, myList, refreshOne, refreshAll, isRefreshing, dailyDue, refreshingNow } from './repeater.js';
 import { ADV_TYPE, nodeCode } from './protocol.js';
 import { $, esc, nf, ago, uptime, store, plural, darkTiles } from './util.js';
+import { PT } from './ui-tools.js';
 
 let go = () => {}, toast = alert, current = () => '';
 export function initDash(o) { ({ go, toast, current } = o); }
@@ -18,7 +19,7 @@ export const WIDGETS = [
   { id: 'rozmowy', name: 'Ostatnie rozmowy', desc: '3 ostatnie rozmowy', g: 'all', fixed: true },
   { id: 'advert', name: 'Ostatnio usłyszany advert', desc: 'Kod, nazwa, SNR, odległość', g: 'all', fixed: true },
   { id: 'mapa', name: 'Mini mapa', desc: 'Ty i węzły w zasięgu', g: 'all' },
-  { id: 'szybka', name: 'Szybka wiadomość', desc: 'Na wybrany kanał', g: 'all' },
+  { id: 'szybka', name: 'Szybka wiadomość', desc: 'Na wybrany kanał', g: 'all', fullOnly: true },
   { id: 'mapper', name: 'Mapper', desc: 'Stan sesji, pingi, start/stop', g: 'all' },
   { id: 'nowe', name: 'Nowe węzły', desc: 'Ostatnio usłyszane spoza kontaktów', g: 'all' },
   { id: 'rpt', name: 'Moje repeatery', desc: 'Bateria, czas pracy · raz na dobę lub ręcznie', g: 'rpt' },
@@ -27,7 +28,7 @@ export const WIDGETS = [
   { id: 'sasiedzi', name: 'Sąsiedzi repeatera', desc: '5 najsilniejszych z SNR', g: 'rpt' },
   { id: 'telemetria', name: 'Telemetria repeatera', desc: 'Temperatura, napięcie, czujniki', g: 'rpt' },
   { id: 'discovery', name: 'Ostatnie Discovery', desc: 'Kto mnie słyszy, przycisk Ponów', g: 'rpt' },
-  { id: 'log', name: 'Log odbioru', desc: 'Pakiety na żywo', g: 'rpt' },
+  { id: 'log', name: 'Log odbioru', desc: 'Pakiety na żywo', g: 'rpt', fullOnly: true },
 ];
 const DEFAULT = [{ id: 'stan', size: 'full' }, { id: 'skroty', size: 'full' }, { id: 'rozmowy', size: 'full' }, { id: 'advert', size: 'full' }];
 export const layout = () => store.get('dash', DEFAULT);
@@ -40,12 +41,24 @@ function section(id) {
   if (!el) { el = document.createElement('section'); el.className = 'w'; el.dataset.w = id; $('dash').appendChild(el); }
   return el;
 }
+/* rozmiar faktyczny: widżet ½ bez sąsiada ½ (sam w wierszu) rozciąga się na całą szerokość */
+export function effectiveSizes(l = layout()) {
+  const out = []; let col = 0;
+  for (let i = 0; i < l.length; i++) {
+    const want = l[i].size === 'half' && !meta(l[i].id).fullOnly;
+    if (!want) { out.push('full'); col = 0; continue; }
+    if (col === 1) { out.push('half'); col = 0; continue; }
+    const next = l[i + 1];
+    if (next && next.size === 'half' && !meta(next.id).fullOnly) { out.push('half'); col = 1; } else { out.push('full'); col = 0; }
+  }
+  return out;
+}
 export function applyLayout() {
-  const l = layout(), on = new Map(l.map((x, i) => [x.id, { ...x, i }]));
+  const l = layout(), eff = effectiveSizes(l), on = new Map(l.map((x, i) => [x.id, { ...x, i, eff: eff[i] }]));
   for (const w of WIDGETS) {
     const el = section(w.id), x = on.get(w.id);
     el.hidden = !x;
-    if (x) { el.style.order = x.i; el.classList.toggle('half', x.size === 'half'); }
+    if (x) { el.style.order = x.i; el.classList.toggle('half', x.eff === 'half'); }
   }
   renderWidgets();
 }
@@ -147,7 +160,7 @@ const R_ = {
   },
   log(el) {
     const list = R.rxLog.slice(-5).reverse();
-    el.innerHTML = `<div class="wcard">${head('LOG ODBIORU', '<button class="link" data-go="widmo">Widmo</button>')}${list.length ? list.map((p) => `<div class="rxrow"><span class="t">${new Date(p.ts).toLocaleTimeString('pl-PL')}</span><span>${p.type}</span><span class="p">${p.hops ? p.path.map((x) => x.toUpperCase()).join('→') : 'bezp.'}</span><span class="s" style="color:${snrCol(p.snr)}">${nf(p.snr, 1)}</span></div>`).join('') : '<p class="empty" style="margin:0">Czekam na pakiety…</p>'}</div>`;
+    el.innerHTML = `<div class="wcard">${head('LOG ODBIORU', '<button class="link" data-go="widmo">Widmo</button>')}${list.length ? list.map((p) => `<div class="rxrow"><span class="t">${new Date(p.ts).toLocaleTimeString('pl-PL')}</span><span style="color:${(PT[p.type] || ['', '#A9B8B0'])[1]}">${(PT[p.type] || ['?' + p.type])[0]}</span><span class="p">${p.hops ? p.path.map((x) => x.toUpperCase()).join('→') : 'bezp.'}</span><span class="s" style="color:${snrCol(p.snr)}">${nf(p.snr, 1)}</span></div>`).join('') : '<p class="empty" style="margin:0">Czekam na pakiety…</p>'}</div>`;
   },
 };
 function renderRptDetail(el, wid, pk, title, body, at) {
@@ -195,11 +208,11 @@ radio.on('ready', () => {
 
 /* ---------- tryb Dostosuj ---------- */
 export function renderEdit() {
-  const l = layout();
+  const l = layout(), eff = effectiveSizes(l);
   $('dashEdit').innerHTML = l.map((x, i) => `<div class="erow" data-i="${i}">
-    <span class="nm">${esc(meta(x.id).name)}</span>
+    <span class="nm">${esc(meta(x.id).name)}${x.size === 'half' && eff[i] === 'full' && !meta(x.id).fullOnly ? '<small style="display:block;color:var(--muted);font-size:12px">½ bez pary — na całą szerokość</small>' : ''}</span>
     <button data-mv="-1" aria-label="W górę" ${i === 0 ? 'disabled' : ''}>↑</button><button data-mv="1" aria-label="W dół" ${i === l.length - 1 ? 'disabled' : ''}>↓</button>
-    <button class="sz ${x.size === 'half' ? 'on' : ''}" data-sz aria-label="Szerokość">${x.size === 'half' ? '½' : 'cały'}</button>
+    ${meta(x.id).fullOnly ? '<span class="small" style="color:var(--muted);flex:none">cały</span>' : `<button class="sz ${x.size === 'half' ? 'on' : ''}" data-sz aria-label="Szerokość">${x.size === 'half' ? '½' : 'cały'}</button>`}
     <button class="rm" data-rm aria-label="Usuń">−</button></div>`).join('') || '<p class="empty">Pulpit jest pusty — dodaj widżet.</p>';
 }
 $('dashEdit').addEventListener('click', (e) => {
