@@ -16,7 +16,7 @@ import { initTrackerUi, renderZrzut, checkOnMapper } from './ui-tracker.js';
 import { initRadioUi, renderRadio } from './ui-radio.js';
 import { initRadioExt, renderUstLok, renderUstPol, renderUstInfo, locShort } from './ui-radioext.js';
 
-export const VERSION = '0.15.0';
+export const VERSION = '0.16.0';
 
 /* ---------- ikony (jedna ścieżka SVG każda) ---------- */
 const I = {

@@ -195,6 +195,12 @@ export async function sendText(conv, text) {
   await db.addMsg(m);
   await touchConv(conv, m);
   chat.emit('msg', m);
+  return deliver(conv, m);
+}
+
+/* wysyłka (także ponowna) istniejącej wiadomości */
+async function deliver(conv, m) {
+  const text = m.text, ts = m.sentTs;
   const tsb = new Uint8Array(4); new DataView(tsb.buffer).setUint32(0, ts, true);
 
   if (conv.kind === 'ch') {
@@ -224,6 +230,14 @@ export async function sendText(conv, text) {
   }
   saveSoon(m);
   return m;
+}
+
+/* „Wyślij ponownie” dla wiadomości, która nie doszła: nowy czas wysłania, nowe próby, ta sama pozycja w rozmowie */
+export async function resend(conv, m) {
+  if (!R.connected) throw new Error('radio rozłączone');
+  m.sentTs = Math.floor(Date.now() / 1000); m.ts = Date.now(); m.status = 'sending'; m.rx = 0; m.attempt = 0; m.path = null;
+  saveSoon(m);
+  return deliver(conv, m);
 }
 
 /* ---------- start po połączeniu ---------- */

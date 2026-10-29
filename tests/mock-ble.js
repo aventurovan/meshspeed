@@ -81,7 +81,7 @@
         setTimeout(() => emit && emit(Uint8Array.from([pw === 'tajne' || pw === 'admin' ? 0x85 : 0x86, pw === 'admin' ? 1 : 0, ...k.slice(0, 6)])), 500);
         if (pw === 'tajne') setTimeout(() => { queue.push([16, 30, 0, 0, ...k.slice(0, 6), 0xff, 2, ...le32(now()), ...contacts[2].k.slice(0, 4), ...enc.encode('Spotkanie w sobotę')]); emit && emit(Uint8Array.from([0x83])); }, 900);
         break; }
-      case 3: out([0]); setTimeout(() => rx(0x88, 30, -70, [(5 << 2) | 1, (1 << 6) | 1, 0x7c, 0x02, H.test, 9, 9, 42, 42, 42]), 600); setTimeout(() => rx(0x88, 20, -80, [(5 << 2) | 1, (1 << 6) | 2, 0xa3, 0xf1, 0x7c, 0x02, H.test, 9, 9, 42, 42, 42]), 900); break;
+      case 3: if (window.__failSend) { window.__failSend = false; out([1, 3]); break; } out([0]); setTimeout(() => rx(0x88, 30, -70, [(5 << 2) | 1, (1 << 6) | 1, 0x7c, 0x02, H.test, 9, 9, 42, 42, 42]), 600); setTimeout(() => rx(0x88, 20, -80, [(5 << 2) | 1, (1 << 6) | 2, 0xa3, 0xf1, 0x7c, 0x02, H.test, 9, 9, 42, 42, 42]), 900); break;
       case 33: out([19, 1, 0]); break;
       case 34: out([0]); break;
       case 35: out([20, ...new Array(64).fill(0xab)]); break;

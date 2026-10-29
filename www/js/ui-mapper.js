@@ -72,7 +72,7 @@ function drawHex() {
     c.n++; c.last = Math.max(c.last, ts); if (who) c.who.add(who);
     if (rpt) { c.hits++; if (c.best === null || snr > c.best) c.best = snr; const e = c.reps.get(rpt); if (!e || snr > e) c.reps.set(rpt, snr); } else c.miss++;
   };
-  if (store.get('mapHex', true)) for (const p of PTS) add(p[P.LAT], p[P.LON], p[P.RPT], p[P.SNR], p[P.TS], USERS.get(p[P.USER]));
+  if (!M.running && store.get('mapHex', true)) for (const p of PTS) // podczas mapowania tylko kratki z bieżącej sesji add(p[P.LAT], p[P.LON], p[P.RPT], p[P.SNR], p[P.TS], USERS.get(p[P.USER]));
   for (const p of M.points) { if (p.hits.length) p.hits.forEach((h) => add(p.lat, p.lon, h.id, h.dn, Date.now() / 1000, M.nick)); else add(p.lat, p.lon, null, null, Date.now() / 1000, M.nick); }
   for (const c of [...cells.values()].sort((a, b) => (a.best ?? -1e9) - (b.best ?? -1e9))) {
     const style = c.best === null ? { renderer: canvas, stroke: false, fillColor: '#8a99a3', fillOpacity: 0.3 }
@@ -137,18 +137,30 @@ export function renderMapper() {
   draw();
 }
 
-/* belka stanu pingów nad mapą (zawsze widoczna): odliczanie do pingu, stan, wynik ostatniego pingu */
+/* panel „Ostatnie pingi” nad mapą (zawsze; zwijany): stan i odliczanie, a pod spodem ostatnie pingi z repeaterami */
+const km = (a, b) => (b ? fmtDist(distBearing(a, b).dist) : '—');
+function pingRows(pg, pendingHits) {
+  const hits = pendingHits || pg.hits;
+  if (!hits.length) return `<div class="lp-miss">${pendingHits ? 'czekam na odpowiedzi…' : 'brak odpowiedzi'}</div>`;
+  return hits.map((h) => `<div class="lp-row"><i style="background:${snrColor(h.dn)}"></i><span class="lp-n"><b>${esc(repName(h.id))}</b><small>${h.id.slice(0, 4).toUpperCase()} ${h.id.slice(4, 8).toUpperCase()}</small></span>
+    <span class="lp-snr" style="background:${snrColor(h.dn)}">${h.dn > 0 ? '+' : ''}${nf(h.dn, 1)}</span><span class="lp-d"><b>${km(pg.pos, repPos(h.id))}</b><small>u rpt ${h.up > 0 ? '+' : ''}${nf(h.up, 1)}</small></span></div>`).join('');
+}
 function drawBar() {
   const el = $('mpBar'); if (!el) return;
-  const live = pending(), hits = live || (M.last ? M.last.hits : null);
+  const open = store.get('lpOpen', true), live = pending();
   const left = M.running && !M.paused ? Math.max(0, Math.ceil((M.nextAt - Date.now()) / 1000)) : null;
-  const frac = left == null ? 0 : 1 - left / Math.max(20, M.interval);
-  const C = 2 * Math.PI * 17;
-  const ring = `<svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="17" fill="none" stroke="#2A3A33" stroke-width="4"/><circle cx="22" cy="22" r="17" fill="none" stroke="${live ? '#FF9F43' : '#6FD3A4'}" stroke-width="4" stroke-linecap="round" stroke-dasharray="${(C * (live ? 1 : frac)).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 22 22)"/><text x="22" y="26.5" text-anchor="middle" fill="#F0F3F1" font-size="13" font-weight="700" font-family="IBM Plex Sans, sans-serif">${live ? '•••' : left == null ? '—' : left}</text></svg>`;
-  const state = !M.running ? 'Mapowanie wyłączone' : M.paused ? 'Pauza — czekam na ruch' : live ? 'Ping wysłany, czekam na odpowiedzi…' : `Następny ping za ${left} s`;
-  const res = hits == null ? '' : hits.length ? hits.slice(0, 4).map((h) => `<span style="color:${snrColor(h.dn)}">${esc(repName(h.id))} ${nf(h.dn, 1)}</span>`).join(' · ') : (live ? '' : '<span style="color:#F09A7A">brak odpowiedzi</span>');
-  el.innerHTML = `${ring}<div class="mb-t"><b>${state}</b><span>${res || `pingi ${M.stats.sent} · trafione ${M.stats.hit} · brak ${M.stats.miss}`}</span></div>`;
+  const dot = !M.running ? '#8A9399' : M.paused ? '#F2C27A' : '#6FD3A4';
+  const state = !M.running ? 'mapowanie wyłączone' : M.paused ? 'pauza — czekam na ruch' : live ? 'ping w toku…' : `następny za ${left} s`;
+  const hdr = `<button class="lp-h" id="lpToggle" aria-expanded="${open}"><i style="background:${dot}"></i><b>Ostatnie pingi</b><span>${state}</span><span class="lp-ch">${open ? '▴' : '▾'}</span></button>`;
+  const tm = (ts) => new Date(ts).toLocaleTimeString('pl-PL');
+  const items = [];
+  if (live) items.push({ at: Date.now(), n: M.stats.sent, pos: M.pos, hits: live, pend: true });
+  for (const h of M.history) items.push(h);
+  const list = open ? items.slice(0, 6).map((pg) => `<div class="lp-g"><span>${tm(pg.at)} · ping ${pg.n || '—'} · ${pg.hits.length} RPT</span></div>${pingRows(pg, pg.pend ? pg.hits : null)}`).join('')
+    : (items[0] ? `<div class="lp-one">${items[0].hits.length ? items[0].hits.slice(0, 3).map((h) => `<span style="color:${snrColor(h.dn)}">${esc(repName(h.id))} ${nf(h.dn, 1)}</span>`).join(' · ') : 'ostatni ping: brak odpowiedzi'}</div>` : '');
+  el.innerHTML = hdr + (open ? `<div class="lp-list">${list || '<div class="lp-miss">Jeszcze nie było pingów w tej sesji.</div>'}</div>` : list);
 }
+document.addEventListener('click', (e) => { if (e.target.closest('#lpToggle')) { store.set('lpOpen', !store.get('lpOpen', true)); drawBar(); } });
 
 function draw() {
   drawBar();
@@ -191,7 +203,8 @@ mapper.on('ping', (last) => {
   }
   drawPoints();
 });
-mapper.on('change', () => { if (current() === 'mapper') draw(); });
+let wasRunning = false;
+mapper.on('change', () => { if (M.running !== wasRunning) { wasRunning = M.running; scheduleHex(); } if (current() === 'mapper') draw(); });
 setInterval(() => { if (current() === 'mapper' && M.running) draw(); }, 1000);
 
 $('mpStart').addEventListener('click', async () => {

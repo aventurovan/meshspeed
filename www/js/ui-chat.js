@@ -36,7 +36,7 @@ function metaHtml(m, cfg = metaCfg()) {
       sent: ['', 'Wysłano'],
       heard: ['ok', `Powtórzone ×${m.rx || 1}`],
       delivered: ['ok', m.rtt ? `Doręczono · ${nf(m.rtt / 1000, 1)} s` : 'Doręczono'],
-      failed: ['bad', 'Nie doręczono'],
+      failed: ['bad', 'Nie doręczono · dotknij, by wysłać ponownie'],
     }[m.status] || ['', ''];
     if (cfg.trace && m.path && m.path.length) parts.push(`<span>${m.path.map((x) => esc(x.toUpperCase())).join('→')}</span>`);
     parts.push(`<span class="${st[0]}">${st[1]}</span>`);

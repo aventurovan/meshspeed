@@ -363,7 +363,6 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .bigconn button { align-self: flex-start; min-height: 46px; padding: 0 18px; border-radius: 23px; border: 0; background: var(--accent); color: var(--on-accent); font-weight: 700; font-size: 15px; display: flex; align-items: center; gap: 8px; }
 
 .mp-bar { position: absolute; left: 10px; right: 60px; top: 10px; z-index: 600; display: flex; align-items: center; gap: 10px; padding: 6px 12px 6px 6px; border-radius: 14px; background: rgba(12,18,16,.9); border: 1px solid var(--line2); }
-.mp-bar .mb-t { display: flex; flex-direction: column; min-width: 0; } .mp-bar b { font-size: 14px; } .mp-bar span { font: 400 12px var(--mono); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* ===== widżety w wersji ½ (kompaktowe) ===== */
 .dash { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
@@ -388,3 +387,17 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .half .rxrow { grid-template-columns: 40px minmax(0, 1fr) 40px !important; }
 .half .row-head .label, .half .whead .label { font-size: 10px; }
 .half .wmap { height: 130px; }
+/* panel „Ostatnie pingi” */
+.mp-bar { display: block; padding: 0; overflow: hidden; max-height: 48%; display: flex; flex-direction: column; }
+.lp-h { display: flex; align-items: center; gap: 8px; width: 100%; padding: 10px 12px; border: 0; background: none; color: var(--text); text-align: left; }
+.lp-h i { width: 10px; height: 10px; border-radius: 5px; flex: none; } .lp-h b { font-size: 14px; } .lp-h span { font: 400 12px var(--mono); color: var(--muted); flex: 1; }
+.lp-h .lp-ch { flex: none; font-size: 14px; color: var(--muted); }
+.lp-list { overflow-y: auto; border-top: 1px solid var(--line2); }
+.lp-g { padding: 6px 12px 2px; font: 400 11px var(--mono); color: var(--muted); }
+.lp-row { display: grid; grid-template-columns: 4px minmax(0, 1fr) auto 76px; gap: 8px; align-items: center; padding: 6px 12px; background: rgba(28,40,35,.6); }
+.lp-row i { width: 4px; height: 30px; border-radius: 2px; }
+.lp-n { display: flex; flex-direction: column; min-width: 0; font-family: 'IBM Plex Sans', sans-serif; } .lp-n b { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .lp-n small { font: 400 11px var(--mono); color: var(--muted); }
+.lp-snr { padding: 2px 7px; border-radius: 7px; color: #0E1512; font: 700 13px var(--mono); }
+.lp-d { display: flex; flex-direction: column; align-items: flex-end; white-space: nowrap; } .lp-d b { font: 500 13px var(--mono); } .lp-d small { font: 400 10.5px var(--mono); color: var(--muted); }
+.lp-miss { padding: 6px 12px 8px; font-size: 12px; color: #F09A7A; }
+.lp-one { padding: 0 12px 10px; font: 400 12px var(--mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

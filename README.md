@@ -69,6 +69,13 @@ radiem przez Web Bluetooth (wybór radia w oknie systemowym).
 
 ## Historia zmian
 
+### 0.16.0
+- Mapper: panel „Ostatnie pingi” nad mapą (jak w Mapperze SF6, w stylu MeshSpeed; zawsze, zwijany): stan i odliczanie,
+  ostatnie pingi z godziną, numerem i liczbą RPT; przy repeaterze nazwa, kody, SNR u nas (kolor), odległość, SNR u rpt.
+- Kratki: podczas mapowania tylko z bieżącej sesji, po zatrzymaniu znowu wszystkie z bazy (przełącznik kratek działa po zatrzymaniu).
+- Czat: „Wyślij ponownie” dla wiadomości niedoręczonej (albo na kanale bez żadnego powtórzenia po 15 s);
+  pod taką wiadomością podpowiedź „dotknij, by wysłać ponownie”.
+
 ### 0.15.0 — widżety ½
 - Widżety w wersji ½ mają własny, kompaktowy wygląd: Stan radia jako lista z małymi pierścieniami, Skróty same ikony,
   Rozmowy bez awatarów, Ostatni advert w pionie, węższe listy repeaterów, sąsiadów i Discovery.

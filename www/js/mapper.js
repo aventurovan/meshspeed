@@ -20,7 +20,7 @@ export const M = {
   running: false, paused: false, interval: store.get('mapInterval', 20), nextAt: 0,
   sid: null, pos: null, stats: { sent: 0, hit: 0, miss: 0, saved: 0 }, last: null, points: [],
   queue: store.get('mapQueue', []), srv: { state: '', msg: '' }, token: null, nick: null, role: null, acctErr: null,
-  reps: new Map(), stopArmed: 0,
+  reps: new Map(), stopArmed: 0, history: [],
 };
 const save = () => store.set('mapQueue', M.queue.slice(-5000));
 const changed = () => mapper.emit('change', M);
@@ -210,7 +210,7 @@ export async function start() {
   const issue = presetIssue();
   if (issue) throw new Error(issue);
   if (!R.connected) throw new Error('radio rozłączone');
-  Object.assign(M, { running: true, paused: false, sid: hex(crypto.getRandomValues(new Uint8Array(6))), stats: { sent: 0, hit: 0, miss: 0, saved: 0 }, points: [], last: null, stopArmed: 0, nextAt: Date.now() + 1500 });
+  Object.assign(M, { running: true, paused: false, sid: hex(crypto.getRandomValues(new Uint8Array(6))), stats: { sent: 0, hit: 0, miss: 0, saved: 0 }, points: [], last: null, history: [], stopArmed: 0, nextAt: Date.now() + 1500 });
   stillAnchor = null; stillN = 0;
   await keepAwake(true);
   if (preview) { preview = false; stopGps(); }
@@ -253,7 +253,7 @@ async function ping(p) {
   if (!R.connected) return;
   if (presetIssue()) { stop('radio poza presetem SF6'); return; }
   const tag = rnd32();
-  pend = { tag, at: Date.now(), ts: Math.floor(Date.now() / 1000), pos: { ...p }, hits: new Map() };
+  pend = { tag, at: Date.now(), ts: Math.floor(Date.now() / 1000), pos: { ...p }, hits: new Map(), n: M.stats.sent + 1 };
   M.nextAt = Date.now() + Math.max(20, M.interval) * 1000;
   stillN++;
   try { await ask(Uint8Array.of(55, 0x80 | 1, 1 << 2, ...u32(tag)), [RESP.OK, RESP.ERR], 3000); }
@@ -280,7 +280,8 @@ function finish(pd) {
   if (hits.length) M.stats.hit++; else M.stats.miss++;
   const rows = hits.length ? hits.map((h) => sample(pd, h)) : [sample(pd, null)]; // brak odpowiedzi zapisywany zawsze
   M.queue.push(...rows); save();
-  M.last = { at: pd.at, pos: pd.pos, hits };
+  M.last = { at: pd.at, pos: pd.pos, hits, n: pd.n };
+  M.history.unshift(M.last); if (M.history.length > 30) M.history.length = 30;
   M.points.push({ lat: pd.pos.lat, lon: pd.pos.lon, hit: hits.length > 0, best: hits[0] || null, hits });
   if (M.points.length > 2000) M.points.shift();
   mapper.emit('ping', M.last);

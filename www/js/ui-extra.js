@@ -1,5 +1,5 @@
 /* MeshSpeed — etap 1 cz. 2: opcje wiadomości, szybkie wiadomości, trasa na mapie, logowanie do roomu. */
-import { C, sortedConvs, sendText, openDm, react, isBlocked, setBlocked, roomLogin, roomPassword } from './chat.js';
+import { C, sortedConvs, sendText, openDm, react, isBlocked, setBlocked, roomLogin, roomPassword, resend } from './chat.js';
 import { R } from './radio.js';
 import { myPos } from './mapper.js';
 import { ADV_TYPE } from './protocol.js';
@@ -50,9 +50,10 @@ function openMsgSheet(m) {
     const c = conv.kind === 'dm' ? null : contactByName(m.from);
     if (c && c.type === 1) acts.push(['dm', 'Wyślij DM']);
   }
+  if (m.mine && (m.status === 'failed' || (m.status === 'sent' && !m.rx && Date.now() - m.ts > 15000))) acts.push(['resend', 'Wyślij ponownie']);
   acts.push(['copy', 'Kopiuj'], ['forward', 'Przekaż dalej']);
   if (!m.mine) acts.push(['block', blk ? 'Odblokuj nadawcę' : 'Zablokuj nadawcę']);
-  $('smActions').innerHTML = acts.map(([k, l]) => `<button class="row-btn${k === 'block' && !blk ? ' warn' : ''}" data-act="${k}">${esc(l)}</button>`).join('');
+  $('smActions').innerHTML = acts.map(([k, l]) => `<button class="row-btn${k === 'block' && !blk ? ' warn' : ''}"${k === 'resend' ? ' style="color:var(--accent);font-weight:600"' : ''} data-act="${k}">${esc(l)}</button>`).join('');
   openSheet('sheetMsg');
 }
 
@@ -70,6 +71,7 @@ $('smActions').addEventListener('click', async (e) => {
   closeSheets();
   if (act === 'mention') insertText(`@[${m.from}] `);
   if (act === 'dm') { const c = contactByName(m.from); if (c) openConversation(openDm(c).key); }
+  if (act === 'resend') { try { await resend(currentConv(), m); rerenderMsgs(); } catch (err) { toast('Nie wysłano: ' + err.message); } }
   if (act === 'copy') { try { await navigator.clipboard.writeText(m.text); toast('Skopiowano'); } catch { toast('Nie udało się skopiować'); } }
   if (act === 'forward') openPicker(m);
   if (act === 'block') { const on = !isBlocked(m.from); setBlocked(m.from, on); rerenderMsgs(); toast(on ? `Zablokowano: ${m.from}` : `Odblokowano: ${m.from}`); }
