@@ -48,6 +48,7 @@ const byPrefix = (pk) => (b) => hex(b.subarray(2, 8)) === pk.slice(0, 12);
 /* ---------- logowanie ---------- */
 export async function login(pk, password, remember = true) {
   if (!R.connected) throw new Error('radio rozłączone');
+  await floodPath(pk); // logowanie zawsze floodem — zapisana trasa bywa nieaktualna
   const done = waitFrame((b) => (b[0] === 0x85 || b[0] === 0x86) && hex(b.subarray(2, 8)) === pk.slice(0, 12), 30000);
   const r = await ask(Uint8Array.of(26, ...keyBytes(pk), ...enc.encode(password)), [RESP.SENT, RESP.ERR], 5000);
   if (r[0] !== RESP.SENT) throw new Error('radio nie zna tego repeatera');
@@ -154,7 +155,7 @@ chat.on('cli', ({ prefix, text }) => {
 /* ---------- odświeżanie: raz na dobę automatycznie albo ręcznie z widżetu ---------- */
 /* ścieżka do repeatera: przed odczytem kasujemy zapisaną trasę (CMD_RESET_PATH 13) — zapytanie idzie floodem,
    a odpowiedź sama ustali aktualną trasę */
-async function floodPath(pk) {
+export async function floodPath(pk) {
   try { await ask(Uint8Array.of(13, ...keyBytes(pk)), [RESP.OK, RESP.ERR], 3000); } catch { /* starsze radio */ }
   const c = R.contacts.get(pk); if (c) c.outPathLen = -1;
 }

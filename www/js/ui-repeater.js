@@ -1,9 +1,9 @@
 /* MeshSpeed — ekrany Moje repeatery i szczegóły repeatera (etap 3). */
 import { R } from './radio.js';
 import { nodeCode } from './protocol.js';
-import { rpt, sess, myList, addMine, removeMine, savedPassword, login, status, telemetry, neighbours, cli } from './repeater.js';
+import { rpt, sess, myList, addMine, removeMine, savedPassword, login, status, telemetry, neighbours, cli, floodPath } from './repeater.js';
 import { secureNative } from './secrets.js';
-import { $, esc, nf, ago, uptime, plural } from './util.js';
+import { $, esc, nf, ago, uptime, plural, store } from './util.js';
 
 let go = () => {}, toast = alert, current = () => '';
 export function initRepeaterUi(o) { ({ go, toast, current } = o); }
@@ -51,7 +51,7 @@ export async function openRepeater(key) {
   if (!s.loggedIn && $('rpPass').value && R.connected) doLogin(true); // zapisane hasło — logujemy od razu
 }
 
-const ACTS = [['status', 'Odśwież status'], ['tel', 'Telemetria'], ['nb', 'Sąsiedzi'], ['advert', 'Wyślij advert'], ['reboot', 'Restart']];
+const ACTS = [['status', 'Odśwież status'], ['tel', 'Telemetria'], ['nb', 'Sąsiedzi'], ['advert', 'Wyślij advert'], ['path', 'Resetuj ścieżkę'], ['reboot', 'Restart']];
 const QUICK = ['get radio', 'get name', 'get tx', 'get af', 'get repeat', 'get flood.max', 'ver', 'clock', 'neighbors'];
 $('rpQuick').innerHTML = QUICK.map((q) => `<button data-q="${q}">${q}</button>`).join('');
 
@@ -71,12 +71,15 @@ export function renderRepeater() {
       ['Ostatni SNR', nf(st.snr, 1)], ['Eter (nad.)', uptime(st.air)], ['Błędy', String(st.errors)]]
     : [['Status', s.loggedIn ? (busy === 'status' ? 'pobieram…' : '—') : 'zaloguj się']];
   $('rpTiles').innerHTML = tiles.map(([k, v]) => `<div class="det"><span>${k}</span><b>${esc(v)}</b></div>`).join('') + (s.statusAt ? `<div class="det"><span>Odczyt</span><b>${hhmm(s.statusAt)}</b></div>` : '');
-  $('rpActs').innerHTML = ACTS.map(([k, l]) => `<button class="btn${k === 'reboot' ? ' warnbtn' : ''}" data-ra="${k}" ${!s.loggedIn || busy || !R.connected ? 'disabled' : ''}>${busy === k ? 'Czekam…' : l}</button>`).join('');
+  $('rpActs').innerHTML = ACTS.map(([k, l]) => `<button class="btn${k === 'reboot' ? ' warnbtn' : ''}" data-ra="${k}" ${(!s.loggedIn && k !== 'path') || busy || !R.connected ? 'disabled' : ''}>${busy === k ? 'Czekam…' : l}</button>`).join('');
   const nb = s.neighbours;
   $('rpNbCard').hidden = !nb;
   if (nb) {
-    $('rpNbAt').textContent = `${nb.list.length} z ${nb.total}${nb.loading ? ' · pobieram…' : ''} · ${hhmm(nb.at)}`;
-    $('rpNb').innerHTML = nb.list.length ? nb.list.map((n) => `<div class="rxrow" style="grid-template-columns:52px 1fr 90px 60px"><span>${n.code}</span><span class="p">${esc(n.name || '—')}</span><span class="t">${ago(Date.now() - n.ago * 1000)}</span><span class="s" style="color:${snrCol(n.snr)}">${nf(n.snr, 2)}</span></div>`).join('') : '<p class="empty">Repeater nie słyszał jeszcze sąsiadów.</p>';
+    const by = store.get('nbSort', 'snr');
+    $('rpNbAt').innerHTML = `${nb.list.length} z ${nb.total}${nb.loading ? ' · pobieram…' : ''} · ${hhmm(nb.at)}`;
+    $('rpNbSort').innerHTML = [['snr', 'SNR'], ['time', 'czas'], ['name', 'nazwa']].map(([k, l]) => `<button data-nbs="${k}" class="${by === k ? 'on' : ''}">${l}</button>`).join('');
+    const sorted = nb.list.slice().sort(by === 'time' ? (a, b) => a.ago - b.ago : by === 'name' ? (a, b) => (a.name || a.code).localeCompare(b.name || b.code, 'pl') : (a, b) => b.snr - a.snr);
+    $('rpNb').innerHTML = sorted.length ? sorted.map((n) => `<div class="rxrow" style="grid-template-columns:52px 1fr 90px 60px"><span>${n.code}</span><span class="p">${esc(n.name || '—')}</span><span class="t">${ago(Date.now() - n.ago * 1000)}</span><span class="s" style="color:${snrCol(n.snr)}">${nf(n.snr, 2)}</span></div>`).join('') : '<p class="empty">Repeater nie słyszał jeszcze sąsiadów.</p>';
   }
   $('rpTelCard').hidden = !s.telemetry;
   if (s.telemetry) {
@@ -109,6 +112,7 @@ async function act(k) {
   if (k === 'reboot' && !confirm('Uruchomić repeater ponownie? Przez chwilę nie będzie przekazywał pakietów.')) return;
   busy = k; renderRepeater();
   try {
+    if (k === 'path') { await floodPath(pk); toast('Ścieżka skasowana — następne zapytanie pójdzie floodem'); }
     if (k === 'status') await status(pk);
     if (k === 'tel') await telemetry(pk);
     if (k === 'nb') await neighbours(pk);
@@ -133,6 +137,7 @@ $('rpForget').addEventListener('click', async () => {
   await removeMine(pk); go('repeatery');
 });
 
+$('rpNbSort').addEventListener('click', (e) => { const b = e.target.closest('[data-nbs]'); if (b) { store.set('nbSort', b.dataset.nbs); renderRepeater(); } });
 rpt.on('change', () => { if (current() === 'repeater') renderRepeater(); if (current() === 'repeatery') renderRepeatery(); });
 rpt.on('cli', (key) => { if (current() === 'repeater' && key === pk) renderCli(); });
 export { addMine };

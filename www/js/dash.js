@@ -152,7 +152,7 @@ const R_ = {
       <span class="small" style="color:var(--muted)">${packetsPerMin()} pak/min${air != null ? ` · eter ${nf(air, 0)}%` : ''}</span></div>`;
     el.onclick = () => go('widmo');
   },
-  sasiedzi(el) { const pk = optRpt('sasiedzi'); renderRptDetail(el, 'sasiedzi', pk, 'SĄSIEDZI', (s) => (s.neighbours ? s.neighbours.list.slice(0, 5).map((n) => `<div class="rxrow" style="grid-template-columns:48px 1fr 52px"><span>${n.code}</span><span class="p">${esc(n.name || '—')}</span><span class="s" style="color:${snrCol(n.snr)}">${nf(n.snr, 2)}</span></div>`).join('') : null), (x) => x.neighbours && x.neighbours.at); },
+  sasiedzi(el) { const pk = optRpt('sasiedzi'); renderRptDetail(el, 'sasiedzi', pk, 'SĄSIEDZI', (s) => (s.neighbours ? nbSorted(s.neighbours.list).slice(0, 5).map((n) => `<div class="rxrow" style="grid-template-columns:48px 1fr 52px"><span>${n.code}</span><span class="p">${esc(n.name || '—')}</span><span class="s" style="color:${snrCol(n.snr)}">${nf(n.snr, 2)}</span></div>`).join('') : null), (x) => x.neighbours && x.neighbours.at); },
   telemetria(el) { const pk = optRpt('telemetria'); renderRptDetail(el, 'telemetria', pk, 'TELEMETRIA', (s) => (s.telemetry ? s.telemetry.map((x) => `<div class="whead"><span class="small">${esc(x.name)}</span><span class="mono small">${esc(typeof x.value === 'number' ? nf(x.value, x.value % 1 ? 2 : 0) : x.value)} ${esc(x.unit)}</span></div>`).join('') : null), (x) => x.telemetryAt); },
   discovery(el) {
     const r = D.last;
@@ -163,6 +163,7 @@ const R_ = {
     el.innerHTML = `<div class="wcard">${head('LOG ODBIORU', '<button class="link" data-go="widmo">Widmo</button>')}${list.length ? list.map((p) => `<div class="rxrow"><span class="t">${new Date(p.ts).toLocaleTimeString('pl-PL')}</span><span style="color:${(PT[p.type] || ['', '#A9B8B0'])[1]}">${(PT[p.type] || ['?' + p.type])[0]}</span><span class="p">${p.hops ? p.path.map((x) => x.toUpperCase()).join('→') : 'bezp.'}</span><span class="s" style="color:${snrCol(p.snr)}">${nf(p.snr, 1)}</span></div>`).join('') : '<p class="empty" style="margin:0">Czekam na pakiety…</p>'}</div>`;
   },
 };
+const nbSorted = (l) => { const by = store.get('nbSort', 'snr'); return l.slice().sort(by === 'time' ? (a, b) => a.ago - b.ago : by === 'name' ? (a, b) => (a.name || a.code).localeCompare(b.name || b.code, 'pl') : (a, b) => b.snr - a.snr); };
 function renderRptDetail(el, wid, pk, title, body, at) {
   if (!pk) { el.innerHTML = `<div class="wcard">${head(title)}<p class="empty" style="margin:0">Dodaj repeater w Moich repeaterach.</p></div>`; return; }
   const s = sess(pk), l = myList(), html = body(s);

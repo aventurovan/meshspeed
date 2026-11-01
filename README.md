@@ -69,6 +69,10 @@ radiem przez Web Bluetooth (wybór radia w oknie systemowym).
 
 ## Historia zmian
 
+### 0.16.1
+- Logowanie do repeatera zawsze floodem (przed logowaniem kasowana zapisana trasa); przycisk „Resetuj ścieżkę” w szczegółach repeatera.
+- Sąsiedzi repeatera: sortowanie po SNR, czasie albo nazwie (także w widżecie Sąsiedzi).
+
 ### 0.16.0
 - Mapper: panel „Ostatnie pingi” nad mapą (jak w Mapperze SF6, w stylu MeshSpeed; zawsze, zwijany): stan i odliczanie,
   ostatnie pingi z godziną, numerem i liczbą RPT; przy repeaterze nazwa, kody, SNR u nas (kolor), odległość, SNR u rpt.
