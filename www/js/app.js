@@ -17,7 +17,7 @@ import { initRadioUi, renderRadio } from './ui-radio.js';
 import { initRadioExt, renderUstLok, renderUstPol, renderUstInfo, locShort } from './ui-radioext.js';
 import { initUpdate, check as checkUpdate, U, ANDROID, hasUpdate } from './update.js';
 
-export const VERSION = '0.17.0';
+export const VERSION = '0.17.1';
 
 /* ---------- ikony (jedna ścieżka SVG każda) ---------- */
 const I = {
@@ -313,6 +313,24 @@ $('btnForget').addEventListener('click', async () => {
   R.self = R.dev = R.lastAdvert = null; R.contactsCount = null; R.battMv = null; R.contacts.clear(); R.heard.clear();
   show('parowanie');
 });
+
+/* ---------- przycisk Wstecz (Android): okno → poprzedni ekran → Pulpit → drugie naciśnięcie chowa aplikację ---------- */
+{
+  const Cap = window.Capacitor;
+  const AppPlugin = Cap && Cap.isNativePlatform && Cap.isNativePlatform() && Cap.registerPlugin ? Cap.registerPlugin('App') : null;
+  let lastBack = 0;
+  if (AppPlugin) AppPlugin.addListener('backButton', () => {
+    const open = [...document.querySelectorAll('.sheet')].some((s) => !s.hidden) || !$('sheetBg').hidden;
+    if (open) { closeSheets(); $('sheetBg').hidden = true; for (const s of document.querySelectorAll('.sheet')) s.hidden = true; return; }
+    if (current !== 'pulpit' && current !== 'parowanie') {
+      if (history.length) back(); else show('pulpit', false);
+      return;
+    }
+    if (Date.now() - lastBack < 2000) { AppPlugin.minimizeApp().catch(() => AppPlugin.exitApp()); lastBack = 0; return; }
+    lastBack = Date.now();
+    toast('Naciśnij ponownie, aby wyjść');
+  });
+}
 
 /* ---------- start ---------- */
 applyLayout();
