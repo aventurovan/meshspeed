@@ -36,6 +36,7 @@ www/                 aplikacja (HTML/CSS/JS bez frameworka i bez budowania)
   js/ui-tracker.js   ekran Zrzut danych z trackera
   js/ui-radio.js     ekran Nazwa i radio (preset SF6, parametry, strojenie, okno SF8)
   js/ui-radioext.js  lokalizacja i telemetria, połączenie i bezpieczeństwo, informacje o radiu
+  js/update.js       sprawdzanie nowej wersji APK (Android)
   js/app.js          ekrany i nawigacja
   vendor/            Capacitor i wtyczka Bluetooth (kopie z node_modules)
   fonts/             IBM Plex Sans/Mono (licencja OFL w OFL-IBM-Plex.txt)
@@ -68,6 +69,11 @@ Pulpit, advert, Ustawienia i ponowne łączenie. W Chrome na komputerze aplikacj
 radiem przez Web Bluetooth (wybór radia w oknie systemowym).
 
 ## Historia zmian
+
+### 0.17.0
+- Android: sprawdzanie nowej wersji APK (meshspeed/apk/index.php?json=1) przy starcie i co 6 h; pasek „Dostępna nowa
+  wersja X · Pobierz” (pobranie w przeglądarce telefonu, instalacja na obecną wersję). Ustawienia → O aplikacji:
+  najnowsza wersja na serwerze, „Sprawdź aktualizację”, „Strona z wersjami APK”.
 
 ### 0.16.1
 - Logowanie do repeatera zawsze floodem (przed logowaniem kasowana zapisana trasa); przycisk „Resetuj ścieżkę” w szczegółach repeatera.

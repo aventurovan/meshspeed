@@ -15,8 +15,9 @@ import { initDash, applyLayout, renderWidgets, renderEdit } from './dash.js';
 import { initTrackerUi, renderZrzut, checkOnMapper } from './ui-tracker.js';
 import { initRadioUi, renderRadio } from './ui-radio.js';
 import { initRadioExt, renderUstLok, renderUstPol, renderUstInfo, locShort } from './ui-radioext.js';
+import { initUpdate, check as checkUpdate, U, ANDROID, hasUpdate } from './update.js';
 
-export const VERSION = '0.16.1';
+export const VERSION = '0.17.0';
 
 /* ---------- ikony (jedna ścieżka SVG każda) ---------- */
 const I = {
@@ -276,7 +277,11 @@ function renderSettings() {
   $('stBatt').textContent = R.battMv ? `${battPct(R.battMv)}%` : '';
   $('stFw').textContent = (d && d.version) || '';
   $('stRpt').textContent = String((store.get('myRpt', []) || []).length || '');
-  $('aboutRows').innerHTML = `<div class="r"><span class="k">Wersja MeshSpeed</span><span class="v">${VERSION}</span></div>`;
+  $('aboutRows').innerHTML = `<div class="r"><span class="k">Wersja MeshSpeed</span><span class="v">${VERSION}</span></div>`
+    + (ANDROID ? `<div class="r"><span class="k">Najnowsza na serwerze<small>${U.checked ? 'sprawdzono ' + new Date(U.checked).toLocaleString('pl-PL') : U.error || 'jeszcze nie sprawdzano'}</small></span><span class="v" style="color:${hasUpdate() ? 'var(--good)' : 'var(--muted)'}">${U.latest || '—'}</span></div>
+      ${hasUpdate() ? '<button class="row-btn" data-upd-get style="color:var(--accent);font-weight:600">Pobierz nową wersję ' + U.latest + '</button>' : ''}
+      <button class="row-btn" id="updCheck">Sprawdź aktualizację</button><button class="row-btn" data-upd-page>Strona z wersjami APK</button>`
+      : '<div class="r"><span class="k">Aktualizacje<small>iOS: nowy plik IPA przez Signulous · strona: zawsze najnowsza</small></span></div>');
   $('aaShort').textContent = aaSummary();
   $('ulShort').textContent = locShort();
 }
@@ -311,6 +316,8 @@ $('btnForget').addEventListener('click', async () => {
 
 /* ---------- start ---------- */
 applyLayout();
+initUpdate(VERSION, () => { if (current === 'ustawienia') renderSettings(); });
+document.addEventListener('click', async (e) => { if (e.target.id === 'updCheck') { await checkUpdate(true); toast(hasUpdate() ? `Dostępna wersja ${U.latest}` : U.error ? 'Nie udało się sprawdzić: ' + U.error : `Masz najnowszą wersję (${VERSION})`); } });
 const saved = store.get('device', null);
 if (saved) {
   show('pulpit');
