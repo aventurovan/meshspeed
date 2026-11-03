@@ -70,6 +70,9 @@ radiem przez Web Bluetooth (wybór radia w oknie systemowym).
 
 ## Historia zmian
 
+### 0.17.2
+- LOS do repeatera i Zasięg LOS: chowanie panelu pod mapą (mapa na cały ekran, w pasku krótkie podsumowanie), przyciski przybliżania +/−.
+
 ### 0.17.1
 - Android: przycisk Wstecz (wtyczka @capacitor/app) — zamyka otwarte okno, wraca do poprzedniego ekranu, z zakładek wraca
   na Pulpit; na Pulpicie drugie naciśnięcie w ciągu 2 s chowa aplikację w tle (radio i mapowanie działają dalej).

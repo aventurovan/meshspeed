@@ -17,7 +17,7 @@ import { initRadioUi, renderRadio } from './ui-radio.js';
 import { initRadioExt, renderUstLok, renderUstPol, renderUstInfo, locShort } from './ui-radioext.js';
 import { initUpdate, check as checkUpdate, U, ANDROID, hasUpdate } from './update.js';
 
-export const VERSION = '0.17.1';
+export const VERSION = '0.17.2';
 
 /* ---------- ikony (jedna ścieżka SVG każda) ---------- */
 const I = {

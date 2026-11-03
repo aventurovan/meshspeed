@@ -22,6 +22,7 @@ function repeaters() {
 
 function makeMap(el, onClick) {
   const map = L.map(el, { zoomControl: false, preferCanvas: true });
+  L.control.zoom({ position: 'topright', zoomInTitle: 'Przybliż', zoomOutTitle: 'Oddal' }).addTo(map);
   darkTiles(L).addTo(map);
   const me = myPos(); map.setView(me ? [me.lat, me.lon] : [49.8, 19.0], 10);
   const rl = L.layerGroup().addTo(map), work = L.layerGroup().addTo(map);
@@ -50,6 +51,7 @@ export function renderLos() {
     L1.map.on('zoomend', () => drawRepeaters(L1, rpt, pickRpt));
     const h = H(); $('losH').value = h.h; $('losHr').value = h.hr;
   }
+  setPanel('losPanel', store.get('losPanelOpen', true));
   setTimeout(() => { L1.map.invalidateSize(); drawRepeaters(L1, rpt, pickRpt); }, 60);
   renderLosPanel();
 }
@@ -129,6 +131,7 @@ export function renderZasieg() {
     L2.map.on('zoomend', () => drawRepeaters(L2, center && center.id ? center : null, (r) => setCenter(r)));
     const h = store.get('zsH', { h: 10, hr: 1.5 }); $('zsH').value = h.h; $('zsHr').value = h.hr;
   }
+  setPanel('zsPanel', store.get('zsPanelOpen', true));
   setTimeout(() => { L2.map.invalidateSize(); drawRepeaters(L2, center && center.id ? center : null, (r) => setCenter(r)); }, 60);
 }
 function setCenter(c) {
@@ -173,3 +176,20 @@ $('zsGo').addEventListener('click', async () => {
   } catch (e) { $('zsStatus').textContent = ''; toast('Zasięg: ' + e.message); }
   $('zsGo').disabled = false;
 });
+
+/* chowanie panelu pod mapą — mapa zajmuje wtedy cały ekran */
+function setPanel(id, open) {
+  const p = $(id); if (!p) return;
+  p.classList.toggle('collapsed', !open);
+  const b = p.querySelector('.tp-toggle'); b.setAttribute('aria-expanded', String(open));
+  b.querySelector('.tp-lbl').textContent = open ? 'Schowaj panel' : 'Pokaż panel';
+  let sum = p.querySelector('.tp-sum');
+  if (!open) {
+    if (!sum) { sum = document.createElement('div'); sum.className = 'tp-sum'; p.appendChild(sum); }
+    sum.textContent = id === 'losPanel' ? (rpt ? `${rpt.name} · ${points.length} pkt.` : 'Wybierz repeater') : (center ? `Środek: ${center.name}` : 'Dotknij mapę, żeby wybrać środek');
+  } else if (sum) sum.remove();
+  store.set(id + 'Open', open);
+  const m = id === 'losPanel' ? L1 : L2;
+  if (m) setTimeout(() => m.map.invalidateSize(), 60);
+}
+document.addEventListener('click', (e) => { const b = e.target.closest('.tp-toggle'); if (b) setPanel(b.dataset.tp, $(b.dataset.tp).classList.contains('collapsed')); });

@@ -7,7 +7,7 @@
 <meta name="color-scheme" content="dark">
 <title>MeshSpeed</title>
 <link rel="stylesheet" href="vendor/leaflet.css">
-<link rel="stylesheet" href="css/app.css?v=0.17.1">
+<link rel="stylesheet" href="css/app.css?v=0.17.2">
 </head>
 <body>
 <div id="app">
@@ -349,7 +349,7 @@
   <section class="screen" id="scr-los" hidden>
     <header class="bar"><button class="back" data-go="back" aria-label="Wróć"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><div class="bar-t"><h1>LOS do repeatera</h1><span class="sub" id="losSub">wybierz repeater, potem zaznaczaj punkty na mapie</span></div></header>
     <div class="map-wrap"><div class="map map-full" id="losMap"></div></div>
-    <section class="tool-panel scroll">
+    <section class="tool-panel scroll" id="losPanel"><button class="tp-toggle" data-tp="losPanel" aria-expanded="true"><span class="tp-grip"></span><span class="tp-lbl">Schowaj panel</span></button>
       <div class="tp-row"><label for="losRpt" class="sr">Repeater</label><input id="losRpt" class="search" placeholder="Repeater — szukaj albo dotknij na mapie" autocomplete="off"></div>
       <div class="node-list" id="losRptList"></div>
       <div class="tp-grid">
@@ -368,7 +368,7 @@
   <section class="screen" id="scr-zasieg" hidden>
     <header class="bar"><button class="back" data-go="back" aria-label="Wróć"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><div class="bar-t"><h1>Zasięg LOS</h1><span class="sub">dotknij repeater albo dowolny punkt na mapie</span></div></header>
     <div class="map-wrap"><div class="map map-full" id="zsMap"></div></div>
-    <section class="tool-panel scroll">
+    <section class="tool-panel scroll" id="zsPanel"><button class="tp-toggle" data-tp="zsPanel" aria-expanded="true"><span class="tp-grip"></span><span class="tp-lbl">Schowaj panel</span></button>
       <div class="tp-row"><label for="zsCoord" class="sr">Współrzędne</label><input id="zsCoord" class="search" placeholder="Współrzędne: 49.8652, 18.9959"><button class="btn" id="zsSet">Ustaw</button></div>
       <p class="small" id="zsCenter"></p>
       <div class="tp-grid three">
@@ -482,6 +482,6 @@
 <script src="vendor/capacitor-core.js"></script>
 <script src="vendor/bluetooth-le.js"></script>
 <script src="vendor/leaflet.js"></script>
-<script type="module" src="js/app.js?v=0.17.1"></script>
+<script type="module" src="js/app.js?v=0.17.2"></script>
 </body>
 </html>

@@ -405,3 +405,10 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .upd { position: fixed; left: 12px; right: 12px; top: calc(10px + var(--sat)); z-index: 30; display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 14px; background: #1F3A2C; border: 1px solid #2F5A44; font-size: 14px; }
 .upd span { flex: 1; } .upd button { border: 0; border-radius: 10px; min-height: 36px; padding: 0 12px; font-weight: 700; }
 .upd [data-upd-get] { background: var(--accent); color: var(--on-accent); } .upd [data-upd-x] { background: transparent; color: var(--muted); font-size: 16px; }
+
+.tp-toggle { align-self: stretch; display: flex; flex-direction: column; align-items: center; gap: 4px; border: 0; background: none; color: var(--muted); font-size: 12px; padding: 0 0 2px; margin-top: -4px; }
+.tp-grip { width: 40px; height: 4px; border-radius: 2px; background: #3A4A42; }
+.tool-panel.collapsed { flex: 0 0 auto; max-height: none; padding-bottom: 10px; }
+.tool-panel.collapsed > :not(.tp-toggle):not(.tp-sum) { display: none !important; }
+.tp-sum { font-size: 13px; color: var(--text); text-align: center; }
+.leaflet-control-zoom a { background: rgba(12,18,16,.9) !important; color: var(--text) !important; border-color: var(--line2) !important; width: 40px !important; height: 40px !important; line-height: 40px !important; font-size: 20px !important; }
