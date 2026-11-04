@@ -23,17 +23,30 @@ function repeaters() {
 function makeMap(el, onClick) {
   const map = L.map(el, { zoomControl: false, preferCanvas: true });
   L.control.zoom({ position: 'topright', zoomInTitle: 'Przybliż', zoomOutTitle: 'Oddal' }).addTo(map);
+  const ctx = {};
+  // przełączniki warstw: punkty repeaterów i ich nazwy
+  const btn = (title, svg, key) => L.Control.extend({ options: { position: 'topright' }, onAdd: () => {
+    const b = L.DomUtil.create('button', 'map-ico'); b.type = 'button'; b.title = title; b.setAttribute('aria-label', title); b.innerHTML = svg;
+    const upd = () => { const on = store.get(key, true); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); };
+    L.DomEvent.on(b, 'click', (e) => { L.DomEvent.stop(e); store.set(key, !store.get(key, true)); upd(); if (ctx.m && ctx.m.last) drawRepeaters(ctx.m, ...ctx.m.last); });
+    upd(); return b; } });
+  map.addControl(new (btn('Punkty repeaterów', '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 9v12M8.5 21h7M8 6.5a5 5 0 0 0 0 7M16 6.5a5 5 0 0 1 0 7"/><circle cx="12" cy="10" r="1.5"/></svg>', 'losPts'))());
+  map.addControl(new (btn('Nazwy repeaterów', '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7V5h16v2M9 19h6M12 5v14"/></svg>', 'losNames'))());
   darkTiles(L).addTo(map);
   const me = myPos(); map.setView(me ? [me.lat, me.lon] : [49.8, 19.0], 10);
   const rl = L.layerGroup().addTo(map), work = L.layerGroup().addTo(map);
   map.on('click', (e) => onClick(e.latlng.lat, e.latlng.lng));
-  return { map, rl, work };
+  ctx.m = { map, rl, work };
+  return ctx.m;
 }
 function drawRepeaters(m, sel, onPick) {
   m.rl.clearLayers();
-  const labels = m.map.getZoom() >= 10;
+  m.last = [sel, onPick];
+  const showPts = store.get('losPts', true), showNames = store.get('losNames', true);
+  const labels = showNames && m.map.getZoom() >= 10;
   for (const r of repeaters()) {
     const on = sel && sel.id === r.id;
+    if (!showPts && !on) continue; // punkty wyłączone — zostaje tylko wybrany repeater
     const mk = L.circleMarker([r.lat, r.lon], { radius: on ? 9 : 6, color: on ? '#F0F3F1' : '#0E1512', weight: 2, fillColor: on ? '#FF9F43' : '#6FD3A4', fillOpacity: 1 }).addTo(m.rl);
     if (labels || on) mk.bindTooltip(esc(r.name), { permanent: true, direction: 'right', offset: [6, 0], className: 'map-label' });
     mk.on('click', (e) => { L.DomEvent.stop(e); onPick(r); });

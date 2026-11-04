@@ -70,6 +70,9 @@ radiem przez Web Bluetooth (wybór radia w oknie systemowym).
 
 ## Historia zmian
 
+### 0.17.3
+- LOS do repeatera i Zasięg LOS: przełączniki warstw — punkty repeaterów i nazwy repeaterów (wybrany repeater zawsze widoczny).
+
 ### 0.17.2
 - LOS do repeatera i Zasięg LOS: chowanie panelu pod mapą (mapa na cały ekran, w pasku krótkie podsumowanie), przyciski przybliżania +/−.
 
