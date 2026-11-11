@@ -72,7 +72,8 @@ function drawHex() {
     c.n++; c.last = Math.max(c.last, ts); if (who) c.who.add(who);
     if (rpt) { c.hits++; if (c.best === null || snr > c.best) c.best = snr; const e = c.reps.get(rpt); if (!e || snr > e) c.reps.set(rpt, snr); } else c.miss++;
   };
-  if (!M.running && store.get('mapHex', true)) for (const p of PTS) // podczas mapowania tylko kratki z bieżącej sesji add(p[P.LAT], p[P.LON], p[P.RPT], p[P.SNR], p[P.TS], USERS.get(p[P.USER]));
+  // podczas mapowania tylko kratki z bieżącej sesji; po zatrzymaniu (i przy włączonych kratkach) także wszystkie z bazy
+  if (!M.running && store.get('mapHex', true)) for (const p of PTS) add(p[P.LAT], p[P.LON], p[P.RPT], p[P.SNR], p[P.TS], USERS.get(p[P.USER]));
   for (const p of M.points) { if (p.hits.length) p.hits.forEach((h) => add(p.lat, p.lon, h.id, h.dn, Date.now() / 1000, M.nick)); else add(p.lat, p.lon, null, null, Date.now() / 1000, M.nick); }
   for (const c of [...cells.values()].sort((a, b) => (a.best ?? -1e9) - (b.best ?? -1e9))) {
     const style = c.best === null ? { renderer: canvas, stroke: false, fillColor: '#8a99a3', fillOpacity: 0.3 }
@@ -157,7 +158,7 @@ function drawBar() {
   if (live) items.push({ at: Date.now(), n: M.stats.sent, pos: M.pos, hits: live, pend: true });
   for (const h of M.history) items.push(h);
   const list = open ? items.slice(0, 6).map((pg) => `<div class="lp-g"><span>${tm(pg.at)} · ping ${pg.n || '—'} · ${pg.hits.length} RPT</span></div>${pingRows(pg, pg.pend ? pg.hits : null)}`).join('')
-    : (items[0] ? `<div class="lp-one">${items[0].hits.length ? items[0].hits.slice(0, 3).map((h) => `<span style="color:${snrColor(h.dn)}">${esc(repName(h.id))} ${nf(h.dn, 1)}</span>`).join(' · ') : 'ostatni ping: brak odpowiedzi'}</div>` : '');
+    : (items[0] ? `<div class="lp-one">${items[0].hits.length ? items[0].hits.slice(0, 3).map((h) => `<div class="lp-mini"><i style="background:${snrColor(h.dn)}"></i><span>${esc(repName(h.id))}</span><b style="color:${snrColor(h.dn)}">${h.dn > 0 ? '+' : ''}${nf(h.dn, 1)}</b><small>${km(items[0].pos, repPos(h.id))}</small></div>`).join('') + (items[0].hits.length > 3 ? `<div class="lp-more">+ ${items[0].hits.length - 3} więcej</div>` : '') : '<span style="color:#F09A7A">ostatni ping: brak odpowiedzi</span>'}</div>` : '');
   el.innerHTML = hdr + (open ? `<div class="lp-list">${list || '<div class="lp-miss">Jeszcze nie było pingów w tej sesji.</div>'}</div>` : list);
 }
 document.addEventListener('click', (e) => { if (e.target.closest('#lpToggle')) { store.set('lpOpen', !store.get('lpOpen', true)); drawBar(); } });

@@ -70,6 +70,10 @@ radiem przez Web Bluetooth (wybór radia w oknie systemowym).
 
 ## Historia zmian
 
+### 0.17.4
+- Mapper: naprawione — podczas mapowania (zwłaszcza przy wyłączonych kratkach) nie rysowały się kratki z bieżącej sesji.
+- Panel „Ostatnie pingi” zwinięty: każdy repeater z ostatniego pingu w osobnym wierszu (nazwa, SNR, odległość), najwyżej 3 + „więcej”.
+
 ### 0.17.3
 - LOS do repeatera i Zasięg LOS: przełączniki warstw — punkty repeaterów i nazwy repeaterów (wybrany repeater zawsze widoczny).
 

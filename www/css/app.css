@@ -400,7 +400,11 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .lp-snr { padding: 2px 7px; border-radius: 7px; color: #0E1512; font: 700 13px var(--mono); }
 .lp-d { display: flex; flex-direction: column; align-items: flex-end; white-space: nowrap; } .lp-d b { font: 500 13px var(--mono); } .lp-d small { font: 400 10.5px var(--mono); color: var(--muted); }
 .lp-miss { padding: 6px 12px 8px; font-size: 12px; color: #F09A7A; }
-.lp-one { padding: 0 12px 10px; font: 400 12px var(--mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lp-one { padding: 0 12px 8px; display: flex; flex-direction: column; gap: 3px; font-size: 12px; }
+.lp-mini { display: grid; grid-template-columns: 4px minmax(0, 1fr) auto 62px; gap: 8px; align-items: center; }
+.lp-mini i { width: 4px; height: 14px; border-radius: 2px; } .lp-mini span { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lp-mini b { font: 700 12px var(--mono); } .lp-mini small { font: 400 11px var(--mono); color: var(--muted); text-align: right; }
+.lp-more { font: 400 11px var(--mono); color: var(--muted); padding-left: 12px; }
 
 .upd { position: fixed; left: 12px; right: 12px; top: calc(10px + var(--sat)); z-index: 30; display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 14px; background: #1F3A2C; border: 1px solid #2F5A44; font-size: 14px; }
 .upd span { flex: 1; } .upd button { border: 0; border-radius: 10px; min-height: 36px; padding: 0 12px; font-weight: 700; }
