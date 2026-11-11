@@ -7,7 +7,7 @@
 <meta name="color-scheme" content="dark">
 <title>MeshSpeed</title>
 <link rel="stylesheet" href="vendor/leaflet.css">
-<link rel="stylesheet" href="css/app.css?v=0.17.4">
+<link rel="stylesheet" href="css/app.css?v=0.18.0">
 </head>
 <body>
 <div id="app">
@@ -241,6 +241,8 @@
       <div class="card"><div class="msg"><span class="who">Jacek</span><div class="bubble">Ktoś słyszy z okolic Skrzycznego?</div><div class="meta" id="metaPreview"></div></div></div>
       <span class="label">POKAZUJ POD WIADOMOŚCIĄ</span>
       <div class="card rows" id="metaToggles"></div>
+      <span class="label" id="notifLabel" hidden>POWIADOMIENIA (TELEFON I ANDROID AUTO)</span>
+      <div class="card rows" id="notifRows" hidden><div class="r"><span class="k">Powiadamiaj o<small>Android Auto czyta je i pozwala odpowiedzieć głosem</small></span><select id="notifMode" aria-label="Powiadamiaj o"><option value="all">wszystkich wiadomościach</option><option value="dm">prywatnych i wzmiankach</option><option value="off">niczym</option></select></div></div>
     </div>
   </section>
 
@@ -482,6 +484,6 @@
 <script src="vendor/capacitor-core.js"></script>
 <script src="vendor/bluetooth-le.js"></script>
 <script src="vendor/leaflet.js"></script>
-<script type="module" src="js/app.js?v=0.17.4"></script>
+<script type="module" src="js/app.js?v=0.18.0"></script>
 </body>
 </html>

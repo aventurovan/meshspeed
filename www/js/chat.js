@@ -54,6 +54,7 @@ export async function markRead(key) {
   if (c && c.unread) { c.unread = 0; await db.putConv(c); chat.emit('convs'); }
 }
 export const closeConv = () => { openConv = null; };
+export const openConvKey = () => openConv;
 export const sortedConvs = () => [...C.convs.values()].sort((a, b) => (b.lastTs || 0) - (a.lastTs || 0));
 export const getMessages = (key) => db.getMsgs(key);
 

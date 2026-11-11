@@ -16,8 +16,9 @@ import { initTrackerUi, renderZrzut, checkOnMapper } from './ui-tracker.js';
 import { initRadioUi, renderRadio } from './ui-radio.js';
 import { initRadioExt, renderUstLok, renderUstPol, renderUstInfo, locShort } from './ui-radioext.js';
 import { initUpdate, check as checkUpdate, U, ANDROID, hasUpdate } from './update.js';
+import { renderNotifSetting } from './car.js';
 
-export const VERSION = '0.17.4';
+export const VERSION = '0.18.0';
 
 /* ---------- ikony (jedna ścieżka SVG każda) ---------- */
 const I = {
@@ -63,7 +64,7 @@ function show(name, push = true) {
   if (name === 'bateria') renderBateria();
   if (name === 'czaty') renderCzaty();
   if (name === 'wezly') renderWezly();
-  if (name === 'ustczaty') renderUstCzaty();
+  if (name === 'ustczaty') { renderUstCzaty(); renderNotifSetting(); }
   if (name === 'ustwezly') renderUstWezly();
   if (name === 'ustnarz') renderUstNarz();
   if (name === 'narzedzia') renderNarzedzia();

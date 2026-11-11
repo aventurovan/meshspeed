@@ -37,6 +37,7 @@ www/                 aplikacja (HTML/CSS/JS bez frameworka i bez budowania)
   js/ui-radio.js     ekran Nazwa i radio (preset SF6, parametry, strojenie, okno SF8)
   js/ui-radioext.js  lokalizacja i telemetria, połączenie i bezpieczeństwo, informacje o radiu
   js/update.js       sprawdzanie nowej wersji APK (Android)
+  js/car.js          Android: stan dla Android Auto, powiadomienia o wiadomościach, praca w tle (wtyczka MeshCar)
   js/app.js          ekrany i nawigacja
   vendor/            Capacitor i wtyczka Bluetooth (kopie z node_modules)
   fonts/             IBM Plex Sans/Mono (licencja OFL w OFL-IBM-Plex.txt)
@@ -69,6 +70,15 @@ Pulpit, advert, Ustawienia i ponowne łączenie. W Chrome na komputerze aplikacj
 radiem przez Web Bluetooth (wybór radia w oknie systemowym).
 
 ## Historia zmian
+
+### 0.18.0 — Android Auto (Android)
+- Android Auto (Car App Library, kategoria POI): ekran główny z listą (wiersz Mappera + ostatnio usłyszane repeatery)
+  i mapą z punktami, Discovery (oczekiwanie, wynik z mapą), szczegóły repeatera (Discovery, Nawiguj),
+  Mapper (start, zatrzymanie dwoma dotknięciami, ostatnie pingi). Stan z aplikacji co ≤ 2 s, ekrany odświeżane co ≥ 4 s.
+- Powiadomienia o wiadomościach (MessagingStyle) z odpowiedzią i „przeczytane” — działają na telefonie i w Android Auto
+  (czytanie i odpowiedź głosem). Ustawienia → Czaty: wszystkie / prywatne i wzmianki / żadne.
+- Stałe powiadomienie „MeshSpeed połączony z radiem” (usługa pierwszoplanowa), gdy radio jest połączone.
+- Wymaga w Android Auto: Ustawienia → 10× „Wersja” → ⋮ Ustawienia dewelopera → „Nieznane źródła”.
 
 ### 0.17.4
 - Mapper: naprawione — podczas mapowania (zwłaszcza przy wyłączonych kratkach) nie rysowały się kratki z bieżącej sesji.
