@@ -1,0 +1,141 @@
+/* MeshSpeed — Android: wtyczka MeshCar (Android Auto, powiadomienia o wiadomościach, praca w tle).
+ * Aplikacja co kilka sekund podaje stan do auta; z auta i z powiadomień wracają akcje (Discovery, Mapper, odpowiedź). */
+import { radio, R, nearMin } from './radio.js';
+import { ble } from './ble.js';
+import { nodeCode } from './protocol.js';
+import { chat, C, sendText, markRead, openConvKey, getMessages } from './chat.js';
+import { mapper, M, start, stop, presetIssue, repName, repPos, myPos } from './mapper.js';
+import { D, tools, discover } from './tools.js';
+import { distBearing, fmtDist, nf, ago, store, battPct } from './util.js';
+
+const Cap = window.Capacitor;
+const ANDROID = !!(Cap && Cap.isNativePlatform && Cap.isNativePlatform() && Cap.getPlatform() === 'android');
+const Car = ANDROID ? Cap.registerPlugin('MeshCar') : null;
+export const carAvailable = () => !!Car;
+
+const DIRS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+const where = (pos, me) => { if (!pos || !me) return ''; const d = distBearing(me, pos); return `${fmtDist(d.dist)} ${d.dir}`; };
+const hhmm = (ts) => new Date(ts).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' });
+const bytes = () => (R.dev && R.dev.pathBytes) || 2;
+
+/* repeater po kodzie z nagłówka trasy albo po 8 bajtach klucza */
+function repByCode(code) {
+  const c = [...R.contacts.values()].find((x) => nodeCode(x.pubKey, bytes()) === code);
+  if (c) return { id: c.pubKey.slice(0, 16), name: c.name, lat: c.lat || c.lon ? c.lat : null, lon: c.lat || c.lon ? c.lon : null };
+  const r = [...M.reps.values()].find((x) => x.id.toUpperCase().startsWith(code));
+  return r ? { id: r.id, name: r.name || code, lat: r.lat, lon: r.lon } : { id: code.toLowerCase(), name: code, lat: null, lon: null };
+}
+function heardReps(me) {
+  const win = nearMin() * 60000, now = Date.now(), out = [];
+  for (const [code, v] of R.heard) {
+    if (now - v.ts > win) continue;
+    const r = repByCode(code), pos = r.lat != null ? { lat: r.lat, lon: r.lon } : null;
+    out.push({ name: r.name, snr: v.snr, ts: v.ts, ...(pos || {}),
+      sub: [where(pos, me), ago(v.ts), 'bezpośrednio'].filter(Boolean).join(' · '),
+      details: [['SNR u Ciebie', `${nf(v.snr, 1)} dB`], ['Odległość i kierunek', where(pos, me) || 'brak pozycji'], ['Ostatnio usłyszany', `${hhmm(v.ts)} · ${ago(v.ts)}`], ['Kod', code]] });
+  }
+  return out.sort((a, b) => (b.ts - a.ts) || (b.snr - a.snr));
+}
+function discoveryState(me) {
+  const last = D.last;
+  if (!last) return { at: 0, running: D.running, hits: [] };
+  const hits = last.hits.map((h) => {
+    const pos = repPos(h.key) || (h.contact && (h.contact.lat || h.contact.lon) ? h.contact : null);
+    return { name: h.name || repName(h.key) || h.code, snr: h.snr, ...(pos ? { lat: pos.lat, lon: pos.lon } : {}),
+      sub: [`u rpt ${nf(h.up, 1)}`, where(pos, me)].filter(Boolean).join(' · '),
+      details: [['SNR u Ciebie / u repeatera', `${nf(h.snr, 1)} / ${nf(h.up, 1)} dB`], ['Odległość i kierunek', where(pos, me) || 'brak pozycji'], ['Odpowiedział', hhmm(last.at)], ['Kod', h.code]] };
+  });
+  const answered = new Set(last.hits.map((h) => h.code));
+  const missing = heardReps(me).filter((r) => !answered.has(r.details[3][1])).map((r) => r.name).slice(0, 4).join(', ');
+  return { at: last.at, running: D.running, hits, missing };
+}
+function mapperState() {
+  const left = M.running && !M.paused ? Math.max(0, Math.ceil((M.nextAt - Date.now()) / 1000)) : null;
+  const st = M.running ? (M.paused ? 'pauza' : 'aktywny') : 'wyłączony';
+  const last = M.last;
+  const lastShort = last ? (last.hits.length ? last.hits.slice(0, 2).map((h) => `${repName(h.id)} ${nf(h.dn, 1)}`).join(', ') : 'brak odpowiedzi') : '—';
+  return { running: M.running, state: st,
+    line: M.running ? `${M.stats.sent} pingi · ${M.stats.hit} traf. · ${left != null ? `następny za ${left} s` : 'czekam na ruch'}` : (presetIssue() ? 'niedostępny: ' + presetIssue().split('.')[0] : 'dotknij, żeby włączyć'),
+    short: `${M.stats.sent} pingów · ${M.stats.hit} trafionych`, ready: `ping co ${M.interval} s · GPS ${store.get('mapGps', 'phone') === 'radio' ? 'radia' : 'telefonu'}`, lastShort };
+}
+function pingsState() {
+  const out = [];
+  for (const p of M.history.slice(0, 6)) {
+    const t = new Date(p.at).toLocaleTimeString('pl-PL');
+    if (!p.hits.length) out.push({ name: 'brak odpowiedzi', sub: `ping ${p.n || '—'} · ${t}` });
+    for (const h of p.hits) { const pos = repPos(h.id); out.push({ name: repName(h.id), snr: h.dn, sub: `ping ${p.n || '—'} · ${t} · u rpt ${nf(h.up, 1)}${pos ? ' · ' + where(pos, p.pos) : ''}` }); }
+  }
+  return out.slice(0, 6);
+}
+
+let pushT = 0, lastPush = 0;
+function push() {
+  if (!Car) return;
+  const wait = Math.max(0, 2000 - (Date.now() - lastPush));
+  clearTimeout(pushT);
+  pushT = setTimeout(() => {
+    lastPush = Date.now();
+    const me = myPos();
+    Car.update({ connected: !!R.connected, me: me || {}, mapper: mapperState(), reps: heardReps(me).slice(0, 8), discovery: discoveryState(me), pings: pingsState() }).catch(() => {});
+  }, wait);
+}
+
+/* ---------- powiadomienia o wiadomościach (telefon + Android Auto) ---------- */
+async function notifyFor(m) {
+  if (!Car || m.mine) return;
+  const mode = store.get('notifMode', 'all');
+  const conv = C.convs.get(m.conv);
+  if (!conv || mode === 'off') return;
+  const mention = R.self && m.text.includes('@[' + R.self.name + ']');
+  if (mode === 'dm' && conv.kind === 'ch' && !mention) return;
+  if (!document.hidden && openConvKey() === m.conv) return; // rozmowa jest otwarta na ekranie
+  let msgs = [];
+  try { msgs = (await getMessages(m.conv)).slice(-5); } catch { msgs = [m]; }
+  Car.notifyConversation({ conv: m.conv, title: conv.title || 'MeshSpeed', group: conv.kind === 'ch',
+    messages: msgs.map((x) => ({ sender: x.mine ? 'Ty' : x.from || '?', text: x.text, ts: x.ts, mine: !!x.mine })) }).catch(() => {});
+}
+const seen = new Set();
+if (Car) {
+  chat.on('msg', (m) => {
+    const id = m.conv + '|' + m.ts + '|' + m.from;
+    if (m.mine || seen.has(id) || Date.now() - m.ts > 60000) return;
+    seen.add(id); if (seen.size > 300) seen.clear();
+    notifyFor(m);
+  });
+  chat.on('convs', () => { const k = openConvKey(); if (k) Car.clearConversation({ conv: k }).catch(() => {}); });
+
+  /* akcje z auta i z powiadomień */
+  Car.addListener('action', async (e) => {
+    const d = e.data || {};
+    try {
+      if (e.type === 'discovery') { if (!D.running) await discover(); }
+      else if (e.type === 'mapperStart') { if (!M.running) await start(); }
+      else if (e.type === 'mapperStop') { if (M.running) stop('zatrzymane w Android Auto'); }
+      else if (e.type === 'reply') { const conv = C.convs.get(d.conv); if (conv && d.text) { await sendText(conv, d.text); await markRead(d.conv); Car.clearConversation({ conv: d.conv }).catch(() => {}); } }
+      else if (e.type === 'read') await markRead(d.conv);
+    } catch { /* błąd pokaże stan w aucie */ }
+    push();
+  });
+
+  /* praca w tle: stałe powiadomienie, gdy radio jest połączone */
+  let keep = false;
+  const keepText = () => `${(R.self && R.self.name) || (ble.device && ble.device.name) || 'radio'}${R.battMv ? ` · bateria ${battPct(R.battMv)}%` : ''}${M.running ? ` · mapowanie: ${M.stats.sent} pingów` : ''}`;
+  ble.on('state', async (s) => {
+    if (s === 'on' && !keep) { keep = true; await Car.requestNotifications().catch(() => {}); Car.startKeepAlive({ text: keepText() }).catch(() => {}); }
+    if (s === 'off' && keep) { keep = false; Car.stopKeepAlive().catch(() => {}); }
+  });
+  setInterval(() => { if (keep) Car.startKeepAlive({ text: keepText() }).catch(() => {}); }, 60000);
+
+  for (const [em, ev] of [[radio, 'change'], [mapper, 'change'], [mapper, 'ping'], [tools, 'discovery'], [ble, 'state']]) em.on(ev, push);
+  setInterval(push, 5000);
+  push();
+}
+
+/* ustawienie powiadomień (Ustawienia → Czaty) — tylko w aplikacji na Androidzie */
+export function renderNotifSetting() {
+  const el = document.getElementById('notifRows');
+  if (!el) return;
+  el.hidden = !Car; document.getElementById('notifLabel').hidden = !Car;
+  document.getElementById('notifMode').value = store.get('notifMode', 'all');
+}
+document.addEventListener('change', (e) => { if (e.target.id === 'notifMode') store.set('notifMode', e.target.value); });
