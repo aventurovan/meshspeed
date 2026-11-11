@@ -72,8 +72,8 @@ function drawHex() {
     c.n++; c.last = Math.max(c.last, ts); if (who) c.who.add(who);
     if (rpt) { c.hits++; if (c.best === null || snr > c.best) c.best = snr; const e = c.reps.get(rpt); if (!e || snr > e) c.reps.set(rpt, snr); } else c.miss++;
   };
-  // podczas mapowania tylko kratki z bieżącej sesji; po zatrzymaniu (i przy włączonych kratkach) także wszystkie z bazy
-  if (!M.running && store.get('mapHex', true)) for (const p of PTS) add(p[P.LAT], p[P.LON], p[P.RPT], p[P.SNR], p[P.TS], USERS.get(p[P.USER]));
+  // kratki z bieżącej sesji zawsze; przełącznik kratek dokłada wszystkie z bazy (start mapowania go wyłącza, stop włącza — można zmienić w trakcie)
+  if (store.get('mapHex', true)) for (const p of PTS) add(p[P.LAT], p[P.LON], p[P.RPT], p[P.SNR], p[P.TS], USERS.get(p[P.USER]));
   for (const p of M.points) { if (p.hits.length) p.hits.forEach((h) => add(p.lat, p.lon, h.id, h.dn, Date.now() / 1000, M.nick)); else add(p.lat, p.lon, null, null, Date.now() / 1000, M.nick); }
   for (const c of [...cells.values()].sort((a, b) => (a.best ?? -1e9) - (b.best ?? -1e9))) {
     const style = c.best === null ? { renderer: canvas, stroke: false, fillColor: '#8a99a3', fillOpacity: 0.3 }
@@ -213,7 +213,11 @@ mapper.on('ping', (last) => {
   drawPoints();
 });
 let wasRunning = false;
-mapper.on('change', () => { if (M.running !== wasRunning) { wasRunning = M.running; scheduleHex(); } if (current() === 'mapper') draw(); });
+mapper.on('change', () => {
+  if (M.running !== wasRunning) { wasRunning = M.running; store.set('mapHex', !M.running); syncHexBtn(); scheduleHex(); }
+  if (current() === 'mapper') draw();
+});
+function syncHexBtn() { const b = document.querySelector('#mapMap .map-ico'); if (b) { const on = store.get('mapHex', true); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); } }
 setInterval(() => { if (current() === 'mapper' && M.running) draw(); }, 1000);
 
 $('mpStart').addEventListener('click', async () => {

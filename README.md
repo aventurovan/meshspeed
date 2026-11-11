@@ -71,6 +71,10 @@ radiem przez Web Bluetooth (wybór radia w oknie systemowym).
 
 ## Historia zmian
 
+### 0.18.4
+- Mapper: przełącznik kratek działa także w trakcie mapowania — włączony pokazuje wszystkie kratki z bazy razem z kratkami sesji.
+  Start mapowania sam go wyłącza (tylko sesja), zatrzymanie sam włącza.
+
 ### 0.18.3
 - Mapper: progi jak w Mapperze SF6 — przy ustawieniu „co 20 s”: do 50 km/h co 20 s, 51–70 km/h co 15 s, powyżej 70 km/h co 10 s;
   pozostałe interwały (30–60 s) stałe. Usunięta opcja „auto” z 0.18.2.
