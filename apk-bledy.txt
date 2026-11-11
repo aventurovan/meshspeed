@@ -1,0 +1,90 @@
+81:Note: Some input files use unchecked or unsafe operations.
+82:Note: Recompile with -Xlint:unchecked for details.
+100:warning: [options] source value 8 is obsolete and will be removed in a future release
+101:warning: [options] target value 8 is obsolete and will be removed in a future release
+102:warning: [options] To suppress warnings about obsolete options, use -Xlint:-options.
+103:Note: Some input files use or override a deprecated API.
+104:Note: Recompile with -Xlint:deprecation for details.
+195:w: file:///home/runner/work/meshspeed/meshspeed/node_modules/@capacitor-community/bluetooth-le/android/src/main/java/com/capacitorjs/community/plugins/bluetoothle/BluetoothLe.kt:187:40 'fun enable(): Boolean' is deprecated. Deprecated in Java.
+196:w: file:///home/runner/work/meshspeed/meshspeed/node_modules/@capacitor-community/bluetooth-le/android/src/main/java/com/capacitorjs/community/plugins/bluetoothle/BluetoothLe.kt:198:40 'fun disable(): Boolean' is deprecated. Deprecated in Java.
+197:w: file:///home/runner/work/meshspeed/meshspeed/node_modules/@capacitor-community/bluetooth-le/android/src/main/java/com/capacitorjs/community/plugins/bluetoothle/Device.kt:192:22 This declaration overrides a deprecated member but is not marked as deprecated itself. Add the '@Deprecated' annotation or suppress the diagnostic.
+198:w: file:///home/runner/work/meshspeed/meshspeed/node_modules/@capacitor-community/bluetooth-le/android/src/main/java/com/capacitorjs/community/plugins/bluetoothle/Device.kt:200:19 'fun onCharacteristicRead(p0: BluetoothGatt!, p1: BluetoothGattCharacteristic!, p2: Int): Unit' is deprecated. Deprecated in Java.
+199:w: file:///home/runner/work/meshspeed/meshspeed/node_modules/@capacitor-community/bluetooth-le/android/src/main/java/com/capacitorjs/community/plugins/bluetoothle/Device.kt:203:43 'var value: ByteArray!' is deprecated. Deprecated in Java.
+200:w: file:///home/runner/work/meshspeed/meshspeed/node_modules/@capacitor-community/bluetooth-le/android/src/main/java/com/capacitorjs/community/plugins/bluetoothle/Device.kt:247:22 This declaration overrides a deprecated member but is not marked as deprecated itself. Add the '@Deprecated' annotation or suppress the diagnostic.
+201:w: file:///home/runner/work/meshspeed/meshspeed/node_modules/@capacitor-community/bluetooth-le/android/src/main/java/com/capacitorjs/community/plugins/bluetoothle/Device.kt:255:19 'fun onCharacteristicChanged(p0: BluetoothGatt!, p1: BluetoothGattCharacteristic!): Unit' is deprecated. Deprecated in Java.
+202:w: file:///home/runner/work/meshspeed/meshspeed/node_modules/@capacitor-community/bluetooth-le/android/src/main/java/com/capacitorjs/community/plugins/bluetoothle/Device.kt:257:39 'var value: ByteArray!' is deprecated. Deprecated in Java.
+203:w: file:///home/runner/work/meshspeed/meshspeed/node_modules/@capacitor-community/bluetooth-le/android/src/main/java/com/capacitorjs/community/plugins/bluetoothle/Device.kt:276:22 This declaration overrides a deprecated member but is not marked as deprecated itself. Add the '@Deprecated' annotation or suppress the diagnostic.
+204:w: file:///home/runner/work/meshspeed/meshspeed/node_modules/@capacitor-community/bluetooth-le/android/src/main/java/com/capacitorjs/community/plugins/bluetoothle/Device.kt:284:19 'fun onDescriptorRead(p0: BluetoothGatt!, p1: BluetoothGattDescriptor!, p2: Int): Unit' is deprecated. Deprecated in Java.
+205:w: file:///home/runner/work/meshspeed/meshspeed/node_modules/@capacitor-community/bluetooth-le/android/src/main/java/com/capacitorjs/community/plugins/bluetoothle/Device.kt:288:39 'var value: ByteArray!' is deprecated. Deprecated in Java.
+206:w: file:///home/runner/work/meshspeed/meshspeed/node_modules/@capacitor-community/bluetooth-le/android/src/main/java/com/capacitorjs/community/plugins/bluetoothle/Device.kt:438:40 'fun <T : Parcelable!> getParcelableExtra(p0: String!): T?' is deprecated. Deprecated in Java.
+207:w: file:///home/runner/work/meshspeed/meshspeed/node_modules/@capacitor-community/bluetooth-le/android/src/main/java/com/capacitorjs/community/plugins/bluetoothle/Device.kt:596:28 'var value: ByteArray!' is deprecated. Deprecated in Java.
+208:w: file:///home/runner/work/meshspeed/meshspeed/node_modules/@capacitor-community/bluetooth-le/android/src/main/java/com/capacitorjs/community/plugins/bluetoothle/Device.kt:598:41 'fun writeCharacteristic(p0: BluetoothGattCharacteristic!): Boolean' is deprecated. Deprecated in Java.
+209:w: file:///home/runner/work/meshspeed/meshspeed/node_modules/@capacitor-community/bluetooth-le/android/src/main/java/com/capacitorjs/community/plugins/bluetoothle/Device.kt:672:24 'var value: ByteArray!' is deprecated. Deprecated in Java.
+210:w: file:///home/runner/work/meshspeed/meshspeed/node_modules/@capacitor-community/bluetooth-le/android/src/main/java/com/capacitorjs/community/plugins/bluetoothle/Device.kt:673:45 'fun writeDescriptor(p0: BluetoothGattDescriptor!): Boolean' is deprecated. Deprecated in Java.
+211:w: file:///home/runner/work/meshspeed/meshspeed/node_modules/@capacitor-community/bluetooth-le/android/src/main/java/com/capacitorjs/community/plugins/bluetoothle/Device.kt:742:24 'var value: ByteArray!' is deprecated. Deprecated in Java.
+212:w: file:///home/runner/work/meshspeed/meshspeed/node_modules/@capacitor-community/bluetooth-le/android/src/main/java/com/capacitorjs/community/plugins/bluetoothle/Device.kt:743:41 'fun writeDescriptor(p0: BluetoothGattDescriptor!): Boolean' is deprecated. Deprecated in Java.
+216:FAILURE: Build failed with an exception.
+218:* What went wrong:
+219:Execution failed for task ':app:processReleaseResources'.
+222:     ERROR: /home/runner/work/meshspeed/meshspeed/android/app/src/main/AndroidManifest.xml:28:9-120: AAPT: error: resource xml/automotive_app_desc (aka pl.meshcoresouth.meshspeed:xml/automotive_app_desc) not found.
+----
+> Task :capacitor-secure-storage-plugin:extractDeepLinksRelease
+> Task :capacitor-secure-storage-plugin:processReleaseManifest
+> Task :app:processReleaseMainManifest
+> Task :app:processReleaseManifest
+> Task :app:processReleaseManifestForPackage
+> Task :capacitor-android:compileReleaseLibraryResources
+> Task :capacitor-app:compileReleaseLibraryResources
+> Task :capacitor-community-background-geolocation:compileReleaseLibraryResources
+> Task :capacitor-community-bluetooth-le:compileReleaseLibraryResources
+> Task :capacitor-community-keep-awake:compileReleaseLibraryResources
+> Task :capacitor-cordova-android-plugins:compileReleaseLibraryResources
+> Task :capacitor-secure-storage-plugin:compileReleaseLibraryResources
+> Task :capacitor-community-bluetooth-le:compileReleaseKotlin
+> Task :app:processReleaseResources FAILED
+
+> Task :capacitor-community-bluetooth-le:compileReleaseKotlin
+w: file:///home/runner/work/meshspeed/meshspeed/node_modules/@capacitor-community/bluetooth-le/android/src/main/java/com/capacitorjs/community/plugins/bluetoothle/BluetoothLe.kt:187:40 'fun enable(): Boolean' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/meshspeed/meshspeed/node_modules/@capacitor-community/bluetooth-le/android/src/main/java/com/capacitorjs/community/plugins/bluetoothle/BluetoothLe.kt:198:40 'fun disable(): Boolean' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/meshspeed/meshspeed/node_modules/@capacitor-community/bluetooth-le/android/src/main/java/com/capacitorjs/community/plugins/bluetoothle/Device.kt:192:22 This declaration overrides a deprecated member but is not marked as deprecated itself. Add the '@Deprecated' annotation or suppress the diagnostic.
+w: file:///home/runner/work/meshspeed/meshspeed/node_modules/@capacitor-community/bluetooth-le/android/src/main/java/com/capacitorjs/community/plugins/bluetoothle/Device.kt:200:19 'fun onCharacteristicRead(p0: BluetoothGatt!, p1: BluetoothGattCharacteristic!, p2: Int): Unit' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/meshspeed/meshspeed/node_modules/@capacitor-community/bluetooth-le/android/src/main/java/com/capacitorjs/community/plugins/bluetoothle/Device.kt:203:43 'var value: ByteArray!' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/meshspeed/meshspeed/node_modules/@capacitor-community/bluetooth-le/android/src/main/java/com/capacitorjs/community/plugins/bluetoothle/Device.kt:247:22 This declaration overrides a deprecated member but is not marked as deprecated itself. Add the '@Deprecated' annotation or suppress the diagnostic.
+w: file:///home/runner/work/meshspeed/meshspeed/node_modules/@capacitor-community/bluetooth-le/android/src/main/java/com/capacitorjs/community/plugins/bluetoothle/Device.kt:255:19 'fun onCharacteristicChanged(p0: BluetoothGatt!, p1: BluetoothGattCharacteristic!): Unit' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/meshspeed/meshspeed/node_modules/@capacitor-community/bluetooth-le/android/src/main/java/com/capacitorjs/community/plugins/bluetoothle/Device.kt:257:39 'var value: ByteArray!' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/meshspeed/meshspeed/node_modules/@capacitor-community/bluetooth-le/android/src/main/java/com/capacitorjs/community/plugins/bluetoothle/Device.kt:276:22 This declaration overrides a deprecated member but is not marked as deprecated itself. Add the '@Deprecated' annotation or suppress the diagnostic.
+w: file:///home/runner/work/meshspeed/meshspeed/node_modules/@capacitor-community/bluetooth-le/android/src/main/java/com/capacitorjs/community/plugins/bluetoothle/Device.kt:284:19 'fun onDescriptorRead(p0: BluetoothGatt!, p1: BluetoothGattDescriptor!, p2: Int): Unit' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/meshspeed/meshspeed/node_modules/@capacitor-community/bluetooth-le/android/src/main/java/com/capacitorjs/community/plugins/bluetoothle/Device.kt:288:39 'var value: ByteArray!' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/meshspeed/meshspeed/node_modules/@capacitor-community/bluetooth-le/android/src/main/java/com/capacitorjs/community/plugins/bluetoothle/Device.kt:438:40 'fun <T : Parcelable!> getParcelableExtra(p0: String!): T?' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/meshspeed/meshspeed/node_modules/@capacitor-community/bluetooth-le/android/src/main/java/com/capacitorjs/community/plugins/bluetoothle/Device.kt:596:28 'var value: ByteArray!' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/meshspeed/meshspeed/node_modules/@capacitor-community/bluetooth-le/android/src/main/java/com/capacitorjs/community/plugins/bluetoothle/Device.kt:598:41 'fun writeCharacteristic(p0: BluetoothGattCharacteristic!): Boolean' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/meshspeed/meshspeed/node_modules/@capacitor-community/bluetooth-le/android/src/main/java/com/capacitorjs/community/plugins/bluetoothle/Device.kt:672:24 'var value: ByteArray!' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/meshspeed/meshspeed/node_modules/@capacitor-community/bluetooth-le/android/src/main/java/com/capacitorjs/community/plugins/bluetoothle/Device.kt:673:45 'fun writeDescriptor(p0: BluetoothGattDescriptor!): Boolean' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/meshspeed/meshspeed/node_modules/@capacitor-community/bluetooth-le/android/src/main/java/com/capacitorjs/community/plugins/bluetoothle/Device.kt:742:24 'var value: ByteArray!' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/meshspeed/meshspeed/node_modules/@capacitor-community/bluetooth-le/android/src/main/java/com/capacitorjs/community/plugins/bluetoothle/Device.kt:743:41 'fun writeDescriptor(p0: BluetoothGattDescriptor!): Boolean' is deprecated. Deprecated in Java.
+
+[Incubating] Problems report is available at: file:///home/runner/work/meshspeed/meshspeed/android/build/reports/problems/problems-report.html
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':app:processReleaseResources'.
+> A failure occurred while executing com.android.build.gradle.internal.res.LinkApplicationAndroidResourcesTask$TaskAction
+   > Android resource linking failed
+     ERROR: /home/runner/work/meshspeed/meshspeed/android/app/src/main/AndroidManifest.xml:28:9-120: AAPT: error: resource xml/automotive_app_desc (aka pl.meshcoresouth.meshspeed:xml/automotive_app_desc) not found.
+         
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights.
+> Get more help at https://help.gradle.org.
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 9.0.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/8.14.3/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD FAILED in 2m 16s
+122 actionable tasks: 122 executed
