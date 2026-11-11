@@ -7,7 +7,7 @@ import { darkTiles } from './util.js';
 let toast = alert, current = () => '';
 export function initMapperUi(o) { ({ toast, current } = o); }
 
-$('mpInt').innerHTML = INTERVALS.map((s) => `<option value="${s}">${s ? `co ${s} s` : 'auto (prędkość)'}</option>`).join('');
+$('mpInt').innerHTML = INTERVALS.map((s) => `<option value="${s}">co ${s} s</option>`).join('');
 $('mpInt').addEventListener('change', () => setInterval_(+$('mpInt').value));
 $('mpGps').addEventListener('change', () => setGpsSource($('mpGps').value));
 export function leaveMapper() { previewGps(false); }
@@ -185,7 +185,7 @@ function draw() {
   $('mpLast').hidden = true; // wynik pingu jest na belce nad mapą
   const srv = M.srv.state === 'err' ? `<span style="color:var(--bad)">serwer: ${esc(M.srv.msg)}</span>` : M.srv.msg ? esc(M.srv.msg) : 'serwer OK';
   const acct = M.token ? `konto: ${esc(M.nick)}${M.role === 'admin' ? ' (admin)' : ''}` : M.acctErr ? `<span style="color:var(--bad)">konto: ${esc(M.acctErr)}</span>` : 'konto: logowanie…';
-  $('mpLine').innerHTML = `${acct} · ${M.queue.length ? `w kolejce ${M.queue.length} · ` : ''}${srv} · interwał ${M.interval ? M.interval + ' s' : `auto: teraz ${effInterval()} s${M.speed != null ? ` przy ${Math.round(M.speed)} km/h` : ''}`} · pauza po 4 pingach bez ruchu`;
+  $('mpLine').innerHTML = `${acct} · ${M.queue.length ? `w kolejce ${M.queue.length} · ` : ''}${srv} · interwał ${M.interval === 20 ? `20 s wg prędkości (teraz ${effInterval()} s${M.speed != null ? ` przy ${Math.round(M.speed)} km/h` : ''})` : M.interval + ' s'} · pauza po 4 pingach bez ruchu`;
   $('mpInt').value = String(M.interval);
   $('mpGps').value = gpsSource();
   const btn = $('mpStart');

@@ -71,6 +71,10 @@ radiem przez Web Bluetooth (wybór radia w oknie systemowym).
 
 ## Historia zmian
 
+### 0.18.3
+- Mapper: progi jak w Mapperze SF6 — przy ustawieniu „co 20 s”: do 50 km/h co 20 s, 51–70 km/h co 15 s, powyżej 70 km/h co 10 s;
+  pozostałe interwały (30–60 s) stałe. Usunięta opcja „auto” z 0.18.2.
+
 ### 0.18.2
 - Mapper: interwał „auto (prędkość)” (domyślny) — od 60 km/h co 20 s, 30–60 km/h co 30 s, 10–30 km/h co 40 s, poniżej co 60 s;
   prędkość z GPS (albo z kolejnych odczytów), widoczna w panelu i w linii stanu. Stałe interwały 20–60 s bez zmian.

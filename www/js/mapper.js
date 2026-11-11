@@ -12,20 +12,19 @@ import { Emitter, hex, s8, store, distBearing } from './util.js';
 export const mapper = new Emitter(); // zdarzenia: change, ping (wynik pingu)
 const ONSITE = /(^|\.)meshcoresouth\.pl$/.test(location.hostname);
 export const API = ONSITE ? '/mapper/api.php' : 'https://meshcoresouth.pl/mapper/api.php';
-export const INTERVALS = [0, 20, 30, 40, 50, 60]; // 0 = automatycznie wg prędkości
-/* interwał automatyczny: szybciej jedziesz — częściej ping (gęstość punktów na trasie), nigdy częściej niż co 20 s */
-export const SPEED_STEPS = [[60, 20], [30, 30], [10, 40], [0, 60]]; // [od km/h, co ile s]
+export const INTERVALS = [20, 30, 40, 50, 60];
+/* jak w Mapperze SF6: przy ustawieniu „co 20 s” interwał skraca się z prędkością —
+   do 50 km/h co 20 s, 51–70 km/h co 15 s, powyżej 70 km/h co 10 s; pozostałe ustawienia są stałe */
 export function effInterval() {
-  if (M.interval) return M.interval;
+  if (M.interval !== 20) return M.interval;
   const v = M.speed || 0;
-  for (const [kmh, s] of SPEED_STEPS) if (v >= kmh) return s;
-  return 60;
+  return v > 70 ? 10 : v > 50 ? 15 : 20;
 }
 const STILL_M = 25, STILL_N = 4;
 
 export const PRESET = { name: 'SF6', freqKhz: 869618, bwHz: 62500, sf: 6, pathBytes: 2, freqTol: 5, bwTol: 100 };
 export const M = {
-  running: false, paused: false, interval: store.get('mapIntervalV2', null) ?? 0, nextAt: 0, speed: null,
+  running: false, paused: false, interval: INTERVALS.includes(store.get('mapInterval', 20)) ? store.get('mapInterval', 20) : 20, nextAt: 0, speed: null,
   sid: null, pos: null, stats: { sent: 0, hit: 0, miss: 0, saved: 0 }, last: null, points: [],
   queue: store.get('mapQueue', []), srv: { state: '', msg: '' }, token: null, nick: null, role: null, acctErr: null,
   reps: new Map(), stopArmed: 0, history: [],
@@ -251,7 +250,7 @@ export function stopTap() {
   setTimeout(() => { if (M.stopArmed && Date.now() - M.stopArmed >= 10000) { M.stopArmed = 0; changed(); } }, 10100);
   return false;
 }
-export function setInterval_(s) { M.interval = INTERVALS.includes(s) ? s : 0; store.set('mapIntervalV2', M.interval); changed(); }
+export function setInterval_(s) { M.interval = INTERVALS.includes(s) ? s : 20; store.set('mapInterval', M.interval); changed(); }
 
 function tick() {
   if (!M.running) return;
@@ -273,7 +272,7 @@ async function ping(p) {
   if (presetIssue()) { stop('radio poza presetem SF6'); return; }
   const tag = rnd32();
   pend = { tag, at: Date.now(), ts: Math.floor(Date.now() / 1000), pos: { ...p }, hits: new Map(), n: M.stats.sent + 1 };
-  M.nextAt = Date.now() + Math.max(20, effInterval()) * 1000;
+  M.nextAt = Date.now() + effInterval() * 1000;
   stillN++;
   try { await ask(Uint8Array.of(55, 0x80 | 1, 1 << 2, ...u32(tag)), [RESP.OK, RESP.ERR], 3000); }
   catch { /* brak potwierdzenia nie przerywa — odpowiedzi i tak mogą przyjść */ }
