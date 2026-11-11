@@ -12,12 +12,20 @@ import { Emitter, hex, s8, store, distBearing } from './util.js';
 export const mapper = new Emitter(); // zdarzenia: change, ping (wynik pingu)
 const ONSITE = /(^|\.)meshcoresouth\.pl$/.test(location.hostname);
 export const API = ONSITE ? '/mapper/api.php' : 'https://meshcoresouth.pl/mapper/api.php';
-export const INTERVALS = [20, 30, 40, 50, 60];
+export const INTERVALS = [0, 20, 30, 40, 50, 60]; // 0 = automatycznie wg prędkości
+/* interwał automatyczny: szybciej jedziesz — częściej ping (gęstość punktów na trasie), nigdy częściej niż co 20 s */
+export const SPEED_STEPS = [[60, 20], [30, 30], [10, 40], [0, 60]]; // [od km/h, co ile s]
+export function effInterval() {
+  if (M.interval) return M.interval;
+  const v = M.speed || 0;
+  for (const [kmh, s] of SPEED_STEPS) if (v >= kmh) return s;
+  return 60;
+}
 const STILL_M = 25, STILL_N = 4;
 
 export const PRESET = { name: 'SF6', freqKhz: 869618, bwHz: 62500, sf: 6, pathBytes: 2, freqTol: 5, bwTol: 100 };
 export const M = {
-  running: false, paused: false, interval: store.get('mapInterval', 20), nextAt: 0,
+  running: false, paused: false, interval: store.get('mapIntervalV2', null) ?? 0, nextAt: 0, speed: null,
   sid: null, pos: null, stats: { sent: 0, hit: 0, miss: 0, saved: 0 }, last: null, points: [],
   queue: store.get('mapQueue', []), srv: { state: '', msg: '' }, token: null, nick: null, role: null, acctErr: null,
   reps: new Map(), stopArmed: 0, history: [],
@@ -141,8 +149,19 @@ const BG = NATIVE && Cap.registerPlugin ? Cap.registerPlugin('BackgroundGeolocat
 const KA = NATIVE && Cap.registerPlugin ? Cap.registerPlugin('KeepAwake') : null;
 let watchId = null, wakeLock = null;
 
-function onPos(lat, lon, acc) {
-  M.pos = { lat, lon, acc, ts: Date.now() };
+let prevPos = null;
+function onPos(lat, lon, acc, speedMs) {
+  const now = Date.now();
+  // prędkość: z GPS (m/s), a gdy jej brak — z odległości między kolejnymi odczytami (wygładzona)
+  let v = speedMs != null && speedMs >= 0 ? speedMs * 3.6 : null;
+  if (v == null && prevPos && now - prevPos.ts > 1500) {
+    const R0 = 6371e3, rad = Math.PI / 180, dLat = (lat - prevPos.lat) * rad, dLon = (lon - prevPos.lon) * rad;
+    const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat * rad) * Math.cos(prevPos.lat * rad) * Math.sin(dLon / 2) ** 2;
+    v = (2 * R0 * Math.asin(Math.sqrt(a))) / ((now - prevPos.ts) / 1000) * 3.6;
+  }
+  if (v != null && v < 250) M.speed = M.speed == null ? v : M.speed * 0.6 + v * 0.4;
+  if (!prevPos || now - prevPos.ts > 1500) prevPos = { lat, lon, ts: now };
+  M.pos = { lat, lon, acc, ts: now };
   changed();
   if (M.running) tick(); // „zegar zapasowy”: w tle zwykłe zegary zwalniają, odczyty GPS przychodzą dalej
 }
@@ -161,9 +180,9 @@ async function startGps() {
   }
   if (BG) {
     watchId = await BG.addWatcher({ backgroundTitle: 'MeshSpeed mapuje zasięg SF6', backgroundMessage: 'Pingi discovery i zapis pozycji trwają w tle.', requestPermissions: true, stale: false, distanceFilter: 0 },
-      (loc, err) => { if (err) { M.gpsErr = err.code === 'NOT_AUTHORIZED' ? 'brak zgody na lokalizację' : err.message; changed(); return; } if (loc) { M.gpsErr = null; onPos(loc.latitude, loc.longitude, loc.accuracy || 0); } });
+      (loc, err) => { if (err) { M.gpsErr = err.code === 'NOT_AUTHORIZED' ? 'brak zgody na lokalizację' : err.message; changed(); return; } if (loc) { M.gpsErr = null; onPos(loc.latitude, loc.longitude, loc.accuracy || 0, loc.speed); } });
   } else if (navigator.geolocation) {
-    watchId = navigator.geolocation.watchPosition((p) => { M.gpsErr = null; onPos(p.coords.latitude, p.coords.longitude, p.coords.accuracy || 0); },
+    watchId = navigator.geolocation.watchPosition((p) => { M.gpsErr = null; onPos(p.coords.latitude, p.coords.longitude, p.coords.accuracy || 0, p.coords.speed); },
       (e) => { M.gpsErr = e.code === 1 ? 'brak zgody na lokalizację' : 'GPS niedostępny'; changed(); }, { enableHighAccuracy: true, maximumAge: 5000, timeout: 30000 });
   } else M.gpsErr = 'telefon nie udostępnia lokalizacji';
 }
@@ -232,7 +251,7 @@ export function stopTap() {
   setTimeout(() => { if (M.stopArmed && Date.now() - M.stopArmed >= 10000) { M.stopArmed = 0; changed(); } }, 10100);
   return false;
 }
-export function setInterval_(s) { M.interval = INTERVALS.includes(s) ? s : 20; store.set('mapInterval', M.interval); changed(); }
+export function setInterval_(s) { M.interval = INTERVALS.includes(s) ? s : 0; store.set('mapIntervalV2', M.interval); changed(); }
 
 function tick() {
   if (!M.running) return;
@@ -254,7 +273,7 @@ async function ping(p) {
   if (presetIssue()) { stop('radio poza presetem SF6'); return; }
   const tag = rnd32();
   pend = { tag, at: Date.now(), ts: Math.floor(Date.now() / 1000), pos: { ...p }, hits: new Map(), n: M.stats.sent + 1 };
-  M.nextAt = Date.now() + Math.max(20, M.interval) * 1000;
+  M.nextAt = Date.now() + Math.max(20, effInterval()) * 1000;
   stillN++;
   try { await ask(Uint8Array.of(55, 0x80 | 1, 1 << 2, ...u32(tag)), [RESP.OK, RESP.ERR], 3000); }
   catch { /* brak potwierdzenia nie przerywa — odpowiedzi i tak mogą przyjść */ }

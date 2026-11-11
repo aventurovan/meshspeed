@@ -71,6 +71,12 @@ radiem przez Web Bluetooth (wybór radia w oknie systemowym).
 
 ## Historia zmian
 
+### 0.18.2
+- Mapper: interwał „auto (prędkość)” (domyślny) — od 60 km/h co 20 s, 30–60 km/h co 30 s, 10–30 km/h co 40 s, poniżej co 60 s;
+  prędkość z GPS (albo z kolejnych odczytów), widoczna w panelu i w linii stanu. Stałe interwały 20–60 s bez zmian.
+- Śledzenie pozycji uwzględnia panel „Ostatnie pingi”: kropka GPS jest w środku widocznej części mapy (także po rozwinięciu panelu).
+- Panel: teksty wyrównane do lewej.
+
 ### 0.18.1
 - iOS: powiadomienia o nowych wiadomościach (@capacitor/local-notifications) — jedno na rozmowę, dotknięcie otwiera rozmowę,
   znikają po otwarciu rozmowy; zakres w Ustawienia → Czaty (wszystkie / prywatne i wzmianki / żadne).

@@ -18,7 +18,7 @@ import { initRadioExt, renderUstLok, renderUstPol, renderUstInfo, locShort } fro
 import { initUpdate, check as checkUpdate, U, ANDROID, hasUpdate } from './update.js';
 import { renderNotifSetting } from './car.js';
 
-export const VERSION = '0.18.1';
+export const VERSION = '0.18.2';
 
 /* ---------- ikony (jedna ścieżka SVG każda) ---------- */
 const I = {

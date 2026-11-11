@@ -1,13 +1,13 @@
 /* MeshSpeed — ekran Mapper SF6 (etap 4). */
 import { R } from './radio.js';
-import { mapper, M, INTERVALS, presetIssue, start, stopTap, setInterval_, loadConfig, ensureAccount, repName, repPos, pending, API, gpsSource, setGpsSource, previewGps } from './mapper.js';
+import { mapper, M, INTERVALS, effInterval, presetIssue, start, stopTap, setInterval_, loadConfig, ensureAccount, repName, repPos, pending, API, gpsSource, setGpsSource, previewGps } from './mapper.js';
 import { $, esc, nf, fmtDist, distBearing, store } from './util.js';
 import { darkTiles } from './util.js';
 
 let toast = alert, current = () => '';
 export function initMapperUi(o) { ({ toast, current } = o); }
 
-$('mpInt').innerHTML = INTERVALS.map((s) => `<option value="${s}">co ${s} s</option>`).join('');
+$('mpInt').innerHTML = INTERVALS.map((s) => `<option value="${s}">${s ? `co ${s} s` : 'auto (prędkość)'}</option>`).join('');
 $('mpInt').addEventListener('change', () => setInterval_(+$('mpInt').value));
 $('mpGps').addEventListener('change', () => setGpsSource($('mpGps').value));
 export function leaveMapper() { previewGps(false); }
@@ -146,12 +146,20 @@ function pingRows(pg, pendingHits) {
   return hits.map((h) => `<div class="lp-row"><i style="background:${snrColor(h.dn)}"></i><span class="lp-n"><b>${esc(repName(h.id))}</b><small>${h.id.slice(0, 4).toUpperCase()} ${h.id.slice(4, 8).toUpperCase()}</small></span>
     <span class="lp-snr" style="background:${snrColor(h.dn)}">${h.dn > 0 ? '+' : ''}${nf(h.dn, 1)}</span><span class="lp-d"><b>${km(pg.pos, repPos(h.id))}</b><small>u rpt ${h.up > 0 ? '+' : ''}${nf(h.up, 1)}</small></span></div>`).join('');
 }
+/* środek mapy z uwzględnieniem panelu „Ostatnie pingi” — pozycja w środku widocznej części mapy */
+function centerOn(ll, animate = false) {
+  if (!map) return;
+  const bar = $('mpBar'), h = bar ? bar.offsetTop + bar.offsetHeight : 0;
+  const target = map.unproject(map.project(ll).subtract([0, h / 2]));
+  map.panTo(target, { animate });
+}
 function drawBar() {
   const el = $('mpBar'); if (!el) return;
   const open = store.get('lpOpen', true), live = pending();
   const left = M.running && !M.paused ? Math.max(0, Math.ceil((M.nextAt - Date.now()) / 1000)) : null;
   const dot = !M.running ? '#8A9399' : M.paused ? '#F2C27A' : '#6FD3A4';
-  const state = !M.running ? 'mapowanie wyłączone' : M.paused ? 'pauza — czekam na ruch' : live ? 'ping w toku…' : `następny za ${left} s`;
+  const spd = M.speed != null && M.running ? ` · ${Math.round(M.speed)} km/h` : '';
+  const state = (!M.running ? 'mapowanie wyłączone' : M.paused ? 'pauza — czekam na ruch' : live ? 'ping w toku…' : `następny za ${left} s`) + spd;
   const hdr = `<button class="lp-h" id="lpToggle" aria-expanded="${open}"><i style="background:${dot}"></i><b>Ostatnie pingi</b><span>${state}</span><span class="lp-ch">${open ? '▴' : '▾'}</span></button>`;
   const tm = (ts) => new Date(ts).toLocaleTimeString('pl-PL');
   const items = [];
@@ -161,7 +169,7 @@ function drawBar() {
     : (items[0] ? `<div class="lp-one">${items[0].hits.length ? items[0].hits.slice(0, 3).map((h) => `<div class="lp-mini"><i style="background:${snrColor(h.dn)}"></i><span>${esc(repName(h.id))}</span><b style="color:${snrColor(h.dn)}">${h.dn > 0 ? '+' : ''}${nf(h.dn, 1)}</b><small>${km(items[0].pos, repPos(h.id))}</small></div>`).join('') + (items[0].hits.length > 3 ? `<div class="lp-more">+ ${items[0].hits.length - 3} więcej</div>` : '') : '<span style="color:#F09A7A">ostatni ping: brak odpowiedzi</span>'}</div>` : '');
   el.innerHTML = hdr + (open ? `<div class="lp-list">${list || '<div class="lp-miss">Jeszcze nie było pingów w tej sesji.</div>'}</div>` : list);
 }
-document.addEventListener('click', (e) => { if (e.target.closest('#lpToggle')) { store.set('lpOpen', !store.get('lpOpen', true)); drawBar(); } });
+document.addEventListener('click', (e) => { if (e.target.closest('#lpToggle')) { store.set('lpOpen', !store.get('lpOpen', true)); drawBar(); if (follow && M.pos) setTimeout(() => centerOn([M.pos.lat, M.pos.lon], true), 30); } });
 
 function draw() {
   drawBar();
@@ -177,7 +185,7 @@ function draw() {
   $('mpLast').hidden = true; // wynik pingu jest na belce nad mapą
   const srv = M.srv.state === 'err' ? `<span style="color:var(--bad)">serwer: ${esc(M.srv.msg)}</span>` : M.srv.msg ? esc(M.srv.msg) : 'serwer OK';
   const acct = M.token ? `konto: ${esc(M.nick)}${M.role === 'admin' ? ' (admin)' : ''}` : M.acctErr ? `<span style="color:var(--bad)">konto: ${esc(M.acctErr)}</span>` : 'konto: logowanie…';
-  $('mpLine').innerHTML = `${acct} · ${M.queue.length ? `w kolejce ${M.queue.length} · ` : ''}${srv} · interwał ${M.interval} s · pauza po 4 pingach bez ruchu`;
+  $('mpLine').innerHTML = `${acct} · ${M.queue.length ? `w kolejce ${M.queue.length} · ` : ''}${srv} · interwał ${M.interval ? M.interval + ' s' : `auto: teraz ${effInterval()} s${M.speed != null ? ` przy ${Math.round(M.speed)} km/h` : ''}`} · pauza po 4 pingach bez ruchu`;
   $('mpInt').value = String(M.interval);
   $('mpGps').value = gpsSource();
   const btn = $('mpStart');
@@ -189,7 +197,7 @@ function draw() {
     const ll = [M.pos.lat, M.pos.lon];
     if (!me) { me = L.circleMarker(ll, { pane: 'me', radius: 8, color: '#F0F3F1', weight: 3, fillColor: '#6CB6FF', fillOpacity: 1, interactive: false }).addTo(map); map.setView(ll, Math.max(map.getZoom(), 14)); }
     else me.setLatLng(ll);
-    if (follow) map.panTo(ll, { animate: false });
+    if (follow) centerOn(ll);
   }
 }
 

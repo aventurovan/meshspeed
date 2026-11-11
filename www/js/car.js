@@ -5,7 +5,7 @@ import { ble } from './ble.js';
 import { nodeCode } from './protocol.js';
 import { chat, C, sendText, markRead, openConvKey, getMessages } from './chat.js';
 import { openConversation } from './ui-chat.js';
-import { mapper, M, start, stop, presetIssue, repName, repPos, myPos } from './mapper.js';
+import { mapper, M, start, stop, presetIssue, repName, repPos, myPos, effInterval } from './mapper.js';
 import { D, tools, discover } from './tools.js';
 import { distBearing, fmtDist, nf, ago, store, battPct } from './util.js';
 
@@ -59,7 +59,7 @@ function mapperState() {
   const lastShort = last ? (last.hits.length ? last.hits.slice(0, 2).map((h) => `${repName(h.id)} ${nf(h.dn, 1)}`).join(', ') : 'brak odpowiedzi') : '—';
   return { running: M.running, state: st,
     line: M.running ? `${M.stats.sent} pingi · ${M.stats.hit} traf. · ${left != null ? `następny za ${left} s` : 'czekam na ruch'}` : (presetIssue() ? 'niedostępny: ' + presetIssue().split('.')[0] : 'dotknij, żeby włączyć'),
-    short: `${M.stats.sent} pingów · ${M.stats.hit} trafionych`, ready: `ping co ${M.interval} s · GPS ${store.get('mapGps', 'phone') === 'radio' ? 'radia' : 'telefonu'}`, lastShort };
+    short: `${M.stats.sent} pingów · ${M.stats.hit} trafionych`, ready: `ping ${M.interval ? 'co ' + M.interval + ' s' : 'auto wg prędkości'} · GPS ${store.get('mapGps', 'phone') === 'radio' ? 'radia' : 'telefonu'}`, lastShort };
 }
 function pingsState() {
   const out = [];
