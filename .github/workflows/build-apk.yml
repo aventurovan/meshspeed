@@ -10,6 +10,9 @@ on:
   push:
     tags: ['v*']
 
+permissions:
+  contents: write
+
 jobs:
   apk:
     runs-on: ubuntu-24.04            # przypięte — bez niespodzianek przy zmianie „latest" na nowszy system
@@ -61,7 +64,8 @@ jobs:
           MS_KEY_PASSWORD: ${{ secrets.MS_KEY_PASSWORD }}
         run: |
           chmod +x gradlew
-          ./gradlew --no-daemon assembleRelease
+          set -o pipefail
+          ./gradlew --no-daemon assembleRelease 2>&1 | tee /tmp/gradle.log
           VER=$(grep -m1 'versionName' app/build.gradle | sed -E 's/.*"(.*)".*/\1/')
           APK=app/build/outputs/apk/release/app-release.apk
           if [ ! -f "$APK" ]; then echo "::error::Brak podpisanego APK (sprawdź hasła i alias w sekretach)"; ls -R app/build/outputs/apk; exit 1; fi
@@ -71,6 +75,15 @@ jobs:
           mkdir -p ../out
           cp "$APK" "../out/meshspeed-$VER.apk"
           ls -l ../out
+
+      - name: Błędy kompilacji do gałęzi „diagnoza” (tylko przy błędzie)
+        if: failure()
+        run: |
+          mkdir -p /tmp/d && cd /tmp/d
+          { grep -n -E "error:|e: |warning: \[|FAILURE|What went wrong|\.java:[0-9]+|\.kt:[0-9]+|Execution failed" /tmp/gradle.log | head -80; echo ----; tail -60 /tmp/gradle.log; } > apk-bledy.txt
+          git init -q && git checkout -q -b diagnoza && git add apk-bledy.txt
+          git -c user.name=diag -c user.email=diag@local commit -q -m "błędy APK $(date -u +%FT%TZ)"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" diagnoza
 
       - name: Wysyłka APK na hosting (jeśli ustawione sekrety FTP)
         env:
