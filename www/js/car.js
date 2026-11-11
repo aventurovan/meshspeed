@@ -4,6 +4,7 @@ import { radio, R, nearMin } from './radio.js';
 import { ble } from './ble.js';
 import { nodeCode } from './protocol.js';
 import { chat, C, sendText, markRead, openConvKey, getMessages } from './chat.js';
+import { openConversation } from './ui-chat.js';
 import { mapper, M, start, stop, presetIssue, repName, repPos, myPos } from './mapper.js';
 import { D, tools, discover } from './tools.js';
 import { distBearing, fmtDist, nf, ago, store, battPct } from './util.js';
@@ -11,6 +12,8 @@ import { distBearing, fmtDist, nf, ago, store, battPct } from './util.js';
 const Cap = window.Capacitor;
 const ANDROID = !!(Cap && Cap.isNativePlatform && Cap.isNativePlatform() && Cap.getPlatform() === 'android');
 const Car = ANDROID ? Cap.registerPlugin('MeshCar') : null;
+const IOS = !!(Cap && Cap.isNativePlatform && Cap.isNativePlatform() && Cap.getPlatform() === 'ios');
+const LN = IOS ? Cap.registerPlugin('LocalNotifications') : null; // iOS: powiadomienia lokalne o wiadomościach
 export const carAvailable = () => !!Car;
 
 const DIRS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
@@ -81,18 +84,42 @@ function push() {
 }
 
 /* ---------- powiadomienia o wiadomościach (telefon + Android Auto) ---------- */
-async function notifyFor(m) {
-  if (!Car || m.mine) return;
+const convId = (key) => { let h = 0; for (const ch of key) h = (h * 31 + ch.charCodeAt(0)) | 0; return Math.abs(h) % 2000000000 + 1; };
+function wantNotify(m) {
+  if (m.mine) return null;
   const mode = store.get('notifMode', 'all');
   const conv = C.convs.get(m.conv);
-  if (!conv || mode === 'off') return;
+  if (!conv || mode === 'off') return null;
   const mention = R.self && m.text.includes('@[' + R.self.name + ']');
-  if (mode === 'dm' && conv.kind === 'ch' && !mention) return;
-  if (!document.hidden && openConvKey() === m.conv) return; // rozmowa jest otwarta na ekranie
+  if (mode === 'dm' && conv.kind === 'ch' && !mention) return null;
+  if (!document.hidden && openConvKey() === m.conv) return null; // rozmowa jest otwarta na ekranie
+  return conv;
+}
+async function notifyFor(m) {
+  const conv = wantNotify(m);
+  if (!conv) return;
+  if (LN) { // iOS: jedno powiadomienie na rozmowę (nowsze zastępuje starsze)
+    const body = conv.kind === 'ch' ? `${m.from}: ${m.text}` : m.text;
+    LN.schedule({ notifications: [{ id: convId(m.conv), title: conv.title || 'MeshSpeed', body, threadIdentifier: m.conv, extra: { conv: m.conv } }] }).catch(() => {});
+    return;
+  }
+  if (!Car) return;
   let msgs = [];
   try { msgs = (await getMessages(m.conv)).slice(-5); } catch { msgs = [m]; }
   Car.notifyConversation({ conv: m.conv, title: conv.title || 'MeshSpeed', group: conv.kind === 'ch',
     messages: msgs.map((x) => ({ sender: x.mine ? 'Ty' : x.from || '?', text: x.text, ts: x.ts, mine: !!x.mine })) }).catch(() => {});
+}
+if (LN) {
+  const seenI = new Set();
+  chat.on('msg', (m) => {
+    const id = m.conv + '|' + m.ts + '|' + m.from;
+    if (m.mine || seenI.has(id) || Date.now() - m.ts > 60000) return;
+    seenI.add(id); if (seenI.size > 300) seenI.clear();
+    notifyFor(m);
+  });
+  chat.on('convs', () => { const k = openConvKey(); if (k) LN.removeDeliveredNotifications({ notifications: [{ id: convId(k), title: '', body: '' }] }).catch(() => {}); });
+  LN.addListener('localNotificationActionPerformed', (e) => { const k = e && e.notification && e.notification.extra && e.notification.extra.conv; if (k) openConversation(k); });
+  ble.on('state', (s) => { if (s === 'on' && !store.get('lnAsked', false)) { store.set('lnAsked', true); LN.requestPermissions().catch(() => {}); } });
 }
 const seen = new Set();
 if (Car) {
@@ -135,7 +162,7 @@ if (Car) {
 export function renderNotifSetting() {
   const el = document.getElementById('notifRows');
   if (!el) return;
-  el.hidden = !Car; document.getElementById('notifLabel').hidden = !Car;
+  el.hidden = !(Car || LN); document.getElementById('notifLabel').hidden = !(Car || LN);
   document.getElementById('notifMode').value = store.get('notifMode', 'all');
 }
 document.addEventListener('change', (e) => { if (e.target.id === 'notifMode') store.set('notifMode', e.target.value); });

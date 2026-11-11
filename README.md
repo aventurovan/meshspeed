@@ -71,6 +71,10 @@ radiem przez Web Bluetooth (wybór radia w oknie systemowym).
 
 ## Historia zmian
 
+### 0.18.1
+- iOS: powiadomienia o nowych wiadomościach (@capacitor/local-notifications) — jedno na rozmowę, dotknięcie otwiera rozmowę,
+  znikają po otwarciu rozmowy; zakres w Ustawienia → Czaty (wszystkie / prywatne i wzmianki / żadne).
+
 ### 0.18.0 — Android Auto (Android)
 - Android Auto (Car App Library, kategoria POI): ekran główny z listą (wiersz Mappera + ostatnio usłyszane repeatery)
   i mapą z punktami, Discovery (oczekiwanie, wynik z mapą), szczegóły repeatera (Discovery, Nawiguj),
