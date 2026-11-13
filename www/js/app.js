@@ -17,8 +17,9 @@ import { initRadioUi, renderRadio } from './ui-radio.js';
 import { initRadioExt, renderUstLok, renderUstPol, renderUstInfo, locShort } from './ui-radioext.js';
 import { initUpdate, check as checkUpdate, U, ANDROID, hasUpdate } from './update.js';
 import { renderNotifSetting } from './car.js';
+import { initKanalyUi, renderKanaly } from './ui-kanaly.js';
 
-export const VERSION = '0.18.4';
+export const VERSION = '0.19.0';
 
 /* ---------- ikony (jedna ścieżka SVG każda) ---------- */
 const I = {
@@ -65,6 +66,7 @@ function show(name, push = true) {
   if (name === 'czaty') renderCzaty();
   if (name === 'wezly') renderWezly();
   if (name === 'ustczaty') { renderUstCzaty(); renderNotifSetting(); }
+  if (name === 'kanaly') renderKanaly();
   if (name === 'ustwezly') renderUstWezly();
   if (name === 'ustnarz') renderUstNarz();
   if (name === 'narzedzia') renderNarzedzia();
@@ -94,6 +96,7 @@ initDash({ go: show, toast: (m) => toast(m), current: () => current });
 initTrackerUi({ toast: (m) => toast(m), current: () => current, go: show });
 initRadioUi({ toast: (m) => toast(m) });
 initRadioExt({ toast: (m) => toast(m) });
+initKanalyUi({ toast: (m) => toast(m), current: () => current });
 chat.on('convs', () => { if (current === 'czaty') renderCzaty(); if (current === 'pulpit') renderPulpitChats(); });
 function back() { show(history.pop() || 'pulpit', false); }
 

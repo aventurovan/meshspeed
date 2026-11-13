@@ -38,6 +38,7 @@ www/                 aplikacja (HTML/CSS/JS bez frameworka i bez budowania)
   js/ui-radioext.js  lokalizacja i telemetria, połączenie i bezpieczeństwo, informacje o radiu
   js/update.js       sprawdzanie nowej wersji APK (Android)
   js/car.js          Android: stan dla Android Auto, powiadomienia o wiadomościach, praca w tle (wtyczka MeshCar)
+  js/ui-kanaly.js    ekran Kanały w radiu (lista, duplikaty, dodawanie, usuwanie)
   js/app.js          ekrany i nawigacja
   vendor/            Capacitor i wtyczka Bluetooth (kopie z node_modules)
   fonts/             IBM Plex Sans/Mono (licencja OFL w OFL-IBM-Plex.txt)
@@ -70,6 +71,13 @@ Pulpit, advert, Ustawienia i ponowne łączenie. W Chrome na komputerze aplikacj
 radiem przez Web Bluetooth (wybór radia w oknie systemowym).
 
 ## Historia zmian
+
+### 0.19.0 — kanały
+- Naprawione zdublowane kanały na liście czatów: kanały wczytywane z radia od nowa przy każdym połączeniu; rozmowy kanałów,
+  których w radiu już nie ma (usunięte, przeniesione na inny numer, inne radio), są ukryte (historia zostaje w telefonie).
+- Nowy ekran „Kanały w radiu” (ikona # w Czatach): lista z numerem miejsca i typem, oznaczenie duplikatów (ten sam klucz
+  w dwóch miejscach), usuwanie kanału (z historią), dodawanie: #hashtag (klucz z nazwy, SHA-256), prywatny (losowy klucz,
+  kopiowanie klucza do przekazania), Public. Blokada dodania kanału, który już jest w radiu.
 
 ### 0.18.4
 - Mapper: przełącznik kratek działa także w trakcie mapowania — włączony pokazuje wszystkie kratki z bazy razem z kratkami sesji.

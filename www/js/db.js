@@ -51,3 +51,15 @@ export async function clearAll() {
   t.objectStore('msgs').clear(); t.objectStore('convs').clear();
   await new Promise((r) => { t.oncomplete = r; });
 }
+/* usunięcie rozmowy razem z jej wiadomościami (przy usuwaniu kanału) */
+export async function delConv(key, withMsgs = true) {
+  const db = await open();
+  const t = db.transaction(['msgs', 'convs'], 'readwrite');
+  t.objectStore('convs').delete(key);
+  if (withMsgs) {
+    const idx = t.objectStore('msgs').index('conv');
+    const r = idx.openCursor(IDBKeyRange.bound([key, 0], [key, Infinity]));
+    r.onsuccess = () => { const c = r.result; if (c) { c.delete(); c.continue(); } };
+  }
+  await new Promise((res) => { t.oncomplete = res; t.onerror = res; });
+}

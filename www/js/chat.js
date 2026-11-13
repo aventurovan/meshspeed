@@ -55,7 +55,7 @@ export async function markRead(key) {
 }
 export const closeConv = () => { openConv = null; };
 export const openConvKey = () => openConv;
-export const sortedConvs = () => [...C.convs.values()].sort((a, b) => (b.lastTs || 0) - (a.lastTs || 0));
+export const sortedConvs = () => [...C.convs.values()].filter((c) => !c.gone).sort((a, b) => (b.lastTs || 0) - (a.lastTs || 0));
 export const getMessages = (key) => db.getMsgs(key);
 
 export function openDm(contact) {
@@ -67,20 +67,69 @@ export function openDm(contact) {
 /* ---------- kanały ---------- */
 async function sha1st(bytes) { const h = await crypto.subtle.digest('SHA-256', bytes); return new Uint8Array(h)[0]; }
 
+export const PUBLIC_SECRET = '8b3387e9c5cdea6ac9e5edbaa115cd72'; // klucz kanału Public w MeshCore
+const hex16 = (b) => [...b].map((x) => x.toString(16).padStart(2, '0')).join('');
+/* kanał hashtag: klucz = pierwsze 16 bajtów SHA-256 z nazwy „#nazwa” (jak w aplikacjach MeshCore) */
+export async function hashtagSecret(name) { return hex16(new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode(name))).subarray(0, 16)); }
+export const channelKind = (ch) => (ch.secret === PUBLIC_SECRET ? 'public' : ch.name.startsWith('#') ? 'hashtag' : 'private');
+
 async function loadChannels() {
   const max = (R.dev && R.dev.maxChannels) || 8;
+  C.channels.clear(); // stan z radia od nowa — bez kanałów z innego radia albo już usuniętych
+  const seen = new Map();
+  let complete = true;
   for (let i = 0; i < max; i++) {
     let b;
-    try { b = await ask(Uint8Array.of(31, i), [RESP.CHANNEL_INFO, RESP.ERR], 2500); } catch { break; }
+    try { b = await ask(Uint8Array.of(31, i), [RESP.CHANNEL_INFO, RESP.ERR], 2500); } catch { complete = false; break; }
     if (b[0] !== RESP.CHANNEL_INFO) break;
     const name = cstr(b.subarray(2, 34)), secret = b.subarray(34, 50);
     if (!name && secret.every((x) => x === 0)) continue; // pusty slot
-    const ch = { idx: i, name: name || `Kanał ${i}`, hash: await sha1st(secret) };
+    const sx = hex16(secret);
+    const ch = { idx: i, name: name || `Kanał ${i}`, hash: await sha1st(secret), secret: sx, dupOf: seen.has(sx) ? seen.get(sx) : null };
+    if (!seen.has(sx)) seen.set(sx, i);
     C.channels.set(i, ch);
     const c = convFor('ch:' + i, { kind: 'ch', title: ch.name, idx: i });
+    c.gone = false;
     await db.putConv(c);
   }
+  // rozmowy kanałów, których w tym radiu już nie ma (usunięte, przeniesione, inne radio) — ukryte z listy, historia zostaje
+  if (complete) for (const c of C.convs.values()) if (c.kind === 'ch' && !C.channels.has(c.idx) && !c.gone) { c.gone = true; await db.putConv(c); }
   chat.emit('convs');
+  chat.emit('channels');
+}
+export const reloadChannels = () => loadChannels();
+
+/* dodanie kanału w pierwszym wolnym miejscu radia */
+export async function addChannel(name, secretHex) {
+  if (!R.connected) throw new Error('radio rozłączone');
+  name = name.trim();
+  if (!name) throw new Error('podaj nazwę kanału');
+  if (!/^[0-9a-f]{32}$/i.test(secretHex)) throw new Error('klucz musi mieć 32 znaki szesnastkowe');
+  const dup = [...C.channels.values()].find((c) => c.secret === secretHex.toLowerCase());
+  if (dup) throw new Error(`ten kanał już jest w radiu (${dup.name})`);
+  const max = (R.dev && R.dev.maxChannels) || 8;
+  let idx = -1;
+  for (let i = 0; i < max; i++) if (!C.channels.has(i)) { idx = i; break; }
+  if (idx < 0) throw new Error(`brak wolnego miejsca w radiu (maks. ${max} kanałów)`);
+  const f = new Uint8Array(2 + 32 + 16);
+  f[0] = 32; f[1] = idx; f.set(enc.encode(name).subarray(0, 31), 2);
+  f.set(secretHex.match(/../g).map((x) => parseInt(x, 16)), 34);
+  const r = await ask(f, [RESP.OK, RESP.ERR], 4000);
+  if (r[0] !== RESP.OK) throw new Error('radio odrzuciło kanał');
+  // świeży slot: stara historia pod tym numerem należała do innego kanału — zaczynamy od czystej rozmowy
+  const old = C.convs.get('ch:' + idx);
+  if (old && old.gone) { await db.delConv('ch:' + idx, true); C.convs.delete('ch:' + idx); }
+  await loadChannels();
+  return idx;
+}
+/* usunięcie kanału z radia (pusty slot); historię na telefonie można usunąć albo zostawić ukrytą */
+export async function removeChannel(idx, wipe = true) {
+  if (!R.connected) throw new Error('radio rozłączone');
+  const f = new Uint8Array(2 + 32 + 16); f[0] = 32; f[1] = idx;
+  const r = await ask(f, [RESP.OK, RESP.ERR], 4000);
+  if (r[0] !== RESP.OK) throw new Error('radio odrzuciło usunięcie');
+  if (wipe) { await db.delConv('ch:' + idx, true); C.convs.delete('ch:' + idx); }
+  await loadChannels();
 }
 
 /* ---------- log odbioru: kopie pakietów ---------- */

@@ -19,6 +19,7 @@
   Object.assign(contacts[0], { lat: 49.68, lon: 19.03 }); Object.assign(contacts[5], { lat: 49.78, lon: 19.08 });
   Object.assign(contacts[15], { lat: 50.4, lon: 20.2 }); Object.assign(contacts[10], { lat: 49.68, lon: 18.80 }); Object.assign(contacts[2], { lat: 49.62, lon: 18.70 });
   let emit = null, drop = null, timers = [], devId = null, trkAcked = 4;
+  const CHS = { 0: ['Public', '8b3387e9c5cdea6ac9e5edbaa115cd72'], 1: ['#test', '11223344556677889900aabbccddeeff'], 2: ['#test', '11223344556677889900aabbccddeeff'] };
   const ST = { name: 'Pawlo_Bielsko', freq: 869618, bw: 62500, sf: 6, cr: 8, tx: 22, pb: 1 };
   const H = { pub: 17, test: 75 };
   const rx = (code, snr, rssi, pkt) => emit && emit(Uint8Array.from([code, snr & 255, rssi & 255, ...pkt]));
@@ -61,9 +62,10 @@
       case 40: out([21, ...enc.encode('gps:1,gps_interval:0')]); break;
       case 4: out([2, ...le32(contacts.length)]); contacts.forEach((c, i) => setTimeout(() => emit && emit(Uint8Array.from(contactFrame(3, c))), 20 + i)); setTimeout(() => emit && emit(Uint8Array.from([4, ...le32(now())])), 40 + contacts.length); break;
       case 7: out([0]); window.__adverts = (window.__adverts || 0) + 1; break;
+      case 32: { const nm = new TextDecoder().decode(b.slice(2, 34)).replace(/\0.*$/, ''), sx = [...b.slice(34, 50)].map((x) => x.toString(16).padStart(2, '0')).join('');
+        if (!nm && /^0+$/.test(sx)) delete CHS[b[1]]; else CHS[b[1]] = [nm, sx]; out([0]); break; }
       case 31: {
-        const chs = { 0: ['Public', '8b3387e9c5cdea6ac9e5edbaa115cd72'], 1: ['#test', '11223344556677889900aabbccddeeff'] };
-        const c = chs[b[1]];
+        const c = CHS[b[1]];
         if (b[1] >= 40) out([1, 2]);
         else out([18, b[1], ...pad(c ? c[0] : '', 32), ...(c ? c[1].match(/../g).map((x) => parseInt(x, 16)) : new Array(16).fill(0))]);
         break;

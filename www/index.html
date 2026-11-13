@@ -7,7 +7,7 @@
 <meta name="color-scheme" content="dark">
 <title>MeshSpeed</title>
 <link rel="stylesheet" href="vendor/leaflet.css">
-<link rel="stylesheet" href="css/app.css?v=0.18.4">
+<link rel="stylesheet" href="css/app.css?v=0.19.0">
 </head>
 <body>
 <div id="app">
@@ -162,7 +162,7 @@
   <!-- ===== Czaty ===== -->
   <section class="screen" id="scr-czaty" hidden>
     <div class="pad head-pad">
-      <div class="row-head"><h1 class="h1">Czaty</h1><button class="icon-btn" data-go="ustczaty" aria-label="Ustawienia czatów"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button></div>
+      <div class="row-head"><h1 class="h1">Czaty</h1><div class="head-acts"><button class="icon-btn" data-go="kanaly" aria-label="Kanały w radiu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 9h12M3 15h12M10 3L8 21M16 3l-2 18M19 15v6M16 18h6"/></svg></button><button class="icon-btn" data-go="ustczaty" aria-label="Ustawienia czatów"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button></div></div>
       <div class="chips" id="chatChips"></div>
     </div>
     <div class="scroll"><div class="conv-list" id="convList"></div></div>
@@ -230,6 +230,23 @@
       <div class="card rows" id="unNear"></div>
       <span class="label">LOG ODBIORU</span>
       <div class="card rows" id="unLog"></div>
+    </div>
+  </section>
+
+  <!-- ===== Kanały w radiu ===== -->
+  <section class="screen" id="scr-kanaly" hidden>
+    <header class="bar"><button class="back" data-go="back" aria-label="Wróć"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1>Kanały w radiu</h1></header>
+    <div class="scroll pad">
+      <span class="label" id="khLabel">KANAŁY</span>
+      <div class="node-list" id="khList"></div>
+      <span class="label">DODAJ KANAŁ</span>
+      <div class="card" style="display:flex;flex-direction:column;gap:10px">
+        <div class="seg2" id="khType" style="grid-template-columns:1fr 1fr 1fr"><button data-kt="hashtag" class="on">#Hashtag</button><button data-kt="private">Prywatny</button><button data-kt="public">Public</button></div>
+        <label for="khName" class="sr">Nazwa</label><input id="khName" class="search" placeholder="#nazwa" autocomplete="off" autocapitalize="off">
+        <div id="khKeyRow" hidden><label for="khKey" class="sr">Klucz</label><div class="tp-row"><input id="khKey" class="search" placeholder="klucz: 32 znaki szesnastkowe" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="btn" id="khGen">Losuj</button></div></div>
+        <p class="muted small" id="khHint" style="margin:0"></p>
+        <button class="btn primary" id="khAdd">Dodaj do radia</button>
+      </div>
     </div>
   </section>
 
@@ -484,6 +501,6 @@
 <script src="vendor/capacitor-core.js"></script>
 <script src="vendor/bluetooth-le.js"></script>
 <script src="vendor/leaflet.js"></script>
-<script type="module" src="js/app.js?v=0.18.4"></script>
+<script type="module" src="js/app.js?v=0.19.0"></script>
 </body>
 </html>
