@@ -1,4 +1,5 @@
 /* MeshSpeed — ekrany czatu i węzłów (etap 1). */
+import { deleteConversation } from './chat.js';
 import { chat, C, sortedConvs, getMessages, markRead, closeConv, sendText, textLimit, byteLen, openDm, isBlocked } from './chat.js';
 import { R } from './radio.js';
 import { ADV_TYPE, nodeCode } from './protocol.js';
@@ -167,3 +168,19 @@ $('metaToggles').addEventListener('click', (e) => {
   const cfg = metaCfg(); cfg[b.dataset.meta] = !cfg[b.dataset.meta]; store.set('chatMeta', cfg);
   renderUstCzaty();
 });
+
+/* usuwanie rozmowy: ikona kosza w rozmowie albo przytrzymanie rozmowy na liście */
+async function askDelete(key) {
+  const c = C.convs.get(key);
+  if (!c) return false;
+  const msg = c.kind === 'ch'
+    ? `Usunąć kanał ${c.title} z radia? Historia tego kanału na telefonie też zostanie usunięta.`
+    : `Usunąć rozmowę z ${c.title} z telefonu? Kontakt w radiu zostaje.`;
+  if (!confirm(msg)) return false;
+  try { await deleteConversation(key); return true; } catch (e) { alert('Nie usunięto: ' + e.message); return false; }
+}
+document.getElementById('convDel').addEventListener('click', async () => { if (conv && await askDelete(conv.key)) { conv = null; go('czaty'); } });
+let lpT = 0;
+document.getElementById('convList').addEventListener('contextmenu', (e) => { const b = e.target.closest('[data-conv]'); if (b) { e.preventDefault(); askDelete(b.dataset.conv); } });
+document.getElementById('convList').addEventListener('touchstart', (e) => { const b = e.target.closest('[data-conv]'); if (!b) return; clearTimeout(lpT); lpT = setTimeout(() => { lpT = -1; askDelete(b.dataset.conv); }, 650); }, { passive: true });
+for (const ev of ['touchend', 'touchmove', 'touchcancel']) document.getElementById('convList').addEventListener(ev, (e) => { if (lpT === -1 && ev === 'touchend') { e.preventDefault(); } clearTimeout(lpT); if (ev !== 'touchend') lpT = 0; }, { passive: false });

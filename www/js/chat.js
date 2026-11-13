@@ -209,20 +209,37 @@ async function onContactMsg(b) {
   chat.emit('msg', m);
 }
 
-let syncingMsgs = false, again = false;
+let syncingMsgs = false, again = false, syncFails = 0;
+/* pobranie wiadomości zapamiętanych w radiu (także odebranych, gdy aplikacja nie była połączona) — aż do „brak więcej” */
 async function syncMessages() {
   if (syncingMsgs) { again = true; return; }
   syncingMsgs = true;
+  let ok = false;
   try {
-    for (let n = 0; n < 200 && R.connected; n++) {
-      const b = await ask(Uint8Array.of(10), [RESP.CONTACT_MSG_V3, RESP.CHANNEL_MSG_V3, RESP.NO_MORE_MESSAGES, RESP.ERR, 7, 8], 4000);
+    for (let n = 0; n < 2000 && R.connected; n++) {
+      const b = await ask(Uint8Array.of(10), [RESP.CONTACT_MSG_V3, RESP.CHANNEL_MSG_V3, RESP.NO_MORE_MESSAGES, RESP.ERR, 7, 8], 6000);
       if (b[0] === RESP.CHANNEL_MSG_V3) await onChannelMsg(b);
       else if (b[0] === RESP.CONTACT_MSG_V3) await onContactMsg(b);
-      else break;
+      else { ok = true; break; }
     }
-  } catch { /* radio nie odpowiedziało — spróbujemy przy następnym powiadomieniu */ }
+    syncFails = 0;
+  } catch { syncFails++; }
   syncingMsgs = false;
-  if (again) { again = false; syncMessages(); }
+  if (again) { again = false; syncMessages(); return; }
+  // radio zajęte albo nie odpowiedziało — ponawiamy (5 s, 15 s, 45 s), zamiast czekać na następną nową wiadomość
+  if (!ok && syncFails && syncFails <= 3 && R.connected) setTimeout(syncMessages, 5000 * 3 ** (syncFails - 1));
+}
+// zapas: co 2 min sprawdzamy, czy w radiu nie czekają wiadomości (jedno krótkie zapytanie)
+setInterval(() => { if (R.connected && !syncingMsgs) syncMessages(); }, 120000);
+
+/* usunięcie rozmowy: kanał — z radia i z telefonu; prywatna / room — historia z telefonu */
+export async function deleteConversation(key) {
+  const c = C.convs.get(key);
+  if (!c) return;
+  if (c.kind === 'ch' && C.channels.has(c.idx)) { await removeChannel(c.idx, true); return; }
+  await db.delConv(key, true);
+  C.convs.delete(key);
+  chat.emit('convs');
 }
 
 /* ---------- wysyłka ---------- */
@@ -293,7 +310,9 @@ export async function resend(conv, m) {
 /* ---------- start po połączeniu ---------- */
 radio.on('ready', async () => {
   try { await loadChannels(); } catch { /* starsze radio */ }
+  syncFails = 0;
   syncMessages();
+  setTimeout(syncMessages, 8000); // drugi przebieg — gdy radio było zajęte zaraz po połączeniu
 });
 ble.on('state', (s) => { if (s !== 'on') for (const [k, w] of acks) { acks.delete(k); w.res(null); } });
 export { syncMessages };

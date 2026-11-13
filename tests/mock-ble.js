@@ -70,7 +70,7 @@
         else out([18, b[1], ...pad(c ? c[0] : '', 32), ...(c ? c[1].match(/../g).map((x) => parseInt(x, 16)) : new Array(16).fill(0))]);
         break;
       }
-      case 10: { const m = queue.shift(); out(m || [10]); break; }
+      case 10: { if (window.__dropSync > 0) { window.__dropSync--; break; } const m = queue.shift(); out(m || [10]); break; }
       case 55: { out([0]); const tag = b.slice(3, 7);
         [[contacts[0], 34, -62, 29], [contacts[5], 9, -96, 4]].forEach(([c, snr, rssi, up], i) => setTimeout(() => emit && emit(Uint8Array.from([0x8e, snr & 255, rssi & 255, 0, 0x92, up & 255, ...tag, ...c.k.slice(0, 8)])), 700 + i * 500));
         break; }

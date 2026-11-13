@@ -72,6 +72,13 @@ radiem przez Web Bluetooth (wybór radia w oknie systemowym).
 
 ## Historia zmian
 
+### 0.19.1
+- Usuwanie rozmów: ikona kosza w otwartej rozmowie albo przytrzymanie rozmowy na liście. Kanał (także prywatny) — usuwany
+  z radia razem z historią; rozmowa prywatna / room — historia usuwana z telefonu (kontakt w radiu zostaje).
+- Pobieranie wiadomości zapamiętanych w radiu: bez limitu 200, dłuższe czekanie na radio, ponawianie po 5/15/45 s, gdy radio
+  nie odpowie, drugi przebieg 8 s po połączeniu i kontrola co 2 min — wcześniej po jednym nieudanym podejściu wiadomości
+  czekały w radiu do następnej nowej wiadomości.
+
 ### 0.19.0 — kanały
 - Naprawione zdublowane kanały na liście czatów: kanały wczytywane z radia od nowa przy każdym połączeniu; rozmowy kanałów,
   których w radiu już nie ma (usunięte, przeniesione na inny numer, inne radio), są ukryte (historia zostaje w telefonie).
