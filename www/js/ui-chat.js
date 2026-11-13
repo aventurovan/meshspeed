@@ -1,5 +1,5 @@
 /* MeshSpeed — ekrany czatu i węzłów (etap 1). */
-import { deleteConversation } from './chat.js';
+import { deleteConversation, setMuted } from './chat.js';
 import { chat, C, sortedConvs, getMessages, markRead, closeConv, sendText, textLimit, byteLen, openDm, isBlocked } from './chat.js';
 import { R } from './radio.js';
 import { ADV_TYPE, nodeCode } from './protocol.js';
@@ -62,8 +62,8 @@ function convRow(c) {
   const showFrom = c.lastFrom && (c.kind !== 'dm' || c.lastFrom === 'Ty');
   const last = c.lastText ? `${showFrom ? esc(c.lastFrom) + ': ' : ''}${esc(c.lastText)}` : '<i>brak wiadomości</i>';
   return `<button class="conv" data-conv="${esc(c.key)}">${avatar(c)}<span class="c-mid">
-    <span class="c-top"><span class="c-name">${esc(c.title || c.key)}</span><span class="c-time">${shortTime(c.lastTs)}</span></span>
-    <span class="c-bot"><span class="c-last">${last}</span>${c.unread ? `<span class="badge">${c.unread}</span>` : ''}</span></span></button>`;
+    <span class="c-top"><span class="c-name">${esc(c.title || c.key)}${c.muted ? ' <span class="muted-ic" title="wyciszona" aria-label="wyciszona">🔕</span>' : ''}</span><span class="c-time">${shortTime(c.lastTs)}</span></span>
+    <span class="c-bot"><span class="c-last">${last}</span>${c.unread ? `<span class="badge${c.muted ? ' dim' : ''}">${c.unread}</span>` : ''}</span></span></button>`;
 }
 export function renderCzaty() {
   for (const b of $('chatChips').children) b.classList.toggle('on', b.dataset.f === filter);
@@ -83,6 +83,7 @@ export async function openConversation(key) {
   if (!conv) return;
   go('rozmowa');
   $('convTitle').textContent = conv.title || key;
+  renderMuteBtn();
   const ch = conv.kind === 'ch' ? C.channels.get(conv.idx) : null;
   $('convSub').textContent = conv.kind === 'ch' ? ((ch && ch.name.startsWith('#')) || (conv.title || '').startsWith('#') ? 'kanał hashtag' : conv.idx === 0 ? 'kanał publiczny' : 'kanał prywatny')
     : conv.kind === 'room' ? 'room' : 'wiadomość prywatna';
@@ -184,3 +185,23 @@ let lpT = 0;
 document.getElementById('convList').addEventListener('contextmenu', (e) => { const b = e.target.closest('[data-conv]'); if (b) { e.preventDefault(); askDelete(b.dataset.conv); } });
 document.getElementById('convList').addEventListener('touchstart', (e) => { const b = e.target.closest('[data-conv]'); if (!b) return; clearTimeout(lpT); lpT = setTimeout(() => { lpT = -1; askDelete(b.dataset.conv); }, 650); }, { passive: true });
 for (const ev of ['touchend', 'touchmove', 'touchcancel']) document.getElementById('convList').addEventListener(ev, (e) => { if (lpT === -1 && ev === 'touchend') { e.preventDefault(); } clearTimeout(lpT); if (ev !== 'touchend') lpT = 0; }, { passive: false });
+
+/* wyciszanie powiadomień rozmowy (dzwonek w nagłówku rozmowy) */
+const BELL = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20a2 2 0 0 0 4 0"/></svg>';
+const BELL_OFF = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 9.5-4.9M18 11v5l1.5 2H8M10 20a2 2 0 0 0 4 0M3 3l18 18"/></svg>';
+export function renderMuteBtn() {
+  const b = document.getElementById('convMute');
+  const on = !!(conv && C.convs.get(conv.key) && C.convs.get(conv.key).muted);
+  b.innerHTML = on ? BELL_OFF : BELL;
+  b.setAttribute('aria-pressed', String(on));
+  b.setAttribute('aria-label', on ? 'Włącz powiadomienia' : 'Wycisz powiadomienia');
+  b.style.color = on ? 'var(--muted)' : '';
+}
+document.getElementById('convMute').addEventListener('click', async () => {
+  if (!conv) return;
+  const on = !(C.convs.get(conv.key) || {}).muted;
+  await setMuted(conv.key, on);
+  renderMuteBtn();
+  const t = document.getElementById('toast');
+  if (t) { t.textContent = on ? 'Wyciszono — bez powiadomień z tej rozmowy' : 'Powiadomienia włączone'; t.hidden = false; setTimeout(() => { t.hidden = true; }, 2200); }
+});

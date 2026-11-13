@@ -72,6 +72,10 @@ radiem przez Web Bluetooth (wybór radia w oknie systemowym).
 
 ## Historia zmian
 
+### 0.19.2
+- Wyciszanie rozmów: dzwonek w nagłówku rozmowy (kanały, prywatne, roomy) — bez powiadomień na telefonie i w Android Auto;
+  na liście czatów ikona 🔕 i szary licznik nieprzeczytanych. Ustawienie zapamiętane na telefonie.
+
 ### 0.19.1
 - Usuwanie rozmów: ikona kosza w otwartej rozmowie albo przytrzymanie rozmowy na liście. Kanał (także prywatny) — usuwany
   z radia razem z historią; rozmowa prywatna / room — historia usuwana z telefonu (kontakt w radiu zostaje).

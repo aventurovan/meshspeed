@@ -7,7 +7,7 @@
 <meta name="color-scheme" content="dark">
 <title>MeshSpeed</title>
 <link rel="stylesheet" href="vendor/leaflet.css">
-<link rel="stylesheet" href="css/app.css?v=0.19.1">
+<link rel="stylesheet" href="css/app.css?v=0.19.2">
 </head>
 <body>
 <div id="app">
@@ -170,7 +170,7 @@
 
   <!-- ===== Rozmowa ===== -->
   <section class="screen" id="scr-rozmowa" hidden>
-    <header class="bar"><button class="back" data-go="back" aria-label="Wróć"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><div class="bar-t" style="flex:1"><h1 id="convTitle"></h1><span id="convSub" class="sub"></span></div><button class="icon-btn" id="convDel" aria-label="Usuń rozmowę"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button></header>
+    <header class="bar"><button class="back" data-go="back" aria-label="Wróć"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><div class="bar-t" style="flex:1"><h1 id="convTitle"></h1><span id="convSub" class="sub"></span></div><button class="icon-btn" id="convMute" aria-label="Wycisz powiadomienia" aria-pressed="false"></button><button class="icon-btn" id="convDel" aria-label="Usuń rozmowę"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button></header>
     <div class="room-login" id="roomLogin" hidden>
       <span>Room wymaga zalogowania, żeby dostać wiadomości.</span>
       <div class="rl-row"><label for="roomPass" class="sr">Hasło roomu</label><input id="roomPass" type="password" placeholder="Hasło (puste = gość)"><button class="btn primary" id="roomLoginBtn">Zaloguj</button></div>
@@ -501,6 +501,6 @@
 <script src="vendor/capacitor-core.js"></script>
 <script src="vendor/bluetooth-le.js"></script>
 <script src="vendor/leaflet.js"></script>
-<script type="module" src="js/app.js?v=0.19.1"></script>
+<script type="module" src="js/app.js?v=0.19.2"></script>
 </body>
 </html>

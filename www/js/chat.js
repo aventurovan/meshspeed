@@ -232,6 +232,13 @@ async function syncMessages() {
 // zapas: co 2 min sprawdzamy, czy w radiu nie czekają wiadomości (jedno krótkie zapytanie)
 setInterval(() => { if (R.connected && !syncingMsgs) syncMessages(); }, 120000);
 
+/* wyciszenie rozmowy: bez powiadomień na telefonie (i w Android Auto); wiadomości i licznik nieprzeczytanych bez zmian */
+export async function setMuted(key, on) {
+  const c = C.convs.get(key);
+  if (!c) return;
+  c.muted = !!on; await db.putConv(c); chat.emit('convs');
+}
+
 /* usunięcie rozmowy: kanał — z radia i z telefonu; prywatna / room — historia z telefonu */
 export async function deleteConversation(key) {
   const c = C.convs.get(key);
