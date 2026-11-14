@@ -24,6 +24,8 @@
   const H = { pub: 17, test: 75 };
   const rx = (code, snr, rssi, pkt) => emit && emit(Uint8Array.from([code, snr & 255, rssi & 255, ...pkt]));
   const queue = []; let air = 0;
+  // test: n wiadomości na kanale 0 (Public) czekających w radiu
+  window.__queuePublic = (n, from = 'Nocny') => { for (let i = 1; i <= n; i++) queue.push([17, 18, 0, 0, 0, 2, 0, ...le32(Math.floor(Date.now() / 1000) - 3600 + i), ...new TextEncoder().encode(`${from}: wiadomość ${i}`)]); emit && emit(Uint8Array.from([0x83])); };
   const now = () => Math.floor(Date.now() / 1000);
   function contactFrame(code, c) {
     return [code, ...c.k, c.type, c.flags || 0, 0xff, ...new Array(64).fill(0), ...pad(c.name, 32), ...le32(now() - 600), ...le32(Math.round(c.lat * 1e6)), ...le32(Math.round(c.lon * 1e6)), ...le32(now())];

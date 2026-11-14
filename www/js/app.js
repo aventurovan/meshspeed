@@ -19,7 +19,7 @@ import { initUpdate, check as checkUpdate, U, ANDROID, hasUpdate } from './updat
 import { renderNotifSetting } from './car.js';
 import { initKanalyUi, renderKanaly } from './ui-kanaly.js';
 
-export const VERSION = '0.19.2';
+export const VERSION = '0.19.3';
 
 /* ---------- ikony (jedna ścieżka SVG każda) ---------- */
 const I = {

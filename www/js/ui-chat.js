@@ -77,7 +77,7 @@ export function renderPulpitChats() {
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-conv]'); if (b) openConversation(b.dataset.conv); });
 
 /* ---------- rozmowa ---------- */
-let conv = null, msgs = [];
+let conv = null, msgs = [], unreadFrom = null, unreadN = 0; // id pierwszej nieprzeczytanej wiadomości przy otwarciu rozmowy
 export async function openConversation(key) {
   conv = C.convs.get(key);
   if (!conv) return;
@@ -89,9 +89,17 @@ export async function openConversation(key) {
     : conv.kind === 'room' ? 'room' : 'wiadomość prywatna';
   $('msgInput').placeholder = conv.kind === 'ch' ? `Wiadomość do ${conv.title}` : 'Wiadomość';
   $('msgInput').value = ''; $('msgInput').style.height = 'auto';
+  const unread = conv.unread || 0;
   await markRead(key);
   msgs = await getMessages(key);
-  renderMsgs(true);
+  // najstarsza nieprzeczytana: licząc od końca, unread-ta wiadomość od innych
+  unreadFrom = null; unreadN = unread;
+  if (unread > 0) {
+    let n = 0;
+    for (let i = msgs.length - 1; i >= 0; i--) if (!msgs[i].mine && ++n === unread) { unreadFrom = msgs[i].id; break; }
+    if (unreadFrom == null) { const first = msgs.find((m) => !m.mine); if (first) unreadFrom = first.id; } // więcej nieprzeczytanych niż w historii
+  }
+  renderMsgs(true, unread);
   updateCount();
   onOpenHook(conv);
 }
@@ -105,12 +113,13 @@ export function insertText(s) {
 let onOpenHook = () => {};
 export const setOnOpen = (fn) => { onOpenHook = fn; };
 
-function renderMsgs(scroll) {
+function renderMsgs(scroll, unread = 0) {
   const el = $('msgList'), cfg = metaCfg();
   let day = '', html = '';
   for (const m of msgs) {
     const d = new Date(m.ts).toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long' });
     if (d !== day) { day = d; html += `<div class="day">${d === new Date().toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long' }) ? 'dziś' : esc(d)}</div>`; }
+    if (unreadFrom != null && m.id === unreadFrom) html += `<div class="unread-sep" id="unreadSep"><span>Nowe wiadomości${unreadN ? ` (${unreadN})` : ''}</span></div>`;
     const blk = !m.mine && isBlocked(m.from);
     const reacts = m.reacts && m.reacts.length ? `<div class="chips-r">${m.reacts.map((r) => `<span>${esc(r)}</span>`).join('')}</div>` : '';
     html += `<div class="msg${m.mine ? ' mine' : ''}${blk ? ' blocked' : ''}" data-mid="${m.id}">${!m.mine && conv.kind !== 'dm' ? `<span class="who">${esc(m.from)}</span>` : ''}<div class="bubble">${blk ? 'Wiadomość od zablokowanego nadawcy' : mentions(m.text)}</div>${reacts}<div class="meta">${metaHtml(m, cfg)}</div></div>`;
@@ -118,13 +127,16 @@ function renderMsgs(scroll) {
   if (!msgs.length) html = `<p class="empty" style="align-self:center">Brak wiadomości. Napisz pierwszą.</p>`;
   const atBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
   el.innerHTML = html;
-  if (scroll || atBottom) el.scrollTop = el.scrollHeight;
+  const sep = scroll && unread ? document.getElementById('unreadSep') : null;
+  if (sep) el.scrollTop += sep.getBoundingClientRect().top - el.getBoundingClientRect().top - 8; // od najstarszej nieprzeczytanej
+  else if (scroll || atBottom) el.scrollTop = el.scrollHeight;
 }
 
 chat.on('msg', (m) => {
   if (!conv || m.conv !== conv.key) return;
   const i = msgs.findIndex((x) => x === m || (x.id != null && x.id === m.id));
   if (i >= 0) msgs[i] = m; else msgs.push(m);
+  if (m.mine) unreadFrom = null; // po wysłaniu własnej wiadomości znacznik nie jest już potrzebny
   renderMsgs(m.mine);
 });
 

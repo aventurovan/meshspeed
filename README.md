@@ -72,6 +72,10 @@ radiem przez Web Bluetooth (wybór radia w oknie systemowym).
 
 ## Historia zmian
 
+### 0.19.3
+- Rozmowa z nieprzeczytanymi wiadomościami otwiera się od najstarszej nieprzeczytanej, z paskiem „Nowe wiadomości (N)”;
+  bez nieprzeczytanych — jak dotąd na dole.
+
 ### 0.19.2
 - Wyciszanie rozmów: dzwonek w nagłówku rozmowy (kanały, prywatne, roomy) — bez powiadomień na telefonie i w Android Auto;
   na liście czatów ikona 🔕 i szary licznik nieprzeczytanych. Ustawienie zapamiętane na telefonie.
