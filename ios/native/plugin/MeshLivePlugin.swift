@@ -1,0 +1,82 @@
+import Foundation
+import Capacitor
+import ActivityKit
+import WidgetKit
+
+// Wtyczka Capacitor (JS: registerPlugin('MeshLive')): stan radia → widżety (App Group) i karta Live Activity
+// „połączony z radiem” na ekranie blokady i w Dynamic Island.
+@objc(MeshLivePlugin)
+public class MeshLivePlugin: CAPPlugin, CAPBridgedPlugin {
+    public let identifier = "MeshLivePlugin"
+    public let jsName = "MeshLive"
+    public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "update", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "end", returnType: CAPPluginReturnPromise),
+    ]
+
+    private var lastReload = Date.distantPast
+    private var reloadPending = false
+    private var lastLive: Data?
+
+    @objc func update(_ call: CAPPluginCall) {
+        let dict = call.options ?? [:]
+        guard JSONSerialization.isValidJSONObject(dict), let data = try? JSONSerialization.data(withJSONObject: dict) else { call.resolve(); return }
+        MeshShared.save(data)
+        reloadWidgets()
+        if #available(iOS 16.2, *), let s = MeshSnap.decode(data) {
+            DispatchQueue.main.async { self.live(s) }
+        }
+        call.resolve()
+    }
+
+    @objc func end(_ call: CAPPluginCall) {
+        if #available(iOS 16.2, *) {
+            let acts = Activity<MeshAttributes>.activities
+            lastLive = nil
+            Task { for a in acts { await a.end(nil, dismissalPolicy: .immediate) } }
+        }
+        call.resolve()
+    }
+
+    /// odświeżenie widżetów najwyżej co 20 s (iOS ogranicza liczbę odświeżeń)
+    private func reloadWidgets() {
+        DispatchQueue.main.async {
+            let wait = 20 - Date().timeIntervalSince(self.lastReload)
+            if wait <= 0 {
+                self.lastReload = Date()
+                WidgetCenter.shared.reloadAllTimelines()
+            } else if !self.reloadPending {
+                self.reloadPending = true
+                DispatchQueue.main.asyncAfter(deadline: .now() + wait) {
+                    self.reloadPending = false
+                    self.lastReload = Date()
+                    WidgetCenter.shared.reloadAllTimelines()
+                }
+            }
+        }
+    }
+
+    @available(iOS 16.2, *)
+    private func live(_ s: MeshSnap) {
+        let st = s.liveState
+        let enc = try? JSONEncoder().encode(st)
+        let active = Activity<MeshAttributes>.activities.filter { $0.activityState == .active }
+        if s.connected ?? false {
+            if let a = active.first {
+                if enc != lastLive {
+                    lastLive = enc
+                    Task { await a.update(ActivityContent(state: st, staleDate: Date().addingTimeInterval(1800))) }
+                }
+            } else if ActivityAuthorizationInfo().areActivitiesEnabled {
+                do {
+                    _ = try Activity.request(attributes: MeshAttributes(started: Date().timeIntervalSince1970),
+                                             content: ActivityContent(state: st, staleDate: Date().addingTimeInterval(1800)), pushType: nil)
+                    lastLive = enc
+                } catch { /* aplikacja w tle albo karty wyłączone w Ustawieniach */ }
+            }
+        } else if !active.isEmpty {
+            lastLive = nil
+            for a in active { Task { await a.end(ActivityContent(state: st, staleDate: nil), dismissalPolicy: .after(Date().addingTimeInterval(300))) } }
+        }
+    }
+}

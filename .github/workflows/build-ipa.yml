@@ -24,6 +24,28 @@ jobs:
       - name: Xcode (domyślny na maszynie GitHuba)
         run: xcodebuild -version
 
+      - name: Widżety — rozszerzenie (Live Activity, Dynamic Island, widżety) i wtyczka MeshLive
+        working-directory: ios
+        run: |
+          gem list xcodeproj -i || sudo gem install xcodeproj -N
+          ruby native/add_widget.rb App/App.xcodeproj native
+          # storyboard: nasz kontroler zamiast CAPBridgeViewController (rejestruje wtyczkę MeshLive)
+          SB=App/App/Base.lproj/Main.storyboard
+          sed -i '' 's/customClass="CAPBridgeViewController" customModule="Capacitor"/customClass="MyViewController" customModule="App" customModuleProvider="target"/' $SB
+          echo "storyboard MyViewController: $(grep -c MyViewController $SB || true)"
+          CFG=App/App/capacitor.config.json
+          if [ -f "$CFG" ]; then
+            python3 - "$CFG" <<'PY'
+          import json, sys
+          p = sys.argv[1]; c = json.load(open(p))
+          lst = c.get('packageClassList') or []
+          if 'MeshLivePlugin' not in lst: lst.append('MeshLivePlugin')
+          c['packageClassList'] = lst
+          json.dump(c, open(p, 'w'), indent=2)
+          print('packageClassList:', lst)
+          PY
+          fi
+
       - name: Budowanie (bez podpisu)
         working-directory: ios/App
         run: |
@@ -31,7 +53,12 @@ jobs:
           xcodebuild -project App.xcodeproj -scheme App -configuration Release \
             -sdk iphoneos -destination 'generic/platform=iOS' \
             -archivePath "$RUNNER_TEMP/App.xcarchive" archive \
-            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" | tail -n 60
+            -skipPackagePluginValidation -skipMacroValidation \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" DEVELOPMENT_TEAM="" 2>&1 | tee "$RUNNER_TEMP/build.log" | tail -n 60
+
+      - name: Błędy kompilacji (gdy budowanie padnie)
+        if: failure()
+        run: grep -nE "error:|fatal|FAILED" "$RUNNER_TEMP/build.log" | head -n 80 || true
 
       - name: Pakowanie .ipa
         run: |
@@ -40,6 +67,12 @@ jobs:
           test -d "$APP" || { echo "::error::Brak App.app w archiwum"; exit 1; }
           mkdir -p out/Payload
           cp -R "$APP" out/Payload/
+          # podpis ad-hoc z uprawnieniami (App Group dla widżetów) — Signulous podpisuje ponownie swoim certyfikatem
+          P=out/Payload/App.app
+          for f in "$P"/Frameworks/*; do [ -e "$f" ] && codesign -f -s - "$f" || true; done
+          [ -d "$P/PlugIns/MeshWidgets.appex" ] && codesign -f -s - --entitlements ios/native/Widgets.entitlements "$P/PlugIns/MeshWidgets.appex" || true
+          codesign -f -s - --entitlements ios/native/App.entitlements "$P" || true
+          ls "$P/PlugIns" || echo "::warning::Brak rozszerzenia widżetów w aplikacji"
           (cd out && zip -qry "meshspeed-ios-$VER.ipa" Payload && rm -rf Payload)
           ls -l out
           echo "::notice::Gotowe: meshspeed-ios-$VER.ipa (niepodpisany — podpisz w Signulous)"

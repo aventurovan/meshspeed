@@ -42,6 +42,23 @@ public class MeshCarPlugin extends Plugin {
             try { o.put("data", JSObject.fromJSONObject(data)); } catch (Exception e) { o.put("data", new JSObject()); }
             notifyListeners("action", o, true);
         });
+        if (pending != null) { String p = pending; pending = null; deliver(p); }
+    }
+
+    /** akcja z widżetu, powiadomienia, kafelka albo skrótu → JS (zdarzenie „action”, typ „w”) */
+    static String pending;
+    static void deliver(String a) {
+        MeshCarPlugin p = instance;
+        if (p == null) { pending = a; return; }
+        JSObject o = new JSObject(); o.put("type", "w");
+        JSObject d = new JSObject(); d.put("a", a); o.put("data", d);
+        p.notifyListeners("action", o, true);
+    }
+
+    /** stan dla widżetów, stałego powiadomienia i kafelków */
+    @PluginMethod public void widgets(PluginCall call) {
+        try { WidgetState.set(getContext(), new JSONObject(call.getData().toString())); } catch (Exception ignored) {}
+        call.resolve();
     }
     @Override protected void handleOnDestroy() { CarState.setSink(null); instance = null; }
 

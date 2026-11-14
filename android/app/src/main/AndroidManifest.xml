@@ -21,6 +21,8 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- skróty po przytrzymaniu ikony: Discovery, Wyślij advert, Czaty, Moje repeatery -->
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
 
         </activity>
 
@@ -34,6 +36,27 @@
             </intent-filter>
         </service>
         <receiver android:name=".MessageReceiver" android:exported="false" />
+        <!-- widżety na ekranie głównym, przyciski widżetów i powiadomienia, kafelki szybkich ustawień -->
+        <receiver android:name=".WidgetSmall" android:exported="false" android:label="@string/w_small_label">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_small_info" />
+        </receiver>
+        <receiver android:name=".WidgetMedium" android:exported="false" android:label="@string/w_medium_label">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_medium_info" />
+        </receiver>
+        <receiver android:name=".WidgetLarge" android:exported="false" android:label="@string/w_large_label">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_large_info" />
+        </receiver>
+        <receiver android:name=".WidgetActionReceiver" android:exported="false" />
+        <service android:name=".MeshTile" android:exported="true" android:label="MeshSpeed" android:icon="@drawable/ic_stat_meshspeed" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter>
+        </service>
+        <service android:name=".DiscoveryTile" android:exported="true" android:label="Discovery" android:icon="@drawable/ic_car_discovery" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter>
+        </service>
+
         <service android:name=".KeepAliveService" android:exported="false" android:foregroundServiceType="connectedDevice" />
 
         <provider
@@ -53,4 +76,5 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
+    <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
 </manifest>

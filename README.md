@@ -72,6 +72,17 @@ radiem przez Web Bluetooth (wybór radia w oknie systemowym).
 
 ## Historia zmian
 
+### 0.20.0
+- Widżety systemowe (bez Mappera): bateria radia, węzły w zasięgu, nowe wiadomości, ostatnie rozmowy.
+- Android: widżety na ekranie głównym — mały (bateria, zasięg), średni (radio, nowe wiadomości, przyciski
+  Discovery / Advert / Czaty działające bez otwierania aplikacji), duży (4 ostatnie rozmowy); rozbudowane stałe
+  powiadomienie z przyciskami Discovery, Wyślij advert (flood), Rozłącz, a na Androidzie 16 znacznik „72% · 16”
+  na pasku stanu (Live Update); kafelki szybkich ustawień MeshSpeed i Discovery; skróty z ikony aplikacji
+  (Discovery, Wyślij advert, Czaty, Moje repeatery). Dotknięcie powiadomienia o wiadomości otwiera rozmowę.
+- iPhone: karta „połączony z radiem” na ekranie blokady i w Dynamic Island (iOS 16.2+) z przyciskami Czaty i
+  Discovery; widżety na ekranie głównym (mały, średni, duży z rozmowami) i na ekranie blokady (bateria, zasięg,
+  wiadomości) — widżety wymagają App Group po podpisaniu. Linki meshspeed://… otwierają ekrany aplikacji.
+
 ### 0.19.3
 - Rozmowa z nieprzeczytanymi wiadomościami otwiera się od najstarszej nieprzeczytanej, z paskiem „Nowe wiadomości (N)”;
   bez nieprzeczytanych — jak dotąd na dole.

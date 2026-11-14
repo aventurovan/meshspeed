@@ -18,8 +18,9 @@ import { initRadioExt, renderUstLok, renderUstPol, renderUstInfo, locShort } fro
 import { initUpdate, check as checkUpdate, U, ANDROID, hasUpdate } from './update.js';
 import { renderNotifSetting } from './car.js';
 import { initKanalyUi, renderKanaly } from './ui-kanaly.js';
+import { initWidgets } from './widgets.js';
 
-export const VERSION = '0.19.3';
+export const VERSION = '0.20.0';
 
 /* ---------- ikony (jedna ścieżka SVG każda) ---------- */
 const I = {
@@ -89,6 +90,7 @@ initChatUi(show);
 initExtraUi(show, (m) => toast(m));
 initToolsUi({ go: show, toast: (m) => toast(m), openAdvert: () => openSheet(), current: () => current });
 initRepeaterUi({ go: show, toast: (m) => toast(m), current: () => current });
+initWidgets({ go: show, toast: (m) => toast(m) });
 initMapperUi({ toast: (m) => toast(m), current: () => current });
 initNodesUi({ toast: (m) => toast(m), current: () => current });
 initLosUi({ toast: (m) => toast(m), current: () => current });

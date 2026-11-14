@@ -15,6 +15,7 @@ const Car = ANDROID ? Cap.registerPlugin('MeshCar') : null;
 const IOS = !!(Cap && Cap.isNativePlatform && Cap.isNativePlatform() && Cap.getPlatform() === 'ios');
 const LN = IOS ? Cap.registerPlugin('LocalNotifications') : null; // iOS: powiadomienia lokalne o wiadomościach
 export const carAvailable = () => !!Car;
+export { Car };
 
 const DIRS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
 const where = (pos, me) => { if (!pos || !me) return ''; const d = distBearing(me, pos); return `${fmtDist(d.dist)} ${d.dir}`; };

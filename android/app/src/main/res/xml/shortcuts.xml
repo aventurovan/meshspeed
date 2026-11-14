@@ -1,0 +1,22 @@
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="discovery" android:enabled="true" android:icon="@drawable/ic_sc_discovery" android:shortcutShortLabel="@string/sc_discovery">
+        <intent android:action="pl.meshcoresouth.meshspeed.SHORTCUT_discovery" android:targetPackage="pl.meshcoresouth.meshspeed" android:targetClass="pl.meshcoresouth.meshspeed.MainActivity">
+            <extra android:name="msAction" android:value="discovery" />
+        </intent>
+    </shortcut>
+    <shortcut android:shortcutId="advert" android:enabled="true" android:icon="@drawable/ic_sc_advert" android:shortcutShortLabel="@string/sc_advert">
+        <intent android:action="pl.meshcoresouth.meshspeed.SHORTCUT_advert" android:targetPackage="pl.meshcoresouth.meshspeed" android:targetClass="pl.meshcoresouth.meshspeed.MainActivity">
+            <extra android:name="msAction" android:value="advert" />
+        </intent>
+    </shortcut>
+    <shortcut android:shortcutId="czaty" android:enabled="true" android:icon="@drawable/ic_sc_chat" android:shortcutShortLabel="@string/sc_chats">
+        <intent android:action="pl.meshcoresouth.meshspeed.SHORTCUT_czaty" android:targetPackage="pl.meshcoresouth.meshspeed" android:targetClass="pl.meshcoresouth.meshspeed.MainActivity">
+            <extra android:name="msAction" android:value="czaty" />
+        </intent>
+    </shortcut>
+    <shortcut android:shortcutId="repeatery" android:enabled="true" android:icon="@drawable/ic_sc_repeater" android:shortcutShortLabel="@string/sc_repeaters">
+        <intent android:action="pl.meshcoresouth.meshspeed.SHORTCUT_repeatery" android:targetPackage="pl.meshcoresouth.meshspeed" android:targetClass="pl.meshcoresouth.meshspeed.MainActivity">
+            <extra android:name="msAction" android:value="repeatery" />
+        </intent>
+    </shortcut>
+</shortcuts>

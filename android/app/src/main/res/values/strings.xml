@@ -5,4 +5,14 @@
     <string name="package_name">pl.meshcoresouth.meshspeed</string>
     <string name="custom_url_scheme">pl.meshcoresouth.meshspeed</string>
     <string name="capacitor_background_geolocation_notification_channel_name">Mapowanie w tle</string>
+    <string name="w_small_desc">Bateria radia i węzły w zasięgu</string>
+    <string name="w_medium_desc">Radio, nowe wiadomości i przyciski Discovery, Advert, Czaty</string>
+    <string name="w_large_desc">Ostatnie rozmowy</string>
+    <string name="w_small_label">MeshSpeed · bateria i zasięg</string>
+    <string name="w_medium_label">MeshSpeed · radio</string>
+    <string name="w_large_label">MeshSpeed · rozmowy</string>
+    <string name="sc_discovery">Discovery</string>
+    <string name="sc_advert">Wyślij advert</string>
+    <string name="sc_chats">Czaty</string>
+    <string name="sc_repeaters">Moje repeatery</string>
 </resources>
