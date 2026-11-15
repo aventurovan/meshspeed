@@ -1,13 +1,79 @@
 # MeshSpeed
 
-Aplikacja companion MeshCore na Android i iOS (Capacitor 8): czat, narzędzia sieci, zarządzanie repeaterami
-i wbudowany mapper SF6. Działa z każdą siecią MeshCore; mapper włącza się tylko przy presecie SF6.
+**MeshSpeed** to aplikacja companion dla sieci [MeshCore](https://github.com/meshcore-dev/MeshCore) na Androida
+i iPhone'a, z polskim interfejsem. Łączy się z radiem MeshCore (firmware *companion BLE*) przez Bluetooth i daje
+czat, mapę węzłów, narzędzia do sprawdzania zasięgu, zarządzanie repeaterami oraz wbudowany mapper zasięgu
+sieci **MeshCore Południe** (preset SF6).
 
-- Repozytorium: prywatne, osobne od Mappera SF6
-- APK: `https://meshcoresouth.pl/meshspeed/apk/` · iOS: TestFlight
-- Identyfikator aplikacji: `pl.meshcoresouth.meshspeed`
+Działa z każdą siecią MeshCore — mapper włącza się tylko przy presecie SF6.
 
-## Struktura
+## Pobierz
+
+| Platforma | Gdzie |
+|---|---|
+| Android | APK: [meshcoresouth.pl/meshspeed/apk](https://meshcoresouth.pl/meshspeed/apk/) — aplikacja sama informuje o nowej wersji |
+| iPhone | TestFlight — link publiczny zostanie dodany tutaj |
+| Przeglądarka | [meshcoresouth.pl/meshspeed](https://meshcoresouth.pl/meshspeed/) — Chrome/Edge z Web Bluetooth (komputer, Android) |
+
+Potrzebne radio z firmware MeshCore **companion (Bluetooth)**, np. Heltec V3/V4, RAK4631, T-Echo, ThinkNode, XIAO.
+
+## Co potrafi
+
+**Czat**
+- Kanały (Public, kanały #hashtag i prywatne), wiadomości prywatne i roomy — historia zapisana tylko na telefonie.
+- Potwierdzenia doręczenia, ponowna wysyłka, reakcje, przekazywanie dalej, blokowanie nadawców, wyciszanie kanałów.
+- Pod wiadomością (do włączenia): liczba hopów, trasa, ile razy odebrano, SNR; trasa na mapie.
+- „Napisz prywatnie” z wiadomości na kanale — dodanie kontaktu z advertu, prośba o advert i czekanie na niego.
+- Podpowiedzi `@nick` z rozmowy, kontaktów i advertów; szybkie wiadomości (szablony) i wstawianie pozycji.
+- Po dłuższej przerwie rozmowa otwiera się na najstarszej nieprzeczytanej wiadomości.
+- Zarządzanie kanałami w radiu: dodawanie (#hashtag lub prywatny klucz), usuwanie, wykrywanie duplikatów.
+
+**Węzły i mapa**
+- Kontakty z radia i węzły usłyszane z advertów, ulubione, automatyczne dodawanie i porządkowanie kontaktów.
+- Ciemna mapa węzłów z bazą repeaterów MeshCore Południe.
+
+**Narzędzia**
+- Discovery (repeatery w zasięgu), Trace, widmo szumu.
+- LOS do repeatera i zasięg z dowolnego punktu (model terenu, strefa Fresnela).
+- Zrzut danych z trackera SF6 Mapper.
+
+**Repeatery**
+- „Moje repeatery” z zapisanymi hasłami (bezpieczny magazyn telefonu): status, telemetria, sąsiedzi, CLI,
+  odczyt raz na dobę albo na żądanie.
+
+**Mapper SF6**
+- Pingi z pozycją z GPS telefonu albo radia, interwał zależny od prędkości, kolejka offline, kratki zasięgu na mapie.
+- Dane trafiają do tej samej bazy co [Mapper SF6](https://meshcoresouth.pl/mapper/).
+
+**Radio**
+- Nazwa, preset SF6 i parametry radia, moc, strojenie, lokalizacja i telemetria, PIN Bluetooth, restart, reset.
+
+**Pulpit i system**
+- Pulpit z widżetami do ułożenia po swojemu.
+- Android: widżety na ekranie głównym, stałe powiadomienie z przyciskami (Discovery, advert, rozłącz),
+  kafelki szybkich ustawień, skróty z ikony, odpowiedź z powiadomienia, Android Auto.
+- iPhone: karta na ekranie blokady i w Dynamic Island, widżety ekranu głównego i blokady, powiadomienia.
+
+## Prywatność
+
+- Historia wiadomości, kontakty i ustawienia zostają na telefonie. Aplikacja nie ma konta ani analityki.
+- Z internetem łączy się tylko po: kafelki mapy (OpenStreetMap), model terenu dla LOS, listę repeaterów
+  MeshCore Południe, sprawdzenie nowej wersji APK oraz — gdy włączysz mapper — wysyłkę pingów do bazy Mappera SF6
+  (kod węzła, pozycja, wynik pingu).
+- Hasła repeaterów są w bezpiecznym magazynie systemu (Keychain / Keystore).
+
+## Historia zmian
+
+Pełna lista zmian: [CHANGELOG.md](CHANGELOG.md).
+
+---
+
+## Dla programistów
+
+Capacitor 8, czysty JavaScript bez frameworka i bez kroku budowania. Kod natywny tylko tam, gdzie trzeba:
+Android (Android Auto, powiadomienia, praca w tle, widżety, kafelki) i iOS (karta Live Activity, widżety).
+
+### Struktura
 
 ```
 www/                 aplikacja (HTML/CSS/JS bez frameworka i bez budowania)
@@ -47,319 +113,36 @@ tests/               atrapa radia i test w Playwright (nie trafia do aplikacji)
 .github/workflows/   budowanie APK, IPA i jednorazowe utworzenie klucza
 ```
 
-## Pierwsze uruchomienie (raz)
+### Budowanie
 
-1. Wgraj całą zawartość paczki do nowego prywatnego repozytorium na GitHubie (Add file → Upload files).
+Wszystko buduje GitHub Actions (`.github/workflows/`):
+
+- **„Zbuduj APK”** — podpisany APK (sekrety `MS_KEYSTORE_BASE64`, `MS_KEYSTORE_PASSWORD`, `MS_KEY_ALIAS`,
+  `MS_KEY_PASSWORD`), wgrywany na hosting.
+- **„Zbuduj IPA (iOS)”** — niepodpisany IPA z rozszerzeniem widżetów (`ios/native/`, dodawane skryptem
+  `ios/native/add_widget.rb`); do podpisania własnym certyfikatem.
+- **„Wgraj na hosting”** — wersja WWW na `meshcoresouth.pl/meshspeed/`.
+
+Numer wersji: `android/app/build.gradle` (versionCode, versionName), `package.json`,
+`ios/App/App.xcodeproj/project.pbxproj` (`MARKETING_VERSION`, `CURRENT_PROJECT_VERSION`), `www/js/app.js` (`VERSION`)
+i `?v=` w `www/index.html`.
+
+### Własna kopia — pierwsze uruchomienie
+
+1. Wgraj całą zawartość paczki do nowego repozytorium na GitHubie (Add file → Upload files).
 2. Actions → **„Utwórz klucz podpisu (jednorazowo)”** → Run workflow → pobierz artefakt `meshspeed-klucz-podpisu`.
 3. Settings → Secrets and variables → Actions → dodaj cztery sekrety z pliku `SEKRETY.txt`:
    `MS_KEYSTORE_BASE64`, `MS_KEYSTORE_PASSWORD`, `MS_KEY_ALIAS` (= `ms`), `MS_KEY_PASSWORD`.
    Potem usuń artefakt na GitHubie, a plik klucza zachowaj u siebie — bez niego nie wydasz aktualizacji.
 4. Na hostingu utwórz katalog `meshspeed/apk/` i wgraj do niego `index.php` oraz `.htaccess` (paczka „strona”).
 
-## Wydanie wersji
+### Testy
 
-- **Android:** Actions → „Zbuduj APK” → artefakt `meshspeed-X.Y.Z.apk` → wgrać do `meshspeed/apk/`.
-- **iOS:** Actions → „Zbuduj IPA (iOS)” → `meshspeed-ios-X.Y.Z.ipa` (niepodpisany) → Signulous / TestFlight.
-- Numer wersji: Android `android/app/build.gradle` (versionCode + versionName), iOS `MARKETING_VERSION`
-  i `CURRENT_PROJECT_VERSION` w `ios/App/App.xcodeproj/project.pbxproj`, w aplikacji `VERSION` w `www/js/app.js`.
-- Nowe wersje APK/IPA tylko na wyraźne polecenie.
+`tests/` zawiera atrapę radia (`mock-ble.js`) i testy Playwright (`python3 tests/test_*.py`) uruchamiające stronę
+z `www/` na lokalnym serwerze. W Chrome na komputerze aplikację można też otworzyć z prawdziwym radiem przez Web Bluetooth.
 
-## Test w przeglądarce
+## Podziękowania
 
-`python3 tests/test_etap0.py` i `tests/test_etap1.py`, `test_etap1b.py`, `test_etap2.py`, `test_etap3.py`, `test_etap4.py` — uruchamiają stronę z atrapą radia (`tests/mock-ble.js`) i sprawdza Parowanie,
-Pulpit, advert, Ustawienia i ponowne łączenie. W Chrome na komputerze aplikację można też otworzyć z prawdziwym
-radiem przez Web Bluetooth (wybór radia w oknie systemowym).
-
-## Historia zmian
-
-### 0.20.4
-- Szybkie wiadomości: w trybie „Edytuj” dotknięcie szablonu pozwala zmienić jego treść, „‹” przesuwa go wcześniej, × usuwa.
-- Podpowiedzi @nick: po wpisaniu „@” nad polem wiadomości pojawiają się nicki — najpierw nadawcy z tej rozmowy,
-  potem kontakty radia i companiony usłyszane z advertów; wybór wstawia „@[nick] ”.
-
-### 0.20.3
-- Mapa węzłów: od przybliżenia 13 podpisy mają też companiony i czujniki (zapisane i usłyszane z advertów);
-  repeatery i roomy — jak dotąd od przybliżenia 10.
-
-### 0.20.2
-- Kanały przy kilku radiach: rozmowa kanału jest teraz przypisana do klucza kanału, a nie do numeru miejsca w radiu.
-  Dwa companiony z kanałami w innej kolejności nie zamieniają już nazw ani historii. Stare rozmowy „kanał nr N”
-  przechodzą przy pierwszym połączeniu do kanału, który jest pod tym numerem w podłączonym radiu.
-- Wiadomości z duplikatu kanału trafiają do tej samej rozmowy; usunięcie duplikatu nie kasuje historii.
-
-### 0.20.1
-- „Napisz prywatnie” w opcjach wiadomości na kanale: kontakt z radia otwiera rozmowę od razu; węzeł znany tylko
-  z advertu jest dodawany do kontaktów jednym dotknięciem (przy kilku węzłach o tym samym nicku — wybór z czasem i
-  SNR advertu); bez advertu — prośba na kanale „@[nick] wyślij advert, chcę napisać prywatnie” albo samo czekanie
-  (do 24 h): gdy advert przyjdzie, kontakt jest dodawany i przychodzi powiadomienie.
-
-### 0.20.0
-- Widżety systemowe (bez Mappera): bateria radia, węzły w zasięgu, nowe wiadomości, ostatnie rozmowy.
-- Android: widżety na ekranie głównym — mały (bateria, zasięg), średni (radio, nowe wiadomości, przyciski
-  Discovery / Advert / Czaty działające bez otwierania aplikacji), duży (4 ostatnie rozmowy); rozbudowane stałe
-  powiadomienie z przyciskami Discovery, Wyślij advert (flood), Rozłącz, a na Androidzie 16 znacznik „72% · 16”
-  na pasku stanu (Live Update); kafelki szybkich ustawień MeshSpeed i Discovery; skróty z ikony aplikacji
-  (Discovery, Wyślij advert, Czaty, Moje repeatery). Dotknięcie powiadomienia o wiadomości otwiera rozmowę.
-- iPhone: karta „połączony z radiem” na ekranie blokady i w Dynamic Island (iOS 16.2+) z przyciskami Czaty i
-  Discovery; widżety na ekranie głównym (mały, średni, duży z rozmowami) i na ekranie blokady (bateria, zasięg,
-  wiadomości) — widżety wymagają App Group po podpisaniu. Linki meshspeed://… otwierają ekrany aplikacji.
-
-### 0.19.3
-- Rozmowa z nieprzeczytanymi wiadomościami otwiera się od najstarszej nieprzeczytanej, z paskiem „Nowe wiadomości (N)”;
-  bez nieprzeczytanych — jak dotąd na dole.
-
-### 0.19.2
-- Wyciszanie rozmów: dzwonek w nagłówku rozmowy (kanały, prywatne, roomy) — bez powiadomień na telefonie i w Android Auto;
-  na liście czatów ikona 🔕 i szary licznik nieprzeczytanych. Ustawienie zapamiętane na telefonie.
-
-### 0.19.1
-- Usuwanie rozmów: ikona kosza w otwartej rozmowie albo przytrzymanie rozmowy na liście. Kanał (także prywatny) — usuwany
-  z radia razem z historią; rozmowa prywatna / room — historia usuwana z telefonu (kontakt w radiu zostaje).
-- Pobieranie wiadomości zapamiętanych w radiu: bez limitu 200, dłuższe czekanie na radio, ponawianie po 5/15/45 s, gdy radio
-  nie odpowie, drugi przebieg 8 s po połączeniu i kontrola co 2 min — wcześniej po jednym nieudanym podejściu wiadomości
-  czekały w radiu do następnej nowej wiadomości.
-
-### 0.19.0 — kanały
-- Naprawione zdublowane kanały na liście czatów: kanały wczytywane z radia od nowa przy każdym połączeniu; rozmowy kanałów,
-  których w radiu już nie ma (usunięte, przeniesione na inny numer, inne radio), są ukryte (historia zostaje w telefonie).
-- Nowy ekran „Kanały w radiu” (ikona # w Czatach): lista z numerem miejsca i typem, oznaczenie duplikatów (ten sam klucz
-  w dwóch miejscach), usuwanie kanału (z historią), dodawanie: #hashtag (klucz z nazwy, SHA-256), prywatny (losowy klucz,
-  kopiowanie klucza do przekazania), Public. Blokada dodania kanału, który już jest w radiu.
-
-### 0.18.4
-- Mapper: przełącznik kratek działa także w trakcie mapowania — włączony pokazuje wszystkie kratki z bazy razem z kratkami sesji.
-  Start mapowania sam go wyłącza (tylko sesja), zatrzymanie sam włącza.
-
-### 0.18.3
-- Mapper: progi jak w Mapperze SF6 — przy ustawieniu „co 20 s”: do 50 km/h co 20 s, 51–70 km/h co 15 s, powyżej 70 km/h co 10 s;
-  pozostałe interwały (30–60 s) stałe. Usunięta opcja „auto” z 0.18.2.
-
-### 0.18.2
-- Mapper: interwał „auto (prędkość)” (domyślny) — od 60 km/h co 20 s, 30–60 km/h co 30 s, 10–30 km/h co 40 s, poniżej co 60 s;
-  prędkość z GPS (albo z kolejnych odczytów), widoczna w panelu i w linii stanu. Stałe interwały 20–60 s bez zmian.
-- Śledzenie pozycji uwzględnia panel „Ostatnie pingi”: kropka GPS jest w środku widocznej części mapy (także po rozwinięciu panelu).
-- Panel: teksty wyrównane do lewej.
-
-### 0.18.1
-- iOS: powiadomienia o nowych wiadomościach (@capacitor/local-notifications) — jedno na rozmowę, dotknięcie otwiera rozmowę,
-  znikają po otwarciu rozmowy; zakres w Ustawienia → Czaty (wszystkie / prywatne i wzmianki / żadne).
-
-### 0.18.0 — Android Auto (Android)
-- Android Auto (Car App Library, kategoria POI): ekran główny z listą (wiersz Mappera + ostatnio usłyszane repeatery)
-  i mapą z punktami, Discovery (oczekiwanie, wynik z mapą), szczegóły repeatera (Discovery, Nawiguj),
-  Mapper (start, zatrzymanie dwoma dotknięciami, ostatnie pingi). Stan z aplikacji co ≤ 2 s, ekrany odświeżane co ≥ 4 s.
-- Powiadomienia o wiadomościach (MessagingStyle) z odpowiedzią i „przeczytane” — działają na telefonie i w Android Auto
-  (czytanie i odpowiedź głosem). Ustawienia → Czaty: wszystkie / prywatne i wzmianki / żadne.
-- Stałe powiadomienie „MeshSpeed połączony z radiem” (usługa pierwszoplanowa), gdy radio jest połączone.
-- Wymaga w Android Auto: Ustawienia → 10× „Wersja” → ⋮ Ustawienia dewelopera → „Nieznane źródła”.
-
-### 0.17.4
-- Mapper: naprawione — podczas mapowania (zwłaszcza przy wyłączonych kratkach) nie rysowały się kratki z bieżącej sesji.
-- Panel „Ostatnie pingi” zwinięty: każdy repeater z ostatniego pingu w osobnym wierszu (nazwa, SNR, odległość), najwyżej 3 + „więcej”.
-
-### 0.17.3
-- LOS do repeatera i Zasięg LOS: przełączniki warstw — punkty repeaterów i nazwy repeaterów (wybrany repeater zawsze widoczny).
-
-### 0.17.2
-- LOS do repeatera i Zasięg LOS: chowanie panelu pod mapą (mapa na cały ekran, w pasku krótkie podsumowanie), przyciski przybliżania +/−.
-
-### 0.17.1
-- Android: przycisk Wstecz (wtyczka @capacitor/app) — zamyka otwarte okno, wraca do poprzedniego ekranu, z zakładek wraca
-  na Pulpit; na Pulpicie drugie naciśnięcie w ciągu 2 s chowa aplikację w tle (radio i mapowanie działają dalej).
-
-### 0.17.0
-- Android: sprawdzanie nowej wersji APK (meshspeed/apk/index.php?json=1) przy starcie i co 6 h; pasek „Dostępna nowa
-  wersja X · Pobierz” (pobranie w przeglądarce telefonu, instalacja na obecną wersję). Ustawienia → O aplikacji:
-  najnowsza wersja na serwerze, „Sprawdź aktualizację”, „Strona z wersjami APK”.
-
-### 0.16.1
-- Logowanie do repeatera zawsze floodem (przed logowaniem kasowana zapisana trasa); przycisk „Resetuj ścieżkę” w szczegółach repeatera.
-- Sąsiedzi repeatera: sortowanie po SNR, czasie albo nazwie (także w widżecie Sąsiedzi).
-
-### 0.16.0
-- Mapper: panel „Ostatnie pingi” nad mapą (jak w Mapperze SF6, w stylu MeshSpeed; zawsze, zwijany): stan i odliczanie,
-  ostatnie pingi z godziną, numerem i liczbą RPT; przy repeaterze nazwa, kody, SNR u nas (kolor), odległość, SNR u rpt.
-- Kratki: podczas mapowania tylko z bieżącej sesji, po zatrzymaniu znowu wszystkie z bazy (przełącznik kratek działa po zatrzymaniu).
-- Czat: „Wyślij ponownie” dla wiadomości niedoręczonej (albo na kanale bez żadnego powtórzenia po 15 s);
-  pod taką wiadomością podpowiedź „dotknij, by wysłać ponownie”.
-
-### 0.15.0 — widżety ½
-- Widżety w wersji ½ mają własny, kompaktowy wygląd: Stan radia jako lista z małymi pierścieniami, Skróty same ikony,
-  Rozmowy bez awatarów, Ostatni advert w pionie, węższe listy repeaterów, sąsiadów i Discovery.
-- Widżet ½ bez pary obok (sam w wierszu) rozciąga się na całą szerokość — w „Dostosuj” widać to przy widżecie.
-- Szybka wiadomość i Log odbioru tylko na całą szerokość (za mało miejsca w ½).
-- Log odbioru na Pulpicie z nazwami typów pakietów (MSG, ADV, GRP…).
-
-### 0.14.0
-- Ustawienia w układzie jak w CAIRN: karta Połączenia (radio, stan, Bluetooth), TO RADIO (Radio z presetem, Lokalizacja
-  i udostępnianie, Bateria, Węzły i auto-dodawanie, Połączenie i bezpieczeństwo, Informacje i firmware), APLIKACJA
-  (Czaty, Narzędzia i widmo, Moje repeatery, Pulpit). Nowe ekrany Połączenia (Połącz/Rozłącz, Informacje,
-  „Łącz przy uruchomieniu”, Zapomnij radio, plus = parowanie) i Bateria.
-- Pulpit bez radia: duża karta „Brak połączonego radia” z przyciskiem „Połącz urządzenie”.
-- Mapper: belka stanu nad mapą (zawsze): odliczanie do pingu, stan, wynik ostatniego pingu; wynik zniknął z dolnego panelu.
-  Kratki wyłączone = tylko kratki z pingów bieżącej sesji. Mapa startuje z pozycji GPS telefonu.
-- „Ty” na mapach (węzły, LOS, zasięg, trasa, mini mapa) z GPS telefonu, a gdy go brak — z radia.
-- LOS i Zasięg: większe pole dotyku przy repeaterach.
-
-### 0.13.0 — wszystkie ustawienia radia
-- Ustawienia → RADIO: Nazwa i radio, Lokalizacja i telemetria, Połączenie i bezpieczeństwo, Informacje o radiu.
-- Lokalizacja i telemetria: pozycja w advercie (udostępniaj / nie), GPS radia wł./wył., pozycja ręczna (współrzędne
-  albo z telefonu), kto odczyta telemetrię: bateria, pozycja, czujniki (nikt / kontakty z uprawnieniem / wszyscy).
-- Połączenie i bezpieczeństwo: PIN Bluetooth (6 cyfr albo domyślny), dodatkowe potwierdzenia ACK, czas radia z telefonu,
-  restart radia, przywrócenie ustawień fabrycznych (podwójne potwierdzenie, wpisanie RESET).
-- Informacje: nazwa, urządzenie, firmware, klucz publiczny (kopiuj), pamięć, możliwości, czas pracy, bateria.
-
-### 0.12.0 — nazwa i ustawienia radia
-- Pulpit: za nickiem skrót ustawień radia (częstotliwość · SF · szerokość pasma) i stan GPS: fix / brak fix / wył. / bez GPS.
-- Dotknięcie nicka (albo Ustawienia → „Zmień nazwę i ustawienia radia”) otwiera „Nazwa i radio”: nick, preset
-  (SF6 — MeshCore Płd. domyślny / Własne), częstotliwość, szerokość pasma, SF, CR, moc, hash ścieżki, strojenie;
-  zapis do radia (CMD 8, 11, 12, 61, 21).
-- Zmiana SF6 → SF8: okno „Czy jesteś Misjonarzem SF8?” — Tak: SF zostaje SF6, Nie: SF zmienione na SF8.
-
-### 0.11.2
-- Narzędzia: usunięty kafel „Telemetria” (to samo co Moje repeatery); kafel Moje repeatery opisany jako status, telemetria, sąsiedzi, CLI.
-
-### 0.11.1
-- Po wejściu na Mapper (z połączonym companionem) aplikacja raz na połączenie pyta radio o dane do zrzutu;
-  przy firmware companion+mapper z punktami w pamięci wyskakuje okno „Zrzuć i wyślij teraz / Później”.
-- Punkty z trackera w formacie aktualnego api.php Mappera SF6: src = 't' (limit wieku 365 dni), ivl, sats, lim.
-
-### 0.11.0 — zrzut z trackera
-- Mapper → „Zrzut danych z trackera” (też w Narzędziach): połączenie z trackerem SF6 Mapper (Wio L1 / T-Echo,
-  firmware aventurovan/meshcore-sf6-mapper-firmware) albo sprawdzenie, czy połączone radio ma firmware companion+mapper.
-- Stan trackera: punkty do wysłania, wszystkie, pamięć, bateria, GPS, interwał, nazwa, firmware, ostatni zrzut.
-- Zrzut wg PROTOCOL.md (wersja 4): logowanie do Mappera kluczem trackera (nick = nazwa trackera), paczki po 200 punktów,
-  zapis na serwerze, dopiero potem ACK — tracker usuwa tylko zapisane punkty. Stały uid punktu (klucz + numer) chroni przed duplikatami.
-- Włączanie / wyłączanie mapowania i interwał 20–60 s w trackerze; „Wróć do radia” łączy z powrotem zapamiętany companion.
-
-### 0.10.4
-- Czat: bez dolnego menu w otwartej rozmowie.
-- Mapper: przełączniki warstw jako ikony (kratki pomiarów, repeatery); nowa warstwa repeaterów (baza MeshCore Płd.
-  + kontakty radia, nazwy od przybliżenia 11), nad kratkami i pod kropką GPS.
-
-### 0.10.3
-- iOS: ponowne łączenie z zapamiętanym radiem (najpierw pytanie systemu o znane urządzenie, potem krótkie skanowanie) —
-  naprawia błąd „Device not found” po uruchomieniu aplikacji.
-
-### 0.10.2
-- „Węzły w zasięgu”: liczone też z odpowiedzi na Discovery (narzędzie, Mapper, automatyczne po połączeniu);
-  okno czasu 10 / 30 / 60 min w Ustawieniach → Narzędzia, widoczne pod pierścieniem.
-- Discovery automatycznie 3 s po połączeniu radia (do wyłączenia w Ustawieniach → Narzędzia).
-
-### 0.10.1
-- Odczyt repeaterów po kolei (nigdy równolegle), każde zapytanie floodem: przed odczytem kasowana jest zapisana trasa
-  (CMD_RESET_PATH), odpowiedź ustala aktualną. Najwyżej jedna powtórka przy braku odpowiedzi.
-- Widżety repeaterów pokazują datę i godzinę odczytu przy każdym repeaterze; przy braku odpowiedzi — kiedy
-  i z jakiego dnia są ostatnie dane. Alarm „nie odpowiada” z liczbą prób.
-
-### 0.10.0 — pulpit z widżetami
-- Pulpit z widżetami: jeden układ startowy (jak dotąd: Stan radia, Skróty, Ostatnie rozmowy, Ostatni advert),
-  ołówek „Dostosuj pulpit”: kolejność, szerokość (cały / ½), usuwanie, dodawanie z katalogu, przywrócenie startowego.
-- Widżety dla każdego: Mini mapa, Szybka wiadomość, Mapper (start/stop), Nowe węzły.
-- Widżety dla repeaterów: Moje repeatery, Alarmy (brak odpowiedzi, niska bateria < 3,6 V, restart, błędy), Kanał,
-  Sąsiedzi i Telemetria wybranego repeatera, Ostatnie Discovery, Log odbioru.
-- Odczyt repeaterów raz na dobę automatycznie (po połączeniu radia, logowanie zapisanym hasłem) albo ręcznie strzałką;
-  ostatnie odczyty zapamiętane na telefonie.
-
-### 0.9.1
-- Usłyszane: także węzły, które odpowiedziały na Discovery (narzędzie i Mapper), z nazwą i pozycją z bazy MeshCore Płd.;
-  wpis z discovery zastępuje pełny advert, gdy tylko go usłyszymy (wtedy można dodać węzeł do radia).
-- Mapa węzłów: przełączniki warstw Kontakty / Usłyszane / Baza MeshCore Płd.; usłyszane z pomarańczową przerywaną otoczką.
-- Automatyczne usuwanie: także po 120, 180 i 365 dniach bez advertu.
-- Mapper: zawsze śledzi pozycję (po przesunięciu palcem wraca po 15 s), start z przybliżeniem 14, przycisk Kratki wł./wył.,
-  kropka GPS zawsze nad kratkami.
-- Pulpit: skrót „Mapa” (mapa węzłów) zamiast „Szybkie”.
-
-### 0.9.0
-- Narzędzie „LOS do repeatera”: wybór repeatera (wyszukiwanie albo dotknięcie na mapie), każdy dotknięty punkt
-  (albo wpisane współrzędne) dostaje linię do repeatera w kolorze oceny i profil terenu ze strefą Fresnela.
-- Narzędzie „Zasięg LOS”: z repeatera (dotknięcie na mapie), z dowolnego punktu albo ze współrzędnych; wysokości anten
-  i promień 10–80 km; obszar widoczności, najdalszy punkt, % widocznego obszaru, najbliższa przeszkoda.
-  Silnik jak w Mapperze SF6 (teren Terrarium, K = 4/3, Fresnel), z gęstszym doborem kafelków terenu.
-- Mapper: mapa śledzi pozycję (także przed startem; przycisk „Śledź mnie” po przesunięciu mapy), wybór GPS telefonu
-  albo radia, linie do repeaterów jasne przerywane, mapa zawsze ciemna.
-- Czat: dolne menu widoczne także w rozmowie.
-
-### 0.8.0
-- Mapper: pomiary z bazy Mappera SF6 jako kratki sześciokątne (stała siatka, rozmiar wg przybliżenia, kolor = najlepszy SNR
-  w skali −8…12 dB, same braki — szare), razem z pingami bieżącej sesji; kliknięcie kratki — podsumowanie.
-  Przełącznik mapy jasna / ciemna. Bez legendy na mapie; czytelniejsza czcionka linii konta i serwera.
-- Mapa węzłów: nazwy repeaterów i roomów przy punktach (od przybliżenia 10).
-- Ikona ustawień w prawym górnym rogu ekranów Czaty i Narzędzia.
-- Nowe Ustawienia → Narzędzia: kto odpowiada na Discovery, odczyt szumu co 2/5/10 s, domyślny zakres Widma,
-  liczba wierszy logu odbioru.
-
-### 0.7.1
-- Ciemne mapy na kafelkach OpenStreetMap z filtrem przyciemniającym (jak w Mapperze SF6) — CARTO wymaga teraz klucza.
-
-### 0.7.0 — poprawki po pierwszych testach
-- Mapy w ciemnej wersji: trasa wiadomości, Mapper, mapa węzłów.
-- Węzły: zakładki „Zapisane” (kontakty w radiu) i „Usłyszane” (adverty węzłów spoza kontaktów, z przyciskiem „Dodaj”),
-  ulubione z radia na górze listy z gwiazdką do przełączania, filtry, widok Lista / Mapa.
-- Mapa węzłów: kontakty radia (kolor wg typu, ulubione z żółtą obwódką), usłyszane adverty i repeatery z bazy
-  MeshCore Południe (te same dane co nodes.json, przez serwer Mappera).
-- Ustawienia → Węzły i auto-dodawanie: tryb dodawania w radiu (wszystkie / wybrane typy / ręcznie), nadpisywanie
-  najstarszych, automatyczne usuwanie starych węzłów (7–90 dni, bez ulubionych), usuwanie niefaworyzowanych / wszystkich.
-- Sąsiedzi repeatera: pobierani stronami — pełna lista zamiast pierwszych 14.
-- Naprawione ściskanie kart w Ustawieniach i innych przewijanych ekranach (np. ukryty „Zapomnij radio”).
-
-### 0.6.0 — etap 4 (Mapper SF6)
-- Mapper SF6 wbudowany w aplikację: mapa (OpenStreetMap) z Twoją pozycją, punktami pingów (kolor = najlepszy SNR,
-  brak odpowiedzi osobnym kolorem) i liniami do repeaterów z ostatniego pingu.
-- Działa tylko przy presecie SF6 (869,618 MHz · 62,5 kHz · SF6 · hash 2 B; CR pomijane) — preset pobierany z serwera.
-- Zapis do tej samej bazy co Mapper SF6: konto = klucz publiczny radia, logowanie podpisem wyzwania, nick = nazwa radia.
-- Ping discovery co 20/30/40/50/60 s, auto-pauza po 4 pingach w jednym miejscu (wznowienie po > 25 m),
-  brak odpowiedzi zapisywany zawsze, kolejka offline (wysyłka co 15 s i po powrocie sieci), STOP z potwierdzeniem.
-- GPS: w aplikacji wtyczka GPS w tle (powiadomienie „MeshSpeed mapuje zasięg SF6”), ekran nie gaśnie podczas mapowania;
-  w wersji WWW — lokalizacja przeglądarki i blokada wygaszania ekranu.
-
-### 0.5.0 — etap 3 (Moje repeatery)
-- Moje repeatery: lista zapisanych repeaterów i roomów (bateria, czas pracy, rola), dodawanie z kontaktów radia.
-- Szczegóły repeatera: logowanie (administrator / gość), automatyczne logowanie zapisanym hasłem, status
-  (bateria, czas pracy, szum, pakiety, kolejka, SNR, czas nadawania, błędy), sąsiedzi z SNR i czasem,
-  telemetria (napięcie, temperatura, wilgotność i inne czujniki), Wyślij advert, Restart.
-- Zdalne CLI z gotowymi poleceniami (get radio, get name, ver, clock…) i historią odpowiedzi.
-- Hasła repeaterów i roomów w bezpiecznym magazynie telefonu (iOS: pęk kluczy, Android: Keystore);
-  hasła roomów z 0.3.0 przenoszone automatycznie. W wersji WWW — pamięć przeglądarki.
-- Repeatery na liście Węzłów otwierają szczegóły; kafle Moje repeatery i Telemetria w Narzędziach.
-
-### 0.4.0 — etap 2 (narzędzia)
-- Narzędzia: stan radia (bateria, szum, pakiety/min, modulacja, firmware, węzły w zasięgu), kafle narzędzi
-  i log odbioru na żywo.
-- Discovery: zapytanie zero-hop, odpowiedzi repeaterów i roomów na bieżąco — SNR u nas i u nich, RSSI,
-  odległość, historia ostatnich prób.
-- Trace: budowanie trasy z repeaterów (wyszukiwanie, „w zasięgu” na górze), pakiet tam i z powrotem,
-  SNR każdego hopu i czas powrotu; przycisk „Trace” przy repeaterze na liście Węzłów.
-- Widmo: stan kanału, ostatni RSSI, szum, zajętość eteru, pakiety/min, wykres szumu i pakietów
-  (1 min / 10 min / 1 h) z kolorami typów, lista ruchu; szum odczytywany co 2 s na ekranach narzędzi.
-
-### 0.3.0 — etap 1, część 2
-- Po dotknięciu wiadomości: reakcje (wysyłane jako „@[nadawca] emoji”), szczegóły (hopy, SNR, hash ścieżki, ×odebrano,
-  czas wysłania i dotarcia), Wspomnij, Wyślij DM, Kopiuj, Przekaż dalej, Zablokuj / Odblokuj nadawcę.
-- Trasa wiadomości na mapie (OpenStreetMap): nadawca, repeatery z kontaktów z pozycją, Ty; przy kilku repeaterach
-  z tym samym kodem — na mapie wszystkie możliwości, na liście „wybrano najbliższy na trasie”; odległości odcinków.
-- Szybkie wiadomości w rozmowie: własne szablony (dodawanie, usuwanie) i „Wstaw moją pozycję”.
-- Roomy: logowanie hasłem (puste = gość), zapamiętane hasło, pobranie wiadomości po zalogowaniu.
-- Wersja WWW aplikacji na `meshcoresouth.pl/meshspeed/` (Chrome / Edge z Web Bluetooth).
-
-### 0.2.0 — etap 1, część 1 (czat i węzły)
-- Kanały z radia (Public, hashtagi, prywatne), wiadomości prywatne i z roomów; pobieranie wiadomości z radia
-  od razu po powiadomieniu.
-- Historia wiadomości na telefonie (lokalna baza w aplikacji), licznik nieprzeczytanych, filtry Wszystkie / Kanały /
-  Prywatne / Roomy, trzy ostatnie rozmowy na Pulpicie.
-- Rozmowa: dymki z nadawcą, wyróżnione @wzmianki, licznik bajtów (limit pakietu), wysyłka Enterem.
-- Pod wiadomością: godzina, liczba hopów, trasa (kody repeaterów), ile razy odebrano (×N), SNR — z logu odbioru radia.
-  Własne wiadomości: na kanale „Powtórzone ×N” (ile powtórzeń repeaterów usłyszano), prywatne „Doręczono · czas”
-  z potwierdzeniem odbiorcy i do 3 prób.
-- Ustawienia → Czaty: włączanie i wyłączanie tych informacji z podglądem.
-- Węzły: lista kontaktów z radia z kodem, typem, ostatnim advertem, trasą i znacznikiem „w zasięgu”, wyszukiwanie,
-  filtry, „Napisz” dla companionów i roomów.
-
-### 0.1.0 — etap 0
-- Parowanie: lista radiów MeshCore znalezionych przez Bluetooth (z siłą sygnału), opcja „Pokaż wszystkie urządzenia”.
-- Automatyczne łączenie z ostatnim radiem po uruchomieniu i ponowne łączenie po zerwaniu.
-- Pulpit: nazwa węzła ze stanem GPS, bateria, kontakty (zajęte z dostępnych miejsc), węzły w zasięgu teraz,
-  skróty, ostatnio usłyszany advert (kod, nazwa, typ, hopy, SNR, odległość i kierunek).
-- Advert zero-hop i flood ze skrótu na Pulpicie.
-- Ustawienia: dane radia, rozłączanie, „Zapomnij radio”, wersja aplikacji.
-- Ustawienie czasu w radiu z telefonu przy połączeniu.
+- [MeshCore](https://github.com/meshcore-dev/MeshCore) — firmware i protokół companion.
+- Sieć **MeshCore Południe** — [meshcoresouth.pl](https://meshcoresouth.pl).
+- Czcionki IBM Plex (licencja OFL), mapa © współtwórcy OpenStreetMap, teren: Terrarium (Mapzen / AWS Open Data).
