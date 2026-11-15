@@ -20,6 +20,7 @@
   Object.assign(contacts[15], { lat: 50.4, lon: 20.2 }); Object.assign(contacts[10], { lat: 49.68, lon: 18.80 }); Object.assign(contacts[2], { lat: 49.62, lon: 18.70 });
   let emit = null, drop = null, timers = [], devId = null, trkAcked = 4;
   const CHS = { 0: ['Public', '8b3387e9c5cdea6ac9e5edbaa115cd72'], 1: ['#test', '11223344556677889900aabbccddeeff'], 2: ['#test', '11223344556677889900aabbccddeeff'] };
+  window.__setChannels = (o) => { for (const k of Object.keys(CHS)) delete CHS[k]; Object.assign(CHS, o); };
   const ST = { name: 'Pawlo_Bielsko', freq: 869618, bw: 62500, sf: 6, cr: 8, tx: 22, pb: 1 };
   const H = { pub: 17, test: 75 };
   const rx = (code, snr, rssi, pkt) => emit && emit(Uint8Array.from([code, snr & 255, rssi & 255, ...pkt]));

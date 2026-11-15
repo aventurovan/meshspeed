@@ -72,6 +72,12 @@ radiem przez Web Bluetooth (wybór radia w oknie systemowym).
 
 ## Historia zmian
 
+### 0.20.2
+- Kanały przy kilku radiach: rozmowa kanału jest teraz przypisana do klucza kanału, a nie do numeru miejsca w radiu.
+  Dwa companiony z kanałami w innej kolejności nie zamieniają już nazw ani historii. Stare rozmowy „kanał nr N”
+  przechodzą przy pierwszym połączeniu do kanału, który jest pod tym numerem w podłączonym radiu.
+- Wiadomości z duplikatu kanału trafiają do tej samej rozmowy; usunięcie duplikatu nie kasuje historii.
+
 ### 0.20.1
 - „Napisz prywatnie” w opcjach wiadomości na kanale: kontakt z radia otwiera rozmowę od razu; węzeł znany tylko
   z advertu jest dodawany do kontaktów jednym dotknięciem (przy kilku węzłach o tym samym nicku — wybór z czasem i

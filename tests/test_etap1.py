@@ -13,7 +13,7 @@ try:
         print('PULPIT ROZMOWY:', pg.inner_text('#chatList'))
         pg.click('#tabs [data-go=czaty]'); pg.wait_for_timeout(300); pg.screenshot(path='/tmp/e2_czaty.png')
         print('CZATY:', pg.inner_text('#convList'))
-        pg.click('#convList [data-conv="ch:1"]'); pg.wait_for_timeout(500)
+        pg.click('#convList [data-conv="ch:11223344556677889900aabbccddeeff"]'); pg.wait_for_timeout(500)
         t = pg.inner_text('#msgList'); print('ROZMOWA:', t)
         assert 'E40D→A3F1→7C02' in t and '×3' in t and '3 hopy' in t, 'meta'
         pg.fill('#msgInput', 'Słyszę Cię, 2 hopy'); pg.click('#msgSend'); pg.wait_for_timeout(1500)

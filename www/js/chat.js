@@ -73,10 +73,20 @@ const hex16 = (b) => [...b].map((x) => x.toString(16).padStart(2, '0')).join('')
 export async function hashtagSecret(name) { return hex16(new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode(name))).subarray(0, 16)); }
 export const channelKind = (ch) => (ch.secret === PUBLIC_SECRET ? 'public' : ch.name.startsWith('#') ? 'hashtag' : 'private');
 
+/* Rozmowa kanału ma klucz z klucza kanału ('ch:<32 hex>'), nie z numeru miejsca w radiu — dwa radia z kanałami
+ * w innej kolejności nie mieszają już nazw ani historii. conv.idx = miejsce kanału w aktualnie połączonym radiu. */
+export const chKey = (secretHex) => 'ch:' + secretHex;
+const OLD_KEY = /^ch:\d+$/;
+let chReady = Promise.resolve();
 async function loadChannels() {
+  let done;
+  chReady = new Promise((r) => { done = r; });
+  try { await loadChannelsInner(); } finally { done(); }
+}
+async function loadChannelsInner() {
   const max = (R.dev && R.dev.maxChannels) || 8;
   C.channels.clear(); // stan z radia od nowa — bez kanałów z innego radia albo już usuniętych
-  const seen = new Map();
+  const seen = new Map(), keys = new Set();
   let complete = true;
   for (let i = 0; i < max; i++) {
     let b;
@@ -84,16 +94,25 @@ async function loadChannels() {
     if (b[0] !== RESP.CHANNEL_INFO) break;
     const name = cstr(b.subarray(2, 34)), secret = b.subarray(34, 50);
     if (!name && secret.every((x) => x === 0)) continue; // pusty slot
-    const sx = hex16(secret);
-    const ch = { idx: i, name: name || `Kanał ${i}`, hash: await sha1st(secret), secret: sx, dupOf: seen.has(sx) ? seen.get(sx) : null };
+    const sx = hex16(secret), key = chKey(sx);
+    const ch = { idx: i, name: name || `Kanał ${i}`, hash: await sha1st(secret), secret: sx, key, dupOf: seen.has(sx) ? seen.get(sx) : null };
     if (!seen.has(sx)) seen.set(sx, i);
     C.channels.set(i, ch);
-    const c = convFor('ch:' + i, { kind: 'ch', title: ch.name, idx: i });
+    if (ch.dupOf != null) continue; // duplikat — ta sama rozmowa co pierwsze miejsce z tym kluczem
+    keys.add(key);
+    // migracja: stara rozmowa „ch:<nr>” przechodzi do kanału, który jest pod tym numerem w pierwszym połączonym radiu
+    const old = C.convs.get('ch:' + i);
+    if (!C.convs.has(key) && old && OLD_KEY.test(old.key)) {
+      const moved = { ...old, key, title: ch.name, idx: i, gone: false };
+      C.convs.delete(old.key); C.convs.set(key, moved);
+      await db.renameConv(old.key, moved);
+    }
+    const c = convFor(key, { kind: 'ch', title: ch.name, idx: i });
     c.gone = false;
     await db.putConv(c);
   }
-  // rozmowy kanałów, których w tym radiu już nie ma (usunięte, przeniesione, inne radio) — ukryte z listy, historia zostaje
-  if (complete) for (const c of C.convs.values()) if (c.kind === 'ch' && !C.channels.has(c.idx) && !c.gone) { c.gone = true; await db.putConv(c); }
+  // rozmowy kanałów, których w tym radiu nie ma (usunięte, inne radio) — ukryte z listy, historia zostaje
+  if (complete) for (const c of C.convs.values()) if (c.kind === 'ch' && !keys.has(c.key) && !c.gone) { c.gone = true; await db.putConv(c); }
   chat.emit('convs');
   chat.emit('channels');
 }
@@ -116,9 +135,6 @@ export async function addChannel(name, secretHex) {
   f.set(secretHex.match(/../g).map((x) => parseInt(x, 16)), 34);
   const r = await ask(f, [RESP.OK, RESP.ERR], 4000);
   if (r[0] !== RESP.OK) throw new Error('radio odrzuciło kanał');
-  // świeży slot: stara historia pod tym numerem należała do innego kanału — zaczynamy od czystej rozmowy
-  const old = C.convs.get('ch:' + idx);
-  if (old && old.gone) { await db.delConv('ch:' + idx, true); C.convs.delete('ch:' + idx); }
   await loadChannels();
   return idx;
 }
@@ -128,7 +144,9 @@ export async function removeChannel(idx, wipe = true) {
   const f = new Uint8Array(2 + 32 + 16); f[0] = 32; f[1] = idx;
   const r = await ask(f, [RESP.OK, RESP.ERR], 4000);
   if (r[0] !== RESP.OK) throw new Error('radio odrzuciło usunięcie');
-  if (wipe) { await db.delConv('ch:' + idx, true); C.convs.delete('ch:' + idx); }
+  const ch = C.channels.get(idx);
+  const shared = ch && [...C.channels.values()].some((x) => x.idx !== idx && x.key === ch.key); // duplikat — historia zostaje przy drugim miejscu
+  if (wipe && ch && !shared) { await db.delConv(ch.key, true); C.convs.delete(ch.key); }
   await loadChannels();
 }
 
@@ -176,15 +194,17 @@ async function onChannelMsg(b) {
   const raw = new TextDecoder().decode(b.subarray(11));
   const cut = raw.indexOf(': ');
   const from = cut > 0 ? raw.slice(0, cut) : '?', text = cut > 0 ? raw.slice(cut + 2) : raw;
-  const ch = C.channels.get(idx);
+  try { await chReady; } catch { /* */ }
+  let ch = C.channels.get(idx);
+  if (ch && ch.dupOf != null) ch = C.channels.get(ch.dupOf) || ch;
   const hops = pathLen === 0xff ? null : pathLen & 63;
-  const m = { conv: 'ch:' + idx, ts: Date.now(), sentTs: ts, from, text, mine: false, snr: s8(b[1]) / 4, hops, rx: 1 };
+  const m = { conv: ch ? ch.key : 'ch:?' + idx, ts: Date.now(), sentTs: ts, from, text, mine: false, snr: s8(b[1]) / 4, hops, rx: 1 };
   if (ch) {
     const e = claimRx((x) => x.type === PAYLOAD.GRP_TXT && x.first === ch.hash && (hops == null || x.hops === hops));
     if (e) { e.msg = m; m.path = e.path; m.hs = e.hs; m.rx = e.count; }
   }
   await db.addMsg(m);
-  await touchConv(convFor(m.conv, { kind: 'ch', title: ch ? ch.name : `Kanał ${idx}`, idx }), m);
+  await touchConv(convFor(m.conv, { kind: 'ch', title: ch ? ch.name : `Kanał ${idx}`, idx: ch ? ch.idx : idx }), m);
   chat.emit('msg', m);
 }
 
@@ -243,7 +263,8 @@ export async function setMuted(key, on) {
 export async function deleteConversation(key) {
   const c = C.convs.get(key);
   if (!c) return;
-  if (c.kind === 'ch' && C.channels.has(c.idx)) { await removeChannel(c.idx, true); return; }
+  const ch = c.kind === 'ch' ? C.channels.get(c.idx) : null;
+  if (ch && ch.key === c.key) { await removeChannel(c.idx, true); return; }
   await db.delConv(key, true);
   C.convs.delete(key);
   chat.emit('convs');
@@ -279,6 +300,7 @@ async function deliver(conv, m) {
 
   if (conv.kind === 'ch') {
     const ch = C.channels.get(conv.idx);
+    if (!ch || ch.key !== conv.key) { m.status = 'failed'; saveSoon(m); throw new Error('tego kanału nie ma w połączonym radiu'); }
     try {
       const r = await ask(Uint8Array.of(3, 0, conv.idx, ...tsb, ...enc.encode(text)), [RESP.OK, RESP.ERR], 4000);
       m.status = r[0] === RESP.OK ? 'sent' : 'failed';

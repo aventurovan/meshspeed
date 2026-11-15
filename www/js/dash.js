@@ -102,7 +102,7 @@ const R_ = {
     el.innerHTML = `<div class="wcard">${head('SZYBKA WIADOMOŚĆ')}<div class="tp-row"><select class="mp-sel" style="height:44px;max-width:40%" aria-label="Kanał">${chs.map((c) => `<option value="${c.idx}" ${c.idx === sel ? 'selected' : ''}>${esc(c.name)}</option>`).join('') || '<option>brak kanałów</option>'}</select><input class="search" placeholder="Wiadomość" aria-label="Wiadomość"><button class="send" aria-label="Wyślij"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg></button></div></div>`;
     el.querySelector('select').onchange = (e) => store.set('dashCh', +e.target.value);
     const sendIt = async () => {
-      const inp = el.querySelector('input'), idx = +el.querySelector('select').value, conv = C.convs.get('ch:' + idx);
+      const inp = el.querySelector('input'), idx = +el.querySelector('select').value, ch = C.channels.get(idx), conv = ch && C.convs.get(ch.key);
       if (!inp.value.trim() || !conv) return;
       try { await sendText(conv, inp.value); inp.value = ''; toast('Wysłano na ' + conv.title); } catch (e) { toast('Nie wysłano: ' + e.message); }
     };

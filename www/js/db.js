@@ -1,5 +1,5 @@
 /* MeshSpeed — historia wiadomości na telefonie (IndexedDB, tylko lokalnie).
- * Rozmowa ma klucz: 'ch:<nr kanału>' dla kanałów albo 'dm:<klucz publiczny>' dla wiadomości prywatnych i roomów. */
+ * Rozmowa ma klucz: 'ch:<klucz kanału 32 hex>' dla kanałów (wcześniej 'ch:<nr miejsca w radiu>') albo 'dm:<klucz publiczny>' dla wiadomości prywatnych i roomów. */
 const DB = 'meshspeed', VER = 1;
 let dbp = null;
 
@@ -61,5 +61,16 @@ export async function delConv(key, withMsgs = true) {
     const r = idx.openCursor(IDBKeyRange.bound([key, 0], [key, Infinity]));
     r.onsuccess = () => { const c = r.result; if (c) { c.delete(); c.continue(); } };
   }
+  await new Promise((res) => { t.oncomplete = res; t.onerror = res; });
+}
+
+/* przeniesienie rozmowy pod nowy klucz (z wiadomościami) — migracja kanałów z numeru miejsca na klucz kanału */
+export async function renameConv(oldKey, conv) {
+  const db = await open();
+  const t = db.transaction(['msgs', 'convs'], 'readwrite');
+  t.objectStore('convs').delete(oldKey);
+  t.objectStore('convs').put(conv);
+  const r = t.objectStore('msgs').index('conv').openCursor(IDBKeyRange.bound([oldKey, 0], [oldKey, Infinity]));
+  r.onsuccess = () => { const c = r.result; if (c) { const m = c.value; m.conv = conv.key; c.update(m); c.continue(); } };
   await new Promise((res) => { t.oncomplete = res; t.onerror = res; });
 }
