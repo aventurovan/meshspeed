@@ -1,6 +1,6 @@
 {
   "name": "meshspeed",
-  "version": "0.20.5",
+  "version": "0.20.6",
   "private": true,
   "description": "MeshSpeed — aplikacja companion MeshCore (Capacitor, Android + iOS)",
   "scripts": {

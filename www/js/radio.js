@@ -34,17 +34,27 @@ const changed = () => { cancelAnimationFrame(changeT); changeT = requestAnimatio
 /* ---------- oczekiwanie na odpowiedź ---------- */
 const waiters = [];
 export function waitFrame(pred, ms = 3000) {
+  let w;
   const p = new Promise((res, rej) => {
-    const w = { pred, res, t: setTimeout(() => { waiters.splice(waiters.indexOf(w), 1); rej(new Error('brak odpowiedzi radia')); }, ms) };
+    w = { pred, res, t: setTimeout(() => { waiters.splice(waiters.indexOf(w), 1); rej(new Error('brak odpowiedzi radia')); }, ms) };
     waiters.push(w);
   });
   p.catch(() => {});
+  p.cancel = () => { clearTimeout(w.t); const i = waiters.indexOf(w); if (i >= 0) waiters.splice(i, 1); };
   return p;
 }
-export async function ask(bytes, codes, ms, extra) {
-  const w = waitFrame((b) => codes.includes(b[0]) && (!extra || extra(b)), ms);
-  await send(bytes);
-  return w;
+/* Pytania do radia idą po kolei (jedno naraz): odpowiedzi OK/ERR nie mają numeru pytania, więc dwa równoległe
+ * pytania mogłyby zamienić się odpowiedziami. */
+let askChain = Promise.resolve();
+export function ask(bytes, codes, ms, extra) {
+  const run = async () => {
+    const w = waitFrame((b) => codes.includes(b[0]) && (!extra || extra(b)), ms);
+    try { await send(bytes); } catch (e) { w.cancel(); throw e; }
+    return w;
+  };
+  const p = askChain.then(run, run);
+  askChain = p.catch(() => {});
+  return p;
 }
 
 /* ---------- ramki z radia ---------- */

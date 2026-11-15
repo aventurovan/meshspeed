@@ -1,5 +1,12 @@
 # MeshSpeed — historia zmian
 
+### 0.20.6
+- Pytania do radia idą po kolei (jedno naraz) — odpowiedzi OK/ERR z innego pytania nie mogą już przerwać ani
+  przesunąć odczytu kanałów.
+- Lista kanałów jest podmieniana dopiero po pełnym, udanym odczycie; nieudany odczyt jest powtarzany i nie ukrywa kanałów.
+- Dodawanie kanału sprawdza w radiu, czy miejsce jest naprawdę wolne; usuwanie sprawdza, czy w miejscu jest ten kanał —
+  aplikacja nie nadpisze ani nie usunie innego kanału przy nieaktualnej liście.
+
 ### 0.20.5
 - Poprawka: kanały mogły się przesunąć względem miejsc w radiu (wiadomości trafiały do innego kanału), gdy dwa
   odczyty listy kanałów nałożyły się na siebie albo odpowiedź radia przyszła spóźniona. Teraz odczyty idą po kolei,
