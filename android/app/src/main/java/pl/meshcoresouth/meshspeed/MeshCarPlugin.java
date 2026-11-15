@@ -55,6 +55,24 @@ public class MeshCarPlugin extends Plugin {
         p.notifyListeners("action", o, true);
     }
 
+    /** Usunięcie parowania Bluetooth z radiem (po wgraniu firmware telefon ma stare klucze). {address} → {removed}. */
+    @PluginMethod public void unpair(PluginCall call) {
+        JSObject r = new JSObject();
+        boolean removed = false;
+        try {
+            String address = call.getString("address");
+            android.bluetooth.BluetoothManager bm = (android.bluetooth.BluetoothManager) getContext().getSystemService(android.content.Context.BLUETOOTH_SERVICE);
+            android.bluetooth.BluetoothDevice d = bm.getAdapter().getRemoteDevice(address);
+            if (d.getBondState() == android.bluetooth.BluetoothDevice.BOND_NONE) removed = true; // nie było parowania
+            else {
+                Object ok = d.getClass().getMethod("removeBond").invoke(d);
+                removed = Boolean.TRUE.equals(ok);
+            }
+        } catch (Throwable ignored) { /* brak zgody albo system nie pozwala — aplikacja otworzy ustawienia Bluetooth */ }
+        r.put("removed", removed);
+        call.resolve(r);
+    }
+
     /** stan dla widżetów, stałego powiadomienia i kafelków */
     @PluginMethod public void widgets(PluginCall call) {
         try { WidgetState.set(getContext(), new JSONObject(call.getData().toString())); } catch (Exception ignored) {}

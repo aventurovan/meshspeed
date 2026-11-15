@@ -6,7 +6,7 @@
  *    (różnymi drogami) — pierwszą kopię łączymy z wiadomością, kolejne zwiększają licznik „×N”.
  *  - przy własnej wiadomości na kanale „×N” to liczba usłyszanych powtórzeń przez repeatery. */
 import { ble } from './ble.js';
-import { radio, R, ask } from './radio.js';
+import { radio, R, ask, linkProblem } from './radio.js';
 import { RESP, PUSH, PAYLOAD } from './protocol.js';
 import { Emitter, hex, s8, cstr, store } from './util.js';
 import { waitFrame } from './radio.js';
@@ -284,13 +284,14 @@ async function syncMessages() {
   let ok = false;
   try {
     for (let n = 0; n < 2000 && R.connected; n++) {
-      const b = await ask(Uint8Array.of(10), [RESP.CONTACT_MSG_V3, RESP.CHANNEL_MSG_V3, RESP.NO_MORE_MESSAGES, RESP.ERR, 7, 8], 6000);
+      const b = await ask(Uint8Array.of(10), [RESP.CONTACT_MSG_V3, RESP.CHANNEL_MSG_V3, RESP.NO_MORE_MESSAGES, RESP.ERR, 7, 8, 27], 6000);
       if (b[0] === RESP.CHANNEL_MSG_V3) await onChannelMsg(b);
       else if (b[0] === RESP.CONTACT_MSG_V3) await onContactMsg(b);
+      else if (b[0] === 27) continue; // dane binarne z kanału (nie wiadomość tekstowa) — pomijamy
       else { ok = true; break; }
     }
     syncFails = 0;
-  } catch { syncFails++; }
+  } catch { syncFails++; if (syncFails >= 3) linkProblem('sync'); } // radio nie oddaje wiadomości mimo połączenia
   syncingMsgs = false;
   if (again) { again = false; syncMessages(); return; }
   // radio zajęte albo nie odpowiedziało — ponawiamy (5 s, 15 s, 45 s), zamiast czekać na następną nową wiadomość

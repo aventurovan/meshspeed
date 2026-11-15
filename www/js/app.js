@@ -19,9 +19,10 @@ import { initUpdate, check as checkUpdate, U, ANDROID, hasUpdate } from './updat
 import { renderNotifSetting } from './car.js';
 import { initKanalyUi, renderKanaly } from './ui-kanaly.js';
 import { initWidgets } from './widgets.js';
+import { initPairUi, pairErrorHelp } from './ui-pair.js';
 import { initWifiUi, renderPairWifi, renderUstWifi, wifiShort } from './ui-wifi.js';
 
-export const VERSION = '0.21.0';
+export const VERSION = '0.21.1';
 
 /* ---------- ikony (jedna ścieżka SVG każda) ---------- */
 const I = {
@@ -93,6 +94,7 @@ initExtraUi(show, (m) => toast(m));
 initToolsUi({ go: show, toast: (m) => toast(m), openAdvert: () => openSheet(), current: () => current });
 initRepeaterUi({ go: show, toast: (m) => toast(m), current: () => current });
 initWidgets({ go: show, toast: (m) => toast(m) });
+initPairUi({ toast: (m) => toast(m), openSheet: (id) => { $('sheetBg').hidden = false; $(id).hidden = false; }, closeSheets: () => { closeSheets(); $('sheetBg').hidden = true; $('sheetPair').hidden = true; } });
 initWifiUi({ go: show, toast: (m) => toast(m), openSheet: (id) => { $('sheetBg').hidden = false; $(id).hidden = false; }, closeSheets: () => { closeSheets(); $('sheetBg').hidden = true; $('sheetWifi').hidden = true; } });
 initMapperUi({ toast: (m) => toast(m), current: () => current });
 initNodesUi({ toast: (m) => toast(m), current: () => current });
@@ -170,6 +172,7 @@ async function doConnect(dev) {
   } catch (e) {
     if (e && e.name === 'NotFoundError') return; // anulowano wybór
     const msg = (e && e.message) || String(e);
+    if (pairErrorHelp(e)) { renderPulpit(); return; }
     toast('Nie udało się połączyć: ' + (/not found|nie widzę/i.test(msg) ? 'radio nie odpowiada — włącz je, odłącz od innych aplikacji i spróbuj ponownie' : msg));
     renderPulpit();
   }

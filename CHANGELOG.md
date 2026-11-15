@@ -1,5 +1,12 @@
 # MeshSpeed — historia zmian
 
+### 0.21.1
+- Wykrywanie starego parowania Bluetooth (typowe po wgraniu firmware): gdy radio jest połączone, ale nie odpowiada na
+  powitanie, nie oddaje wiadomości albo system zgłosi błąd parowania, aplikacja pokazuje okno z wyjaśnieniem.
+  Android: „Sparuj ponownie” usuwa stare parowanie i łączy od nowa (albo otwiera ustawienia Bluetooth);
+  iPhone: instrukcja „Zapomnij to urządzenie”.
+- Synchronizacja wiadomości pomija ramki danych binarnych z kanału zamiast czekać na limit czasu.
+
 ### 0.21.0 — WiFi
 - Połączenie z radiem przez WiFi (aplikacje na telefon; firmware MeshCore 1.18+ na płytce z WiFi): na ekranie
   „Połącz radio” sekcja WiFi z zapamiętanymi radiami i „Połącz przez WiFi (adres IP)”, port domyślnie 5000.

@@ -7,7 +7,7 @@
 <meta name="color-scheme" content="dark">
 <title>MeshSpeed</title>
 <link rel="stylesheet" href="vendor/leaflet.css">
-<link rel="stylesheet" href="css/app.css?v=0.21.0">
+<link rel="stylesheet" href="css/app.css?v=0.21.1">
 </head>
 <body>
 <div id="app">
@@ -515,6 +515,17 @@
   <button class="btn primary big" id="sdGo">Zrzuć i wyślij teraz</button>
   <button class="btn" id="sdLater">Później</button>
 </div>
+<div class="sheet" id="sheetPair" hidden role="dialog" aria-label="Problem z połączeniem">
+  <div class="handle"></div>
+  <h2 id="prTitle">Radio nie odpowiada poprawnie</h2>
+  <p class="muted" id="prText"></p>
+  <p class="muted small" id="prHow"></p>
+  <div style="display:flex;flex-direction:column;gap:8px;margin-top:12px">
+    <button class="btn primary" id="prFix">Sparuj ponownie</button>
+    <button class="btn" id="prRetry">Połącz jeszcze raz</button>
+    <button class="btn" id="prClose">Zamknij</button>
+  </div>
+</div>
 <div class="sheet" id="sheetSf8" hidden role="dialog" aria-label="Zmiana SF">
   <div class="handle"></div>
   <h2>Uwaga: zmiana SF6 na SF8</h2>
@@ -556,6 +567,6 @@
 <script src="vendor/capacitor-core.js"></script>
 <script src="vendor/bluetooth-le.js"></script>
 <script src="vendor/leaflet.js"></script>
-<script type="module" src="js/app.js?v=0.21.0"></script>
+<script type="module" src="js/app.js?v=0.21.1"></script>
 </body>
 </html>

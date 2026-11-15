@@ -214,6 +214,27 @@ export async function disconnect() {
   webChars = null;
 }
 
+/* ---------- parowanie Bluetooth ----------
+ * Po wgraniu firmware radio traci klucze parowania, a telefon dalej pamięta stare — połączenie działa wtedy w połowie
+ * albo wcale. Android: usuwamy parowanie sami (wtyczka MeshCar) albo otwieramy ustawienia Bluetooth; iOS: tylko instrukcja. */
+export const isPairingError = (e) => /peer removed pairing|pairing information|insufficient (auth|encrypt)|authentication|encryption is insufficient|bond/i.test((e && e.message) || String(e || ''));
+const CarP = NATIVE && PLATFORM === 'android' && C.registerPlugin ? C.registerPlugin('MeshCar') : null;
+/** usuń parowanie i połącz ponownie; zwraca 'ok' (usunięto, łączę), 'settings' (otwarto ustawienia Bluetooth) albo 'manual' */
+export async function repair() {
+  const dev = ble.device;
+  if (!dev || dev.tcp) return 'manual';
+  await disconnect();
+  if (MOCK()) { window.__repaired = (window.__repaired || 0) + 1; await sleep(100); await connect({ id: dev.id, name: dev.name }); return 'ok'; }
+  if (PLATFORM !== 'android' || !ble.native) return 'manual';
+  let removed = false;
+  try { const r = await CarP.unpair({ address: dev.id }); removed = !!(r && r.removed); } catch { /* starsza wersja / brak zgody */ }
+  if (!removed) { try { await Ble.openBluetoothSettings(); } catch { /* nic */ } return 'settings'; }
+  await sleep(1200);
+  await connect({ id: dev.id, name: dev.name });
+  return 'ok';
+}
+ble.canRepair = () => !!(MOCK() || (ble.native && PLATFORM === 'android'));
+
 /* zapis ramki — kolejka, żeby ramki nie wyprzedzały się nawzajem */
 export function send(bytes) {
   const job = wq.then(async () => {

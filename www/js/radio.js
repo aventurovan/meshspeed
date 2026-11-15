@@ -181,10 +181,26 @@ async function refreshGps() {
 }
 
 let syncing = false, timers = [];
+/* Kontrola połączenia: radio połączone, ale nie odpowiada albo odpowiada tylko częściowo — typowe po wgraniu firmware,
+ * gdy telefon ma stare parowanie Bluetooth. kind: 'cisza' (brak odpowiedzi na powitanie), 'sync' (radio nie oddaje wiadomości). */
+export function linkProblem(kind) {
+  if (!R.connected || R.link) return;
+  R.link = { kind, at: Date.now() };
+  log('Radio odpowiada tylko częściowo (' + kind + ')');
+  radio.emit('link', kind);
+}
+async function tryAsk(fn) { try { await fn(); return true; } catch { return false; } }
 async function handshake() {
-  await quiet(() => ask(cmd.deviceQuery(), [RESP.DEVICE_INFO], 3000));
+  R.link = null;
+  const okQ = await tryAsk(() => ask(cmd.deviceQuery(), [RESP.DEVICE_INFO], 3000));
   await sleep(100);
-  await quiet(() => ask(cmd.appStart(), [RESP.SELF_INFO], 4000));
+  let okA = await tryAsk(() => ask(cmd.appStart(), [RESP.SELF_INFO], 4000));
+  if (!okQ && !okA && R.connected) { // jeszcze jedna próba, zanim uznamy, że radio milczy
+    await sleep(800);
+    okA = await tryAsk(() => ask(cmd.appStart(), [RESP.SELF_INFO], 4000));
+  }
+  if (!R.connected) return;
+  if (!okQ && !okA) { linkProblem('cisza'); return; } // bez powitania reszta nie ma sensu — nie udajemy, że radio działa
   await quiet(() => ask(cmd.setTime(), [RESP.OK, RESP.ERR], 3000)); // radio bez GPS dostaje czas z telefonu
   await refreshStatus();
   await quiet(() => ask(cmd.customVars(), [RESP.CUSTOM_VARS, RESP.ERR, RESP.DISABLED], 3000));

@@ -39,6 +39,7 @@
   }
   function reply(b) {
     const out = (a) => setTimeout(() => emit && emit(Uint8Array.from(a)), 15);
+    if (window.__SILENT) return; // stare parowanie: połączenie jest, radio milczy
     if (b[0] === 66) { // polecenia tekstowe (firmware 1.18+): WiFi radia
       const W = (window.__WIFI = window.__WIFI || { ssid: '', pwd: '', enabled: 1, connected: false, ip: '' });
       const c = new TextDecoder().decode(b.slice(1)); let r = 'Unknown command';
