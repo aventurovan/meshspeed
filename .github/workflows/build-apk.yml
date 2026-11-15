@@ -78,7 +78,8 @@ jobs:
 
       - name: Błędy kompilacji (tylko przy błędzie)
         if: failure()
-        run: grep -n -E "error:|e: |FAILURE|What went wrong|Execution failed" /tmp/gradle.log | head -80 || true
+        run: |
+          grep -n -E "error:|e: |FAILURE|What went wrong|Execution failed" /tmp/gradle.log | head -80 || true
 
       - name: Wysyłka APK na hosting (jeśli ustawione sekrety FTP)
         env:
