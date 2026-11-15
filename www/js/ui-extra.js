@@ -1,17 +1,18 @@
 /* MeshSpeed — etap 1 cz. 2: opcje wiadomości, szybkie wiadomości, trasa na mapie, logowanie do roomu. */
 import { C, sortedConvs, sendText, openDm, react, isBlocked, setBlocked, roomLogin, roomPassword, resend } from './chat.js';
-import { R } from './radio.js';
+import { R, radio, addHeard } from './radio.js';
+import { notifyInfo } from './car.js';
 import { myPos } from './mapper.js';
 import { ADV_TYPE } from './protocol.js';
 import { currentConv, findMsg, rerenderMsgs, insertText, setOnOpen, openConversation } from './ui-chat.js';
-import { $, esc, nf, plural, store, distBearing, fmtDist } from './util.js';
+import { $, esc, nf, plural, store, distBearing, fmtDist, ago } from './util.js';
 import { darkTiles } from './util.js';
 
 let go = () => {}, toast = (m) => alert(m);
 export function initExtraUi(navigate, toastFn) { go = navigate; toast = toastFn; }
 
 /* ---------- arkusze ---------- */
-const SHEETS = ['sheetMsg', 'sheetQuick', 'sheetPick', 'sheetWidgets', 'sheetDump', 'sheetSf8'];
+const SHEETS = ['sheetDmFind', 'sheetMsg', 'sheetQuick', 'sheetPick', 'sheetWidgets', 'sheetDump', 'sheetSf8'];
 function openSheet(id) { SHEETS.forEach((s) => { $(s).hidden = s !== id; }); $('sheetBg').hidden = false; }
 export function closeSheets() { SHEETS.forEach((s) => { $(s).hidden = true; }); $('sheetBg').hidden = true; $('sheetAdvert').hidden = true; }
 $('sheetBg').addEventListener('click', closeSheets);
@@ -47,8 +48,7 @@ function openMsgSheet(m) {
   const acts = [];
   if (!m.mine) {
     acts.push(['mention', `Wspomnij (@${m.from})`]);
-    const c = conv.kind === 'dm' ? null : contactByName(m.from);
-    if (c && c.type === 1) acts.push(['dm', 'Wyślij DM']);
+    if (conv.kind !== 'dm') acts.push(['dm', 'Napisz prywatnie']);
   }
   if (m.mine && (m.status === 'failed' || (m.status === 'sent' && !m.rx && Date.now() - m.ts > 15000))) acts.push(['resend', 'Wyślij ponownie']);
   acts.push(['copy', 'Kopiuj'], ['forward', 'Przekaż dalej']);
@@ -70,11 +70,88 @@ $('smActions').addEventListener('click', async (e) => {
   const m = sel, act = b.dataset.act;
   closeSheets();
   if (act === 'mention') insertText(`@[${m.from}] `);
-  if (act === 'dm') { const c = contactByName(m.from); if (c) openConversation(openDm(c).key); }
+  if (act === 'dm') writePrivately(m.from);
   if (act === 'resend') { try { await resend(currentConv(), m); rerenderMsgs(); } catch (err) { toast('Nie wysłano: ' + err.message); } }
   if (act === 'copy') { try { await navigator.clipboard.writeText(m.text); toast('Skopiowano'); } catch { toast('Nie udało się skopiować'); } }
   if (act === 'forward') openPicker(m);
   if (act === 'block') { const on = !isBlocked(m.from); setBlocked(m.from, on); rerenderMsgs(); toast(on ? `Zablokowano: ${m.from}` : `Odblokowano: ${m.from}`); }
+});
+
+/* ---------- Napisz prywatnie: kontakt z kanału ----------
+ * Wiadomość na kanale ma tylko nick, bez klucza publicznego — klucz daje dopiero advert tej osoby.
+ * Kolejno: kontakt w radiu → usłyszany advert (dodanie do kontaktów) → prośba o advert i czekanie na niego. */
+const isChat = (x) => !x.type || x.type === 1;
+const WAIT_MS = 24 * 3600e3;
+const waits = () => store.get('dmWait', []).filter((w) => Date.now() - w.ts < WAIT_MS);
+let dmfName = '';
+const openDmWith = (c) => openConversation(openDm(c).key);
+
+export async function writePrivately(name) {
+  const cs = [...R.contacts.values()].filter((c) => c.name === name && isChat(c));
+  if (cs.length === 1) return openDmWith(cs[0]);
+  const hs = [...R.heardAdv.values()].filter((h) => h.name === name && isChat(h) && h.pubKey && h.pubKey.length === 64).sort((a, b) => b.ts - a.ts);
+  dmfName = name;
+  $('dmfTitle').textContent = `Napisz prywatnie: ${name}`;
+  if (cs.length + hs.length > 0) {
+    $('dmfText').textContent = cs.length + hs.length > 1 ? `Ten nick ma kilka węzłów. Wybierz właściwy (czas i sygnał ostatniego advertu).` : `„${name}” nie jest jeszcze w kontaktach radia, ale radio słyszało advert tego węzła. Dodać do kontaktów i otworzyć rozmowę?`;
+    const row = (k, x, inRadio) => `<button class="row-btn dmf-row" data-dmf="${esc(k)}"><span><b>${esc(x.name)}</b><br><small>${esc(x.pubKey.slice(0, 8).toUpperCase())}${inRadio ? ' · w kontaktach' : ''}</small></span><small>${x.ts || x.heardAt ? ago(x.heardAt || x.ts) : ''}${x.snr != null ? ' · ' + nf(x.snr, 1) + ' dB' : ''}${x.hops != null ? ' · ' + (x.hops ? x.hops + ' hop' : 'bezp.') : ''}</small></button>`;
+    $('dmfList').innerHTML = cs.map((c) => row('c:' + c.pubKey, c, true)).join('') + hs.map((h) => row('h:' + h.pubKey, h, false)).join('');
+    $('dmfBtns').hidden = true;
+  } else {
+    const ch = currentConv();
+    const waiting = waits().some((w) => w.name === name);
+    $('dmfText').textContent = `Radio nie słyszało jeszcze advertu węzła „${name}”, a bez niego MeshCore nie zna klucza tej osoby i nie da się napisać prywatnie. `
+      + (waiting ? 'Już czekam na ten advert — dam znać, gdy przyjdzie.' : 'Poproś o advert albo poczekaj — gdy przyjdzie, dodam kontakt i dam znać.');
+    $('dmfList').innerHTML = '';
+    $('dmfBtns').hidden = false;
+    $('dmfAsk').hidden = !ch || ch.kind === 'dm' || !R.connected;
+    $('dmfWait').textContent = waiting ? 'OK' : 'Tylko czekaj na advert';
+  }
+  openSheet('sheetDmFind');
+}
+$('dmfList').addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-dmf]');
+  if (!b) return;
+  closeSheets();
+  const [k, pk] = [b.dataset.dmf.slice(0, 1), b.dataset.dmf.slice(2)];
+  if (k === 'c') { const c = R.contacts.get(pk); if (c) openDmWith(c); return; }
+  try { await addHeard(pk); const c = R.contacts.get(pk); toast(`Dodano do kontaktów: ${c ? c.name : ''}`); if (c) openDmWith(c); }
+  catch (err) { toast('Nie dodano: ' + err.message); }
+});
+function addWait(name) {
+  store.set('dmWait', [...waits().filter((w) => w.name !== name), { name, ts: Date.now() }]);
+}
+$('dmfAsk').addEventListener('click', async () => {
+  const name = dmfName, ch = currentConv();
+  closeSheets();
+  addWait(name);
+  try { await sendText(ch, `@[${name}] wyślij advert, chcę napisać prywatnie`); toast(`Wysłano prośbę o advert do „${name}” — dam znać, gdy przyjdzie`); }
+  catch (err) { toast('Nie wysłano prośby: ' + err.message); }
+});
+$('dmfWait').addEventListener('click', () => { const name = dmfName; closeSheets(); if (!waits().some((w) => w.name === name)) { addWait(name); toast(`Czekam na advert węzła „${name}”`); } });
+
+/* czekanie na advert: gdy przyjdzie, dodaj do kontaktów i powiadom */
+let wBusy = false;
+radio.on('change', async () => {
+  const ws = waits();
+  if (!ws.length || wBusy || !R.connected) return;
+  wBusy = true;
+  try {
+    for (const w of ws) {
+      let c = [...R.contacts.values()].find((x) => x.name === w.name && isChat(x));
+      if (!c) {
+        const h = [...R.heardAdv.values()].filter((x) => x.name === w.name && isChat(x) && x.pubKey && x.pubKey.length === 64).sort((a, b) => b.ts - a.ts)[0];
+        if (!h) continue;
+        try { await addHeard(h.pubKey); c = R.contacts.get(h.pubKey); }
+        catch (err) { store.set('dmWait', waits().filter((x) => x.name !== w.name)); toast(`Przyszedł advert węzła „${w.name}”, ale nie dodano: ${err.message}`); continue; }
+      }
+      store.set('dmWait', waits().filter((x) => x.name !== w.name));
+      if (!c) continue;
+      const key = openDm(c).key;
+      toast(`${c.name} jest już w kontaktach — możesz napisać prywatnie`);
+      notifyInfo(key, c.name, `${c.name} jest już w kontaktach — napisz prywatnie`);
+    }
+  } finally { wBusy = false; }
 });
 
 /* przekazanie dalej */

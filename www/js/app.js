@@ -20,7 +20,7 @@ import { renderNotifSetting } from './car.js';
 import { initKanalyUi, renderKanaly } from './ui-kanaly.js';
 import { initWidgets } from './widgets.js';
 
-export const VERSION = '0.20.0';
+export const VERSION = '0.20.1';
 
 /* ---------- ikony (jedna ścieżka SVG każda) ---------- */
 const I = {

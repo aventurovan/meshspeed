@@ -423,3 +423,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 /* znacznik „Nowe wiadomości” w rozmowie */
 .unread-sep { display: flex; align-items: center; gap: 10px; margin: 6px 0; color: var(--accent); font-size: 12px; font-weight: 600; }
 .unread-sep::before, .unread-sep::after { content: ''; flex: 1; height: 1px; background: var(--accent); opacity: .5; }
+
+/* Napisz prywatnie — wybór węzła / czekanie na advert */
+#sheetDmFind .dmf-btns { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+#sheetDmFind .dmf-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%; text-align: left; }
+#sheetDmFind .dmf-row small { color: var(--muted); font-family: var(--mono, monospace); }

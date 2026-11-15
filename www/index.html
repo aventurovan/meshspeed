@@ -7,7 +7,7 @@
 <meta name="color-scheme" content="dark">
 <title>MeshSpeed</title>
 <link rel="stylesheet" href="vendor/leaflet.css">
-<link rel="stylesheet" href="css/app.css?v=0.20.0">
+<link rel="stylesheet" href="css/app.css?v=0.20.1">
 </head>
 <body>
 <div id="app">
@@ -490,6 +490,16 @@
   <button class="btn" id="sf8Yes">Tak</button>
   <button class="btn primary" id="sf8No">Nie — zmień SF</button>
 </div>
+<div class="sheet" id="sheetDmFind" hidden role="dialog" aria-label="Napisz prywatnie">
+  <div class="handle"></div>
+  <h2 id="dmfTitle">Napisz prywatnie</h2>
+  <p class="muted small" id="dmfText"></p>
+  <div class="pick-list" id="dmfList"></div>
+  <div class="dmf-btns" id="dmfBtns">
+    <button class="btn primary" id="dmfAsk">Poproś o advert na kanale</button>
+    <button class="btn" id="dmfWait">Tylko czekaj na advert</button>
+  </div>
+</div>
 <div class="sheet" id="sheetPick" hidden role="dialog" aria-label="Przekaż do">
   <div class="handle"></div>
   <h2>Przekaż do</h2>
@@ -501,6 +511,6 @@
 <script src="vendor/capacitor-core.js"></script>
 <script src="vendor/bluetooth-le.js"></script>
 <script src="vendor/leaflet.js"></script>
-<script type="module" src="js/app.js?v=0.20.0"></script>
+<script type="module" src="js/app.js?v=0.20.1"></script>
 </body>
 </html>

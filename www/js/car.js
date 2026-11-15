@@ -110,6 +110,11 @@ async function notifyFor(m) {
   Car.notifyConversation({ conv: m.conv, title: conv.title || 'MeshSpeed', group: conv.kind === 'ch',
     messages: msgs.map((x) => ({ sender: x.mine ? 'Ty' : x.from || '?', text: x.text, ts: x.ts, mine: !!x.mine })) }).catch(() => {});
 }
+/** zwykłe powiadomienie aplikacji (np. „X jest już w kontaktach”); dotknięcie otwiera rozmowę `conv` */
+export function notifyInfo(conv, title, text) {
+  if (LN) { LN.schedule({ notifications: [{ id: convId(conv), title, body: text, threadIdentifier: conv, extra: { conv } }] }).catch(() => {}); return; }
+  if (Car) Car.notifyConversation({ conv, title, group: false, messages: [{ sender: 'MeshSpeed', text, ts: Date.now(), mine: false }] }).catch(() => {});
+}
 if (LN) {
   const seenI = new Set();
   chat.on('msg', (m) => {

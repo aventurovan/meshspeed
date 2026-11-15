@@ -72,6 +72,12 @@ radiem przez Web Bluetooth (wybór radia w oknie systemowym).
 
 ## Historia zmian
 
+### 0.20.1
+- „Napisz prywatnie” w opcjach wiadomości na kanale: kontakt z radia otwiera rozmowę od razu; węzeł znany tylko
+  z advertu jest dodawany do kontaktów jednym dotknięciem (przy kilku węzłach o tym samym nicku — wybór z czasem i
+  SNR advertu); bez advertu — prośba na kanale „@[nick] wyślij advert, chcę napisać prywatnie” albo samo czekanie
+  (do 24 h): gdy advert przyjdzie, kontakt jest dodawany i przychodzi powiadomienie.
+
 ### 0.20.0
 - Widżety systemowe (bez Mappera): bateria radia, węzły w zasięgu, nowe wiadomości, ostatnie rozmowy.
 - Android: widżety na ekranie głównym — mały (bateria, zasięg), średni (radio, nowe wiadomości, przyciski
