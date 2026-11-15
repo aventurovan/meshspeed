@@ -1,5 +1,8 @@
 # MeshSpeed — historia zmian
 
+### 0.21.2
+- Adresy stron w wiadomościach (http://, https://, www.) są linkami — dotknięcie otwiera je w przeglądarce.
+
 ### 0.21.1
 - Wykrywanie starego parowania Bluetooth (typowe po wgraniu firmware): gdy radio jest połączone, ale nie odpowiada na
   powitanie, nie oddaje wiadomości albo system zgłosi błąd parowania, aplikacja pokazuje okno z wyjaśnieniem.

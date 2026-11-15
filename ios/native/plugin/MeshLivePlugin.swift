@@ -1,4 +1,5 @@
 import Foundation
+import UIKit
 import Capacitor
 import ActivityKit
 import WidgetKit
@@ -12,6 +13,7 @@ public class MeshLivePlugin: CAPPlugin, CAPBridgedPlugin {
     public let pluginMethods: [CAPPluginMethod] = [
         CAPPluginMethod(name: "update", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "end", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "openUrl", returnType: CAPPluginReturnPromise),
     ]
 
     private var lastReload = Date.distantPast
@@ -27,6 +29,14 @@ public class MeshLivePlugin: CAPPlugin, CAPBridgedPlugin {
             DispatchQueue.main.async { self.live(s) }
         }
         call.resolve()
+    }
+
+    /// otwarcie adresu http(s) z wiadomości w Safari
+    @objc func openUrl(_ call: CAPPluginCall) {
+        guard let s = call.getString("url"), let u = URL(string: s), let sc = u.scheme?.lowercased(), sc == "http" || sc == "https" else { call.reject("zły adres"); return }
+        DispatchQueue.main.async {
+            UIApplication.shared.open(u, options: [:]) { ok in if ok { call.resolve() } else { call.reject("nie otwarto") } }
+        }
     }
 
     @objc func end(_ call: CAPPluginCall) {

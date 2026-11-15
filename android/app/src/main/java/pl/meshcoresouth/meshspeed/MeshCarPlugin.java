@@ -73,6 +73,16 @@ public class MeshCarPlugin extends Plugin {
         call.resolve(r);
     }
 
+    /** Otwarcie adresu http(s) z wiadomości w przeglądarce systemowej. */
+    @PluginMethod public void openUrl(PluginCall call) {
+        String url = call.getString("url", "");
+        if (!url.startsWith("http://") && !url.startsWith("https://")) { call.reject("zły adres"); return; }
+        try {
+            getContext().startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            call.resolve();
+        } catch (Exception e) { call.reject("brak przeglądarki"); }
+    }
+
     /** stan dla widżetów, stałego powiadomienia i kafelków */
     @PluginMethod public void widgets(PluginCall call) {
         try { WidgetState.set(getContext(), new JSONObject(call.getData().toString())); } catch (Exception ignored) {}

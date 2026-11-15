@@ -45,7 +45,24 @@ function metaHtml(m, cfg = metaCfg()) {
   return parts.join('');
 }
 
-const mentions = (t) => esc(t).replace(/@\[([^\]]+)\]|@([\p{L}\p{N}_\-.]+)/gu, (s) => `<span class="mention">${s}</span>`);
+const mentionsOnly = (t) => esc(t).replace(/@\[([^\]]+)\]|@([\p{L}\p{N}_\-.]+)/gu, (s) => `<span class="mention">${s}</span>`);
+/* tekst wiadomości: adresy http(s):// i www. jako linki otwierane w przeglądarce, reszta ze wzmiankami */
+const URL_RE = /\b(?:https?:\/\/|www\.)[^\s<>"]+/gi;
+export function linkUrl(raw) { // adres bez końcowej interpunkcji; null, gdy to nie jest poprawny adres http(s)
+  let u = raw.replace(/[.,;:!?'"»”]+$/, '');
+  while (/[)\]]$/.test(u) && (u.match(/[(\[]/g) || []).length < (u.match(/[)\]]/g) || []).length) u = u.slice(0, -1);
+  try { const x = new URL(/^www\./i.test(u) ? 'https://' + u : u); return /^https?:$/.test(x.protocol) && x.hostname.includes('.') ? { text: u, href: x.href } : null; } catch { return null; }
+}
+const mentions = (t) => {
+  let out = '', last = 0;
+  for (const m of String(t).matchAll(URL_RE)) {
+    const l = linkUrl(m[0]);
+    if (!l) continue;
+    out += mentionsOnly(t.slice(last, m.index)) + `<a class="link" href="${esc(l.href)}" target="_blank" rel="noopener noreferrer">${esc(l.text)}</a>`;
+    last = m.index + l.text.length;
+  }
+  return out + mentionsOnly(t.slice(last));
+};
 
 /* ---------- lista rozmów ---------- */
 const FILTERS = [['all', 'Wszystkie'], ['ch', 'Kanały'], ['dm', 'Prywatne'], ['room', 'Roomy']];

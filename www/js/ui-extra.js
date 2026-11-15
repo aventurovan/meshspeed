@@ -24,6 +24,17 @@ const tm = (ts) => new Date(ts).toLocaleTimeString('pl-PL');
 const contactByName = (name) => [...R.contacts.values()].find((c) => c.name === name);
 
 $('msgList').addEventListener('click', (e) => {
+  const link = e.target.closest('a.link');
+  if (link) { // adres w wiadomości → przeglądarka systemowa (w aplikacji przez wtyczkę, w przeglądarce zwykły link)
+    e.stopPropagation();
+    const Cap = window.Capacitor;
+    if (Cap && Cap.isNativePlatform && Cap.isNativePlatform()) {
+      e.preventDefault();
+      const P = Cap.registerPlugin(Cap.getPlatform() === 'ios' ? 'MeshLive' : 'MeshCar');
+      P.openUrl({ url: link.href }).catch(() => { window.open(link.href, '_blank'); });
+    }
+    return;
+  }
   const el = e.target.closest('.msg[data-mid]');
   if (!el || e.target.closest('a')) return;
   const m = findMsg(el.dataset.mid);

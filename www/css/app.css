@@ -154,6 +154,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .bubble { padding: 10px 12px; border-radius: 14px; background: var(--card); font-size: 15px; line-height: 1.4; white-space: pre-wrap; overflow-wrap: anywhere; }
 .msg.mine .bubble { background: #4A2E12; color: #FFE6CC; }
 .bubble .mention { color: var(--accent); font-weight: 600; }
+.bubble a.link { color: var(--blue); text-decoration: underline; text-underline-offset: 2px; }
+.msg.mine .bubble a.link { color: #FFD9A8; }
 .meta { display: flex; flex-wrap: wrap; gap: 4px 8px; font: 400 11px var(--mono); color: var(--muted); padding: 0 4px; }
 .meta .ok { color: var(--good); } .meta .warn { color: var(--mid); } .meta .bad { color: var(--bad); } .meta .acc { color: var(--accent); }
 .composer { display: flex; gap: 8px; align-items: flex-end; padding: 10px 12px calc(10px + var(--sab)); border-top: 1px solid var(--line); background: var(--bar); }
