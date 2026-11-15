@@ -127,13 +127,13 @@ Numer wersji: `android/app/build.gradle` (versionCode, versionName), `package.js
 `ios/App/App.xcodeproj/project.pbxproj` (`MARKETING_VERSION`, `CURRENT_PROJECT_VERSION`), `www/js/app.js` (`VERSION`)
 i `?v=` w `www/index.html`.
 
-### Własna kopia — pierwsze uruchomienie
+### Własna kopia
 
 1. Wgraj całą zawartość paczki do nowego repozytorium na GitHubie (Add file → Upload files).
-2. Actions → **„Utwórz klucz podpisu (jednorazowo)”** → Run workflow → pobierz artefakt `meshspeed-klucz-podpisu`.
-3. Settings → Secrets and variables → Actions → dodaj cztery sekrety z pliku `SEKRETY.txt`:
-   `MS_KEYSTORE_BASE64`, `MS_KEYSTORE_PASSWORD`, `MS_KEY_ALIAS` (= `ms`), `MS_KEY_PASSWORD`.
-   Potem usuń artefakt na GitHubie, a plik klucza zachowaj u siebie — bez niego nie wydasz aktualizacji.
+2. Utwórz własny klucz podpisu Androida (`keytool -genkeypair -keystore meshspeed.jks -alias ms -keyalg RSA -validity 10000`)
+   i dodaj sekrety w Settings → Secrets and variables → Actions: `MS_KEYSTORE_BASE64` (plik klucza w base64),
+   `MS_KEYSTORE_PASSWORD`, `MS_KEY_ALIAS`, `MS_KEY_PASSWORD`. Klucz zachowaj — bez niego nie wydasz aktualizacji.
+3. Do wysyłki na hosting: sekrety `FTP_HOST`, `FTP_USER`, `FTP_PASSWORD`, `FTP_DIR`.
 4. Na hostingu utwórz katalog `meshspeed/apk/` i wgraj do niego `index.php` oraz `.htaccess` (paczka „strona”).
 
 ### Testy

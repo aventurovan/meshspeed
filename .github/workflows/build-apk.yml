@@ -49,7 +49,7 @@ jobs:
           # Zawsze podpis tym samym kluczem — inaczej Android nie zainstaluje aktualizacji na starszą wersję.
           # (Wersje „debug" z GitHuba mają za każdym razem INNY klucz, więc nie da się ich aktualizować.)
           if [ -z "$KS_B64" ]; then
-            echo "::error::Brak sekretu MS_KEYSTORE_BASE64 — ustaw klucz podpisu (README.md, „Własna kopia — pierwsze uruchomienie”). Bez niego aktualizacje się nie instalują."
+            echo "::error::Brak sekretu MS_KEYSTORE_BASE64 — ustaw klucz podpisu (README.md, „Własna kopia”). Bez niego aktualizacje się nie instalują."
             exit 1
           fi
           printf '%s' "$KS_B64" | tr -d '\r\n ' | base64 -d > "$RUNNER_TEMP/meshspeed.keystore"   # odporne na końce linii z Windows
@@ -76,14 +76,9 @@ jobs:
           cp "$APK" "../out/meshspeed-$VER.apk"
           ls -l ../out
 
-      - name: Błędy kompilacji do gałęzi „diagnoza” (tylko przy błędzie)
+      - name: Błędy kompilacji (tylko przy błędzie)
         if: failure()
-        run: |
-          mkdir -p /tmp/d && cd /tmp/d
-          { grep -n -E "error:|e: |warning: \[|FAILURE|What went wrong|\.java:[0-9]+|\.kt:[0-9]+|Execution failed" /tmp/gradle.log | head -80; echo ----; tail -60 /tmp/gradle.log; } > apk-bledy.txt
-          git init -q && git checkout -q -b diagnoza && git add apk-bledy.txt
-          git -c user.name=diag -c user.email=diag@local commit -q -m "błędy APK $(date -u +%FT%TZ)"
-          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" diagnoza
+        run: grep -n -E "error:|e: |FAILURE|What went wrong|Execution failed" /tmp/gradle.log | head -80 || true
 
       - name: Wysyłka APK na hosting (jeśli ustawione sekrety FTP)
         env:
