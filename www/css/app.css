@@ -192,7 +192,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .quick-btn { width: 44px; height: 44px; flex: none; border: 0; background: none; color: var(--muted); display: flex; align-items: center; justify-content: center; }
 .qchips { display: flex; flex-wrap: wrap; gap: 8px; }
 .qchips button { min-height: 40px; padding: 0 14px; border-radius: 20px; border: 1px solid var(--line2); background: var(--card); font-size: 14px; display: flex; align-items: center; gap: 8px; }
-.qchips button .x { color: var(--bad); font-weight: 700; }
+.qchips button .x { color: var(--bad); font-weight: 700; padding: 0 2px; }
+.qchips button .mv { color: var(--muted); font-weight: 700; padding: 0 2px; }
+.qchips button.editing { border-color: var(--accent); color: var(--accent); }
 .q-add { display: flex; gap: 8px; } .q-add input { flex: 1; }
 .btn.dashed { border: 1px dashed var(--accent); background: transparent; color: var(--accent); }
 .pick-list { display: flex; flex-direction: column; }
@@ -428,3 +430,11 @@ button { font: inherit; color: inherit; cursor: pointer; }
 #sheetDmFind .dmf-btns { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
 #sheetDmFind .dmf-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%; text-align: left; }
 #sheetDmFind .dmf-row small { color: var(--muted); font-family: var(--mono, monospace); }
+
+/* podpowiedzi @nick nad polem wiadomości */
+.mention-bar { display: flex; gap: 6px; overflow-x: auto; padding: 8px 12px 0; background: var(--bar); border-top: 1px solid var(--line); scrollbar-width: none; }
+.mention-bar::-webkit-scrollbar { display: none; }
+.mention-bar button { flex: none; min-height: 34px; padding: 0 12px; border-radius: 17px; border: 1px solid var(--line2); background: var(--card); color: var(--text); font-size: 14px; display: flex; align-items: center; gap: 6px; }
+.mention-bar button b { color: var(--accent); font-weight: 600; }
+.mention-bar button small { color: var(--muted); font-size: 11px; }
+.mention-bar + .composer { border-top: 0; }

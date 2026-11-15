@@ -106,6 +106,7 @@ export async function openConversation(key) {
 export function leaveConversation() { closeConv(); conv = null; }
 export const currentConv = () => conv;
 export const findMsg = (id) => msgs.find((m) => String(m.id) === String(id));
+export const currentMsgs = () => msgs;
 export const rerenderMsgs = () => conv && renderMsgs(false);
 export function insertText(s) {
   const t = $('msgInput'); t.value = (t.value ? t.value.replace(/\s*$/, ' ') : '') + s; t.focus(); updateCount();

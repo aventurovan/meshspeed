@@ -4,7 +4,7 @@ import { R, radio, addHeard } from './radio.js';
 import { notifyInfo } from './car.js';
 import { myPos } from './mapper.js';
 import { ADV_TYPE } from './protocol.js';
-import { currentConv, findMsg, rerenderMsgs, insertText, setOnOpen, openConversation } from './ui-chat.js';
+import { currentConv, currentMsgs as msgsCache, findMsg, rerenderMsgs, insertText, setOnOpen, openConversation } from './ui-chat.js';
 import { $, esc, nf, plural, store, distBearing, fmtDist, ago } from './util.js';
 import { darkTiles } from './util.js';
 
@@ -174,26 +174,79 @@ $('pickList').addEventListener('click', async (e) => {
 /* ---------- szybkie wiadomości ---------- */
 const QDEF = ['Jestem na szczycie', 'Słyszę Cię', 'Wracam', 'QRT', 'Sprawdź zasięg', 'OK, odebrałem'];
 const templates = () => store.get('quick', QDEF);
-let qEdit = false;
+let qEdit = false, qIdx = -1; // qIdx: edytowany szablon (-1 = nowy)
 function renderQuick() {
-  $('qList').innerHTML = templates().map((q, i) => `<button data-q="${i}">${esc(q)}${qEdit ? '<span class="x" aria-label="Usuń">×</span>' : ''}</button>`).join('');
-  $('qAdd').hidden = !qEdit;
+  $('qList').innerHTML = templates().map((q, i) => `<button data-q="${i}" class="${qEdit && i === qIdx ? 'editing' : ''}">${qEdit && i > 0 ? '<span class="mv" data-mv="-1" aria-label="Wcześniej">‹</span>' : ''}${esc(q)}${qEdit ? '<span class="x" aria-label="Usuń">×</span>' : ''}</button>`).join('');
+  $('qAdd').hidden = !qEdit; $('qHint').hidden = !qEdit;
   $('qEdit').textContent = qEdit ? 'Gotowe' : 'Edytuj';
+  $('qAddBtn').textContent = qIdx >= 0 ? 'Zapisz' : 'Dodaj';
+  $('qCancel').hidden = qIdx < 0;
+  $('qNew').placeholder = qIdx >= 0 ? 'Treść szablonu' : 'Nowy szablon';
 }
-$('quickBtn').addEventListener('click', () => { qEdit = false; renderQuick(); openSheet('sheetQuick'); });
-$('qEdit').addEventListener('click', () => { qEdit = !qEdit; renderQuick(); });
+const qReset = () => { qIdx = -1; $('qNew').value = ''; };
+$('quickBtn').addEventListener('click', () => { qEdit = false; qReset(); renderQuick(); openSheet('sheetQuick'); });
+$('qEdit').addEventListener('click', () => { qEdit = !qEdit; qReset(); renderQuick(); });
 $('qList').addEventListener('click', (e) => {
   const b = e.target.closest('[data-q]');
   if (!b) return;
   const list = templates(), i = +b.dataset.q;
-  if (qEdit) { list.splice(i, 1); store.set('quick', list); renderQuick(); return; }
+  if (qEdit) {
+    if (e.target.closest('.x')) { list.splice(i, 1); store.set('quick', list); qReset(); renderQuick(); return; }
+    if (e.target.closest('[data-mv]') && i > 0) { [list[i - 1], list[i]] = [list[i], list[i - 1]]; store.set('quick', list); qReset(); renderQuick(); return; }
+    qIdx = i; $('qNew').value = list[i]; renderQuick(); $('qNew').focus(); return;
+  }
   closeSheets(); insertText(list[i]);
 });
-$('qAddBtn').addEventListener('click', () => {
-  const v = $('qNew').value.trim();
+function qSave() {
+  const v = $('qNew').value.trim().slice(0, 120);
   if (!v) return;
-  store.set('quick', [...templates(), v.slice(0, 120)]); $('qNew').value = ''; renderQuick();
+  const list = templates();
+  if (qIdx >= 0 && qIdx < list.length) list[qIdx] = v; else list.push(v);
+  store.set('quick', list); qReset(); renderQuick();
+}
+$('qAddBtn').addEventListener('click', qSave);
+$('qNew').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); qSave(); } });
+$('qCancel').addEventListener('click', () => { qReset(); renderQuick(); });
+
+/* ---------- podpowiedzi @nick ----------
+ * Po wpisaniu „@” i pierwszych liter: nadawcy z tej rozmowy, kontakty radia i węzły usłyszane z advertów (companiony).
+ * Wybór wstawia „@[nick] ” — tak oznacza wzmianki MeshCore. */
+const mentionAt = () => {
+  const t = $('msgInput'), pos = t.selectionStart ?? t.value.length, before = t.value.slice(0, pos);
+  const m = before.match(/(^|\s)@\[?([^\s@\[\]]{0,24})$/);
+  return m ? { start: pos - m[2].length - (before.endsWith('@[' + m[2]) ? 2 : 1), pos, q: m[2].toLowerCase() } : null;
+};
+function mentionCands(q) {
+  const out = new Map(), conv = currentConv();
+  const add = (name, why) => { if (name && !out.has(name) && name !== (R.self && R.self.name) && (!q || name.toLowerCase().includes(q))) out.set(name, why); };
+  if (conv) for (let i = msgsCache().length - 1; i >= 0 && out.size < 30; i--) { const m = msgsCache()[i]; if (!m.mine && m.from) add(m.from, 'w rozmowie'); }
+  for (const c of R.contacts.values()) if (!c.type || c.type === 1) add(c.name, 'kontakt');
+  for (const h of [...R.heardAdv.values()].sort((a, b) => b.ts - a.ts)) if ((!h.type || h.type === 1) && h.name) add(h.name, 'advert');
+  // najpierw nicki zaczynające się od wpisanych liter
+  return [...out.entries()].sort((a, b) => (b[0].toLowerCase().startsWith(q) ? 1 : 0) - (a[0].toLowerCase().startsWith(q) ? 1 : 0)).slice(0, 12);
+}
+function renderMention() {
+  const at = mentionAt(), bar = $('mentionBar');
+  const list = at ? mentionCands(at.q) : [];
+  bar.hidden = !list.length;
+  bar.innerHTML = list.map(([n, why]) => `<button data-mn="${esc(n)}"><b>@</b>${esc(n)}<small>${why}</small></button>`).join('');
+}
+$('msgInput').addEventListener('input', renderMention);
+$('msgInput').addEventListener('click', renderMention);
+$('msgInput').addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== $('msgInput')) $('mentionBar').hidden = true; }, 200));
+$('mentionBar').addEventListener('pointerdown', (e) => e.preventDefault()); // klawiatura zostaje otwarta
+$('mentionBar').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-mn]'), at = mentionAt();
+  if (!b || !at) return;
+  const t = $('msgInput'), ins = `@[${b.dataset.mn}] `;
+  t.value = t.value.slice(0, at.start) + ins + t.value.slice(at.pos).replace(/^\]?\s*/, '');
+  const p = at.start + ins.length;
+  t.setSelectionRange(p, p); t.focus();
+  $('mentionBar').hidden = true;
+  t.dispatchEvent(new Event('input'));
+  $('mentionBar').hidden = true;
 });
+
 $('qPos').addEventListener('click', () => {
   closeSheets();
   const put = (lat, lon) => insertText(`${lat.toFixed(5)}, ${lon.toFixed(5)}`);

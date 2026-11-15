@@ -72,6 +72,11 @@ radiem przez Web Bluetooth (wybór radia w oknie systemowym).
 
 ## Historia zmian
 
+### 0.20.4
+- Szybkie wiadomości: w trybie „Edytuj” dotknięcie szablonu pozwala zmienić jego treść, „‹” przesuwa go wcześniej, × usuwa.
+- Podpowiedzi @nick: po wpisaniu „@” nad polem wiadomości pojawiają się nicki — najpierw nadawcy z tej rozmowy,
+  potem kontakty radia i companiony usłyszane z advertów; wybór wstawia „@[nick] ”.
+
 ### 0.20.3
 - Mapa węzłów: od przybliżenia 13 podpisy mają też companiony i czujniki (zapisane i usłyszane z advertów);
   repeatery i roomy — jak dotąd od przybliżenia 10.
