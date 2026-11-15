@@ -92,19 +92,21 @@ async function loadServerNodes() {
 function renderMap() {
   if (!window.L) return;
   if (!map) {
-    map = L.map('nodeMap', { zoomControl: false });
+    map = L.map('nodeMap', { zoomControl: false }); if (window.__MS_MOCK_BLE) window.__nodesMap = map;
     darkTiles(L).addTo(map);
     layer = L.layerGroup().addTo(map);
     const me0 = myPos(); map.setView(me0 ? [me0.lat, me0.lon] : [49.8, 19.0], 10);
     let lastZ = map.getZoom();
-    map.on('zoomend', () => { const z = map.getZoom(); if ((z >= 10) !== (lastZ >= 10)) renderMap(); lastZ = z; });
+    map.on('zoomend', () => { const z = map.getZoom(); if ((z >= 10) !== (lastZ >= 10) || (z >= 13) !== (lastZ >= 13)) renderMap(); lastZ = z; });
   }
   loadServerNodes(); loadConfig();
   setTimeout(() => map.invalidateSize(), 50);
   layer.clearLayers();
   const q = $('nodeSearch').value.trim().toLowerCase(), seen = new Set();
   const labels = map.getZoom() >= 10; // nazwy repeaterów i roomów przy punktach od przybliżenia 10
+  const near = map.getZoom() >= 13; // nazwy companionów i czujników od przybliżenia 13
   const dot = (lat, lon, color, ring, html, r = 6, name = '') => {
+    if (!labels) name = '';
     const m = L.circleMarker([lat, lon], { radius: r, color: ring, weight: 2, fillColor: color, fillOpacity: ring === color ? 0.25 : 1 }).bindPopup(html).addTo(layer);
     if (labels && name) m.bindTooltip(esc(name), { permanent: true, direction: 'right', offset: [6, 0], className: 'map-label' });
     return m;
@@ -113,7 +115,7 @@ function renderMap() {
   for (const c of R.contacts.values()) {
     if (!lo.saved || !(c.lat || c.lon) || !typeOk(c.type) || !matches(c, q)) continue;
     seen.add(c.pubKey.slice(0, 16));
-    dot(c.lat, c.lon, TYPE_COL[c.type] || '#A9B8B0', (c.flags & 1) ? '#F5C542' : '#0E1512', `<b>${esc(c.name)}</b><br>${nodeCode(c.pubKey, bytes())} · ${ADV_TYPE[c.type] || 'węzeł'} · zapisany`, 7, c.type === 2 || c.type === 3 ? c.name : '');
+    dot(c.lat, c.lon, TYPE_COL[c.type] || '#A9B8B0', (c.flags & 1) ? '#F5C542' : '#0E1512', `<b>${esc(c.name)}</b><br>${nodeCode(c.pubKey, bytes())} · ${ADV_TYPE[c.type] || 'węzeł'} · zapisany`, 7, c.type === 2 || c.type === 3 || near ? c.name : '');
   }
   for (const h of R.heardAdv.values()) {
     const pos = heardPos(h), nm = heardName(h);
@@ -122,7 +124,7 @@ function renderMap() {
     // usłyszane: pomarańczowa przerywana otoczka
     const m = L.circleMarker([pos.lat, pos.lon], { radius: 8, color: '#FF9F43', weight: 2, dashArray: '3 3', fillColor: TYPE_COL[h.type] || '#A9B8B0', fillOpacity: 0.55 })
       .bindPopup(`<b>${esc(nm || 'bez nazwy')}</b><br>${nodeCode(h.pubKey, bytes())} · ${h.src === 'discovery' ? 'discovery' : 'advert'} ${ago(h.ts)} · nie ma w kontaktach`).addTo(layer);
-    if (map.getZoom() >= 10 && nm && (h.type === 2 || h.type === 3)) m.bindTooltip(esc(nm), { permanent: true, direction: 'right', offset: [8, 0], className: 'map-label' });
+    if (nm && ((labels && (h.type === 2 || h.type === 3)) || near)) m.bindTooltip(esc(nm), { permanent: true, direction: 'right', offset: [8, 0], className: 'map-label' });
   }
   if (lo.base && srvNodes && (filter === 'all' || filter === '2')) {
     for (const r of srvNodes) {

@@ -72,6 +72,10 @@ radiem przez Web Bluetooth (wybór radia w oknie systemowym).
 
 ## Historia zmian
 
+### 0.20.3
+- Mapa węzłów: od przybliżenia 13 podpisy mają też companiony i czujniki (zapisane i usłyszane z advertów);
+  repeatery i roomy — jak dotąd od przybliżenia 10.
+
 ### 0.20.2
 - Kanały przy kilku radiach: rozmowa kanału jest teraz przypisana do klucza kanału, a nie do numeru miejsca w radiu.
   Dwa companiony z kanałami w innej kolejności nie zamieniają już nazw ani historii. Stare rozmowy „kanał nr N”
