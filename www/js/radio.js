@@ -41,8 +41,8 @@ export function waitFrame(pred, ms = 3000) {
   p.catch(() => {});
   return p;
 }
-export async function ask(bytes, codes, ms) {
-  const w = waitFrame((b) => codes.includes(b[0]), ms);
+export async function ask(bytes, codes, ms, extra) {
+  const w = waitFrame((b) => codes.includes(b[0]) && (!extra || extra(b)), ms);
   await send(bytes);
   return w;
 }

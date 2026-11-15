@@ -1,5 +1,5 @@
 /* MeshSpeed — ekrany czatu i węzłów (etap 1). */
-import { deleteConversation, setMuted } from './chat.js';
+import { deleteConversation, setMuted, clearChannelHistory } from './chat.js';
 import { chat, C, sortedConvs, getMessages, markRead, closeConv, sendText, textLimit, byteLen, openDm, isBlocked } from './chat.js';
 import { R } from './radio.js';
 import { ADV_TYPE, nodeCode } from './protocol.js';
@@ -181,6 +181,12 @@ $('metaToggles').addEventListener('click', (e) => {
   if (!b) return;
   const cfg = metaCfg(); cfg[b.dataset.meta] = !cfg[b.dataset.meta]; store.set('chatMeta', cfg);
   renderUstCzaty();
+});
+
+document.getElementById('clearChHist').addEventListener('click', async () => {
+  if (!confirm('Usunąć z telefonu historię wszystkich kanałów? Kanały w radiu i rozmowy prywatne zostają.')) return;
+  await clearChannelHistory();
+  alert('Historia kanałów wyczyszczona');
 });
 
 /* usuwanie rozmowy: ikona kosza w rozmowie albo przytrzymanie rozmowy na liście */

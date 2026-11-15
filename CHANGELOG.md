@@ -1,5 +1,11 @@
 # MeshSpeed — historia zmian
 
+### 0.20.5
+- Poprawka: kanały mogły się przesunąć względem miejsc w radiu (wiadomości trafiały do innego kanału), gdy dwa
+  odczyty listy kanałów nałożyły się na siebie albo odpowiedź radia przyszła spóźniona. Teraz odczyty idą po kolei,
+  a każda odpowiedź jest sprawdzana po numerze miejsca.
+- Ustawienia → Czaty → „Wyczyść historię kanałów” — usuwa z telefonu pomieszaną historię kanałów (kanały w radiu zostają).
+
 ### 0.20.4
 - Szybkie wiadomości: w trybie „Edytuj” dotknięcie szablonu pozwala zmienić jego treść, „‹” przesuwa go wcześniej, × usuwa.
 - Podpowiedzi @nick: po wpisaniu „@” nad polem wiadomości pojawiają się nicki — najpierw nadawcy z tej rozmowy,

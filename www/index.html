@@ -7,7 +7,7 @@
 <meta name="color-scheme" content="dark">
 <title>MeshSpeed</title>
 <link rel="stylesheet" href="vendor/leaflet.css">
-<link rel="stylesheet" href="css/app.css?v=0.20.4">
+<link rel="stylesheet" href="css/app.css?v=0.20.5">
 </head>
 <body>
 <div id="app">
@@ -261,6 +261,8 @@
       <div class="card rows" id="metaToggles"></div>
       <span class="label" id="notifLabel" hidden>POWIADOMIENIA (TELEFON I ANDROID AUTO)</span>
       <div class="card rows" id="notifRows" hidden><div class="r"><span class="k">Powiadamiaj o<small>Android Auto czyta je i pozwala odpowiedzieć głosem</small></span><select id="notifMode" aria-label="Powiadamiaj o"><option value="all">wszystkich wiadomościach</option><option value="dm">prywatnych i wzmiankach</option><option value="off">niczym</option></select></div></div>
+      <span class="label">HISTORIA</span>
+      <div class="card rows"><div class="r"><span class="k">Wyczyść historię kanałów<small>usuwa z telefonu wiadomości wszystkich kanałów; kanały w radiu zostają</small></span><button class="btn" id="clearChHist">Wyczyść</button></div></div>
     </div>
   </section>
 
@@ -513,6 +515,6 @@
 <script src="vendor/capacitor-core.js"></script>
 <script src="vendor/bluetooth-le.js"></script>
 <script src="vendor/leaflet.js"></script>
-<script type="module" src="js/app.js?v=0.20.4"></script>
+<script type="module" src="js/app.js?v=0.20.5"></script>
 </body>
 </html>

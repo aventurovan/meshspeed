@@ -77,11 +77,26 @@ export const channelKind = (ch) => (ch.secret === PUBLIC_SECRET ? 'public' : ch.
  * w innej kolejności nie mieszają już nazw ani historii. conv.idx = miejsce kanału w aktualnie połączonym radiu. */
 export const chKey = (secretHex) => 'ch:' + secretHex;
 const OLD_KEY = /^ch:\d+$/;
-let chReady = Promise.resolve();
-async function loadChannels() {
+let chReady = Promise.resolve(), chRun = null, chAgain = false;
+/* odczyty kanałów zawsze po kolei: drugi odczyt w trakcie pierwszego czeka i robi jeszcze jeden przebieg na końcu */
+function loadChannels() {
+  if (chRun) { chAgain = true; return chRun; }
   let done;
   chReady = new Promise((r) => { done = r; });
-  try { await loadChannelsInner(); } finally { done(); }
+  chRun = (async () => {
+    try { do { chAgain = false; await loadChannelsInner(); } while (chAgain); }
+    finally { chRun = null; done(); }
+  })();
+  return chRun;
+}
+/* odpowiedź radia dla konkretnego miejsca (CHANNEL_INFO ma numer miejsca w b[1]); ERR — jedna ponowna próba */
+async function readSlot(i) {
+  for (let a = 0; a < 2; a++) {
+    const b = await ask(Uint8Array.of(31, i), [RESP.CHANNEL_INFO, RESP.ERR], 2500, (f) => f[0] === RESP.ERR || f[1] === i);
+    if (b[0] === RESP.CHANNEL_INFO) return b;
+    await new Promise((r) => setTimeout(r, 400));
+  }
+  return null;
 }
 async function loadChannelsInner() {
   const max = (R.dev && R.dev.maxChannels) || 8;
@@ -90,8 +105,8 @@ async function loadChannelsInner() {
   let complete = true;
   for (let i = 0; i < max; i++) {
     let b;
-    try { b = await ask(Uint8Array.of(31, i), [RESP.CHANNEL_INFO, RESP.ERR], 2500); } catch { complete = false; break; }
-    if (b[0] !== RESP.CHANNEL_INFO) break;
+    try { b = await readSlot(i); } catch { complete = false; break; }
+    if (!b) break; // koniec listy kanałów w radiu
     const name = cstr(b.subarray(2, 34)), secret = b.subarray(34, 50);
     if (!name && secret.every((x) => x === 0)) continue; // pusty slot
     const sx = hex16(secret), key = chKey(sx);
@@ -117,6 +132,13 @@ async function loadChannelsInner() {
   chat.emit('channels');
 }
 export const reloadChannels = () => loadChannels();
+
+/* usunięcie z telefonu historii wszystkich kanałów (kanały w radiu zostają, rozmowy zaczynają się od nowa) */
+export async function clearChannelHistory() {
+  for (const c of [...C.convs.values()]) if (c.kind === 'ch') { await db.delConv(c.key, true); C.convs.delete(c.key); }
+  for (const ch of C.channels.values()) if (ch.dupOf == null) { const c = convFor(ch.key, { kind: 'ch', title: ch.name, idx: ch.idx }); await db.putConv(c); }
+  chat.emit('convs');
+}
 
 /* dodanie kanału w pierwszym wolnym miejscu radia */
 export async function addChannel(name, secretHex) {
