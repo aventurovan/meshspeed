@@ -19,8 +19,9 @@ import { initUpdate, check as checkUpdate, U, ANDROID, hasUpdate } from './updat
 import { renderNotifSetting } from './car.js';
 import { initKanalyUi, renderKanaly } from './ui-kanaly.js';
 import { initWidgets } from './widgets.js';
+import { initWifiUi, renderPairWifi, renderUstWifi, wifiShort } from './ui-wifi.js';
 
-export const VERSION = '0.20.6';
+export const VERSION = '0.21.0';
 
 /* ---------- ikony (jedna ścieżka SVG każda) ---------- */
 const I = {
@@ -83,6 +84,7 @@ function show(name, push = true) {
   if (name === 'radio') renderRadio();
   if (name === 'ustlok') renderUstLok();
   if (name === 'ustpol') renderUstPol();
+  if (name === 'ustwifi') renderUstWifi();
   if (name === 'ustinfo') renderUstInfo();
   if (name === 'zasieg') renderZasieg();
 }
@@ -91,6 +93,7 @@ initExtraUi(show, (m) => toast(m));
 initToolsUi({ go: show, toast: (m) => toast(m), openAdvert: () => openSheet(), current: () => current });
 initRepeaterUi({ go: show, toast: (m) => toast(m), current: () => current });
 initWidgets({ go: show, toast: (m) => toast(m) });
+initWifiUi({ go: show, toast: (m) => toast(m), openSheet: (id) => { $('sheetBg').hidden = false; $(id).hidden = false; }, closeSheets: () => { closeSheets(); $('sheetBg').hidden = true; $('sheetWifi').hidden = true; } });
 initMapperUi({ toast: (m) => toast(m), current: () => current });
 initNodesUi({ toast: (m) => toast(m), current: () => current });
 initLosUi({ toast: (m) => toast(m), current: () => current });
@@ -124,7 +127,7 @@ radio.on('log', (m) => console.log('[radio]', m));
 /* ---------- Parowanie ---------- */
 const found = new Map();
 function enterPairing() {
-  found.clear(); renderDevices();
+  found.clear(); renderDevices(); renderPairWifi();
   if (ble.native || window.__MS_MOCK_BLE) {
     $('pairHint').textContent = 'Przy pierwszym połączeniu telefon może poprosić o kod PIN radia (domyślnie 123456).';
     $('btnScan').textContent = 'Szukaj ponownie';
@@ -250,7 +253,7 @@ function renderAdvert() {
 $('connBanner').addEventListener('click', (e) => {
   if (ble.state !== 'off' || !e.target.closest('[data-conn]')) return;
   const saved = store.get('device', null);
-  if ((ble.native || window.__MS_MOCK_BLE) && saved) doConnect(saved);
+  if ((ble.native || window.__MS_MOCK_BLE || saved && saved.tcp && ble.tcpAvailable()) && saved) doConnect(saved);
   else if (ble.native || window.__MS_MOCK_BLE) show('parowanie');
   else doConnect(null);
 });
@@ -278,7 +281,7 @@ const presetName = (s) => (s ? (Math.abs(s.freqKhz - 869618) <= 5 && s.bwHz === 
 function renderSettings() {
   const s = R.self, d = R.dev, st = ble.state;
   const stTxt = st === 'on' ? 'połączono' : st === 'off' ? 'rozłączono' : 'łączenie…';
-  $('stConn').textContent = `${(s && s.name) || (ble.device && ble.device.name) || store.get('device', {}).name || 'brak radia'} · ${stTxt} · Bluetooth`;
+  $('stConn').textContent = `${(s && s.name) || (ble.device && ble.device.name) || store.get('device', {}).name || 'brak radia'} · ${stTxt} · ${(ble.device || store.get('device', {})).tcp ? 'WiFi' : 'Bluetooth'}`;
   $('stRadio').textContent = s ? presetName(s) : '';
   $('stBatt').textContent = R.battMv ? `${battPct(R.battMv)}%` : '';
   $('stFw').textContent = (d && d.version) || '';

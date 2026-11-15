@@ -1,7 +1,7 @@
 # MeshSpeed
 
 **MeshSpeed** to aplikacja companion dla sieci [MeshCore](https://github.com/meshcore-dev/MeshCore) na Androida
-i iPhone'a, z polskim interfejsem. Łączy się z radiem MeshCore (firmware *companion BLE*) przez Bluetooth i daje
+i iPhone'a, z polskim interfejsem. Łączy się z radiem MeshCore (firmware *companion BLE*) przez Bluetooth albo WiFi i daje
 czat, mapę węzłów, narzędzia do sprawdzania zasięgu, zarządzanie repeaterami oraz wbudowany mapper zasięgu
 sieci **MeshCore Południe** (preset SF6).
 
@@ -47,6 +47,7 @@ Potrzebne radio z firmware MeshCore **companion (Bluetooth)**, np. Heltec V3/V4,
 
 **Radio**
 - Nazwa, preset SF6 i parametry radia, moc, strojenie, lokalizacja i telemetria, PIN Bluetooth, restart, reset.
+- Połączenie przez Bluetooth albo WiFi (firmware MeshCore 1.18+, płytki z WiFi); ustawienia WiFi radia z aplikacji.
 
 **Pulpit i system**
 - Pulpit z widżetami do ułożenia po swojemu.

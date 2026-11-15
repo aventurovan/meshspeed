@@ -1,5 +1,13 @@
 # MeshSpeed — historia zmian
 
+### 0.21.0 — WiFi
+- Połączenie z radiem przez WiFi (aplikacje na telefon; firmware MeshCore 1.18+ na płytce z WiFi): na ekranie
+  „Połącz radio” sekcja WiFi z zapamiętanymi radiami i „Połącz przez WiFi (adres IP)”, port domyślnie 5000.
+- Ustawienia → WiFi radia: włączenie WiFi, nazwa i hasło sieci, stan połączenia i adres IP odczytany z radia
+  (zapisywany do listy radiów WiFi), „Zapisz i zrestartuj”, „Wyczyść sieć”.
+- Lista radiów WiFi nie sprawdza dostępności w tle — radio przyjmuje jedno połączenie WiFi, więc próba rozłączałaby
+  inną aplikację.
+
 ### 0.20.6
 - Pytania do radia idą po kolei (jedno naraz) — odpowiedzi OK/ERR z innego pytania nie mogą już przerwać ani
   przesunąć odczytu kanałów.

@@ -28,6 +28,8 @@
 	<string>Pozycja telefonu pokazuje Ciebie na mapie i odległość do węzłów.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
 	<string>Dostęp do lokalizacji w tle jest potrzebny tylko podczas mapowania zasięgu SF6.</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>MeshSpeed łączy się z radiem MeshCore w Twojej sieci WiFi.</string>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
 	<key>CFBundleURLTypes</key>

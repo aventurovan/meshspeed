@@ -68,7 +68,7 @@ document.addEventListener('change', async (e) => {
 });
 export function renderUstPol() {
   const d = R.dev, s = R.self;
-  $('upBle').innerHTML = row('Połączenie', ble.state === 'on' ? `Bluetooth · ${esc((ble.device && ble.device.name) || '')}` : 'rozłączone', '')
+  $('upBle').innerHTML = row('Połączenie', ble.state === 'on' ? `${ble.device && ble.device.tcp ? 'WiFi' : 'Bluetooth'} · ${esc((ble.device && ble.device.name) || '')}` : 'rozłączone', '')
     + row('PIN parowania', d && d.pin ? `obecny: ${d.pin}` : 'domyślny z firmware', '')
     + `<div class="r" style="gap:8px"><input class="search" id="upPin" inputmode="numeric" maxlength="6" style="flex:1;min-width:0" placeholder="nowy PIN (6 cyfr) albo puste = domyślny"><button class="btn" id="upPinSet">Zapisz</button></div>`;
   $('upMsg').innerHTML = row('Dodatkowe potwierdzenia (ACK)', 'więcej kopii potwierdzenia = pewniejsze „Doręczono”, więcej ruchu', sel('upAcks', [[0, 'brak'], [1, '1'], [2, '2']], s ? s.multiAcks || 0 : 0, !s));

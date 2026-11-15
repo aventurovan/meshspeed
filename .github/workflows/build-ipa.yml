@@ -39,7 +39,8 @@ jobs:
           import json, sys
           p = sys.argv[1]; c = json.load(open(p))
           lst = c.get('packageClassList') or []
-          if 'MeshLivePlugin' not in lst: lst.append('MeshLivePlugin')
+          for n in ('MeshLivePlugin', 'MeshTcpPlugin'):
+              if n not in lst: lst.append(n)
           c['packageClassList'] = lst
           json.dump(c, open(p, 'w'), indent=2)
           print('packageClassList:', lst)

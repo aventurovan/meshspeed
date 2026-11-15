@@ -7,7 +7,7 @@
 <meta name="color-scheme" content="dark">
 <title>MeshSpeed</title>
 <link rel="stylesheet" href="vendor/leaflet.css">
-<link rel="stylesheet" href="css/app.css?v=0.20.6">
+<link rel="stylesheet" href="css/app.css?v=0.21.0">
 </head>
 <body>
 <div id="app">
@@ -21,6 +21,11 @@
       <div class="pair-head"><span class="label">ZNALEZIONE PRZEZ BLUETOOTH</span><span class="label" id="scanState"></span></div>
       <div id="devList" class="dev-list"></div>
       <p class="muted small" id="pairHint"></p>
+      <div id="pairWifi" hidden>
+        <div class="pair-head"><span class="label">WIFI</span></div>
+        <div id="wifiList" class="dev-list"></div>
+        <button class="btn dashed" id="btnWifi" style="margin-top:8px;width:100%">Połącz przez WiFi (adres IP)</button>
+      </div>
       <div class="grow"></div>
       <label class="check"><input type="checkbox" id="showAll"> Pokaż wszystkie urządzenia Bluetooth</label>
       <button class="btn primary big" id="btnScan">Szukaj ponownie</button>
@@ -107,6 +112,29 @@
       <p class="muted small">Przywrócenie ustawień fabrycznych usuwa z radia wszystkie kontakty, kanały, wiadomości i ustawienia. Historia czatu w telefonie zostaje.</p></div>
   </section>
 
+  <section class="screen" id="scr-ustwifi" hidden>
+    <header class="bar"><button class="back" data-go="back" aria-label="Wróć"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><div class="bar-t"><h1>WiFi radia</h1><span class="sub" id="uwSub"></span></div></header>
+    <div class="scroll pad">
+      <p class="empty pad" id="uwMsg" hidden></p>
+      <div id="uwBody" hidden>
+        <div class="card rows"><div class="r"><span class="k">WiFi w radiu<small>radio łączy się z siecią i czeka na aplikację</small></span><button class="switch" role="switch" id="uwOn" aria-label="WiFi w radiu" aria-checked="false"></button></div></div>
+        <span class="label">SIEĆ</span>
+        <div class="card" style="display:flex;flex-direction:column;gap:10px">
+          <label class="fld" for="uwSsid">Nazwa sieci (SSID)<input class="search" id="uwSsid" maxlength="32" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+          <label class="fld" for="uwPwd">Hasło<span style="display:flex;gap:8px"><input class="search" id="uwPwd" type="password" maxlength="63" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="puste = bez zmian" style="flex:1;min-width:0"><button class="btn" id="uwShow" type="button">Pokaż</button></span></label>
+        </div>
+        <span class="label">STAN</span>
+        <div class="card rows" id="uwState"></div>
+        <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:14px 0 12px">
+          <button class="btn" id="uwClear" style="color:var(--bad)">Wyczyść sieć</button>
+          <button class="btn primary" id="uwSave">Zapisz i zrestartuj</button>
+        </div>
+        <p class="muted small">Zmiany działają po restarcie radia. Z włączonym WiFi radio nie usypia i szybciej zużywa baterię. Hasło jest zapisane w radiu i może je odczytać każdy, kto się z nim połączy.</p>
+        <p class="muted small">Wymaga firmware MeshCore 1.18 lub nowszego na płytce z WiFi (np. Heltec V3/V4, RAK3112, Xiao S3).</p>
+      </div>
+    </div>
+  </section>
+
   <section class="screen" id="scr-ustinfo" hidden>
     <header class="bar"><button class="back" data-go="back" aria-label="Wróć"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1>Informacje o radiu</h1></header>
     <div class="scroll pad">
@@ -126,6 +154,7 @@
         <button class="srow" data-go="bateria"><span class="sic" style="background:#4CAF7D"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h15v8H3zM21 11v2M6 11h6"/></svg></span><span class="sn">Bateria</span><span class="sv" id="stBatt"></span><span class="chev" aria-hidden="true">›</span></button>
         <button class="srow" data-go="ustwezly"><span class="sic" style="background:#3B82F6"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 20a6 6 0 0 1 12 0M17 11a3 3 0 1 0-1-5.8M21 20a6 6 0 0 0-4-5.6"/></svg></span><span class="sn">Węzły i auto-dodawanie</span><span class="sv" id="aaShort"></span><span class="chev" aria-hidden="true">›</span></button>
         <button class="srow" data-go="ustpol"><span class="sic" style="background:#8A9399"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0v3"/></svg></span><span class="sn">Połączenie i bezpieczeństwo</span><span class="sv" id="stPol">Bluetooth</span><span class="chev" aria-hidden="true">›</span></button>
+        <button class="srow" data-go="ustwifi"><span class="sic" style="background:#4CAF7D"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 9a14 14 0 0 1 19 0M5.5 12.5a9.5 9.5 0 0 1 13 0M8.5 16a5 5 0 0 1 7 0M12 19.5h.01"/></svg></span><span class="sn">WiFi radia</span><span class="sv" id="stWifi"></span><span class="chev" aria-hidden="true">›</span></button>
         <button class="srow" data-go="ustinfo"><span class="sic" style="background:#8A9399"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8h.01M11 12h1v5h1"/></svg></span><span class="sn">Informacje i firmware</span><span class="sv" id="stFw"></span><span class="chev" aria-hidden="true">›</span></button>
       </div>
       <span class="label">APLIKACJA</span>
@@ -494,6 +523,18 @@
   <button class="btn" id="sf8Yes">Tak</button>
   <button class="btn primary" id="sf8No">Nie — zmień SF</button>
 </div>
+<div class="sheet" id="sheetWifi" hidden role="dialog" aria-label="Połącz przez WiFi">
+  <div class="handle"></div>
+  <h2>Połącz przez WiFi</h2>
+  <div style="display:grid;grid-template-columns:minmax(0,1fr) 96px;gap:8px">
+    <label class="fld" for="wfHost">Adres IP radia<input class="search" id="wfHost" inputmode="decimal" autocomplete="off" placeholder="192.168.1.47"></label>
+    <label class="fld" for="wfPort">Port<input class="search" id="wfPort" inputmode="numeric" maxlength="5" value="5000"></label>
+  </div>
+  <label class="fld" for="wfName">Nazwa (dla siebie)<input class="search" id="wfName" maxlength="32" placeholder="np. Heltec na dachu"></label>
+  <p class="muted small">Nie znasz adresu? Połącz radio przez Bluetooth i otwórz <b>Ustawienia → WiFi radia</b> — aplikacja odczyta adres z radia i zapisze go tutaj.</p>
+  <button class="btn primary big" id="wfGo">Połącz</button>
+  <p class="muted small">Telefon i radio muszą być w tej samej sieci. Radio przyjmuje jedno połączenie WiFi naraz — nowe rozłącza poprzednie.</p>
+</div>
 <div class="sheet" id="sheetDmFind" hidden role="dialog" aria-label="Napisz prywatnie">
   <div class="handle"></div>
   <h2 id="dmfTitle">Napisz prywatnie</h2>
@@ -515,6 +556,6 @@
 <script src="vendor/capacitor-core.js"></script>
 <script src="vendor/bluetooth-le.js"></script>
 <script src="vendor/leaflet.js"></script>
-<script type="module" src="js/app.js?v=0.20.6"></script>
+<script type="module" src="js/app.js?v=0.21.0"></script>
 </body>
 </html>

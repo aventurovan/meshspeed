@@ -11,7 +11,7 @@ build = app.build_configurations.first.build_settings['CURRENT_PROJECT_VERSION']
 
 # --- wtyczka + wspólny model do aplikacji
 plugin_group = project.main_group.find_subpath('App', true).new_group('Native')
-%w[plugin/MeshLivePlugin.swift plugin/MyViewController.swift MeshShared.swift].each do |rel|
+%w[plugin/MeshLivePlugin.swift plugin/MeshTcpPlugin.swift plugin/MyViewController.swift MeshShared.swift].each do |rel|
   app.source_build_phase.add_file_reference(plugin_group.new_file(File.join(native, rel)))
 end
 

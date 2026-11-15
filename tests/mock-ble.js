@@ -39,6 +39,22 @@
   }
   function reply(b) {
     const out = (a) => setTimeout(() => emit && emit(Uint8Array.from(a)), 15);
+    if (b[0] === 66) { // polecenia tekstowe (firmware 1.18+): WiFi radia
+      const W = (window.__WIFI = window.__WIFI || { ssid: '', pwd: '', enabled: 1, connected: false, ip: '' });
+      const c = new TextDecoder().decode(b.slice(1)); let r = 'Unknown command';
+      if (window.__NO_WIFI) r = 'Unknown command';
+      else if (c === 'get wifi.ssid') r = '> ' + (W.ssid || '(not set)');
+      else if (c === 'get wifi.pwd') r = '> ' + W.pwd;
+      else if (c === 'get wifi.enabled') r = '> ' + W.enabled;
+      else if (c === 'get wifi.status') r = W.connected ? '> connected' : '> disconnected';
+      else if (c === 'get wifi.ip') r = W.connected ? '> ' + W.ip : '> (not connected)';
+      else if (c.startsWith('set wifi.ssid ')) { W.ssid = c.slice(14); r = '> wifi.ssid is now ' + W.ssid; }
+      else if (c.startsWith('set wifi.pwd ')) { W.pwd = c.slice(13); r = '> wifi.pwd updated (reboot to apply)'; }
+      else if (c.startsWith('set wifi.enabled ')) { W.enabled = +c.slice(17) ? 1 : 0; r = '> wifi.enabled is now ' + W.enabled; }
+      else if (c === 'set wifi.clear') { W.ssid = ''; W.pwd = ''; r = '> wifi config cleared (reboot to apply)'; }
+      (window.__cli = window.__cli || []).push(c);
+      return out([29, ...enc.encode(r)]);
+    }
     if (devId === 'AA:BB:CC:02' || (window.__MOCK_COMBINED && b[0] >= 0xa0 && b[0] <= 0xa7)) { // atrapa trackera SF6 Mapper (protokół 4); companion+mapper gdy __MOCK_COMBINED
       const TK = key(77), recs = [5, 6, 7].filter((s) => s > trkAcked);
       const pend = recs.length;
@@ -133,5 +149,23 @@
     write(b) { (window.__cmds = window.__cmds || []).push(b[0] + ':' + Array.from(b.slice(1, 3)).map((x) => x.toString(16).padStart(2, '0')).join('')); reply(b); return Promise.resolve(); },
     disconnect() { timers.forEach((x) => { clearTimeout(x); clearInterval(x); }); timers = []; emit = null; },
     kill() { const d = drop; this.disconnect(); d && d(); },
+  };
+  const b64 = (u) => btoa(String.fromCharCode(...u)), unb64 = (t) => Uint8Array.from(atob(t), (c) => c.charCodeAt(0));
+  const L = { data: [], closed: [] }; let tgen = 0, carry = [];
+  window.__mockTcp = {
+    addListener(ev, fn) { L[ev].push(fn); return Promise.resolve({ remove() {} }); },
+    connect({ host, port }) {
+      if (host !== '192.168.1.47' || port !== 5000) return new Promise((_, rej) => setTimeout(() => rej(new Error('radio nie odpowiada pod ' + host + ':' + port)), 100));
+      const g = ++tgen; carry = [];
+      return window.__MS_MOCK_BLE.connect({ id: 'tcp' }, (f) => {
+        const all = [...carry, 0x3e, f.length & 255, f.length >> 8, ...f]; carry = [];
+        const cut = all.length > 6 ? all.length - 2 : all.length; // końcówka dojdzie z następną ramką albo po chwili
+        L.data.forEach((fn) => fn({ d: b64(Uint8Array.from(all.slice(0, 2))) })); L.data.forEach((fn) => fn({ d: b64(Uint8Array.from(all.slice(2, cut))) }));
+        carry = all.slice(cut);
+        setTimeout(() => { if (carry.length) { const c = carry; carry = []; L.data.forEach((fn) => fn({ d: b64(Uint8Array.from(c)) })); } }, 5);
+      }, () => L.closed.forEach((fn) => fn({ gen: g }))).then(() => ({ gen: g }));
+    },
+    write({ d }) { const u = unb64(d); if (u[0] !== 0x3c || (u[1] | (u[2] << 8)) !== u.length - 3) throw new Error('zła koperta'); return window.__MS_MOCK_BLE.write(u.slice(3)); },
+    disconnect() { window.__MS_MOCK_BLE.disconnect(); return Promise.resolve(); },
   };
 })();

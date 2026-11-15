@@ -1,7 +1,9 @@
 /* MeshSpeed — połączenie Bluetooth z radiem MeshCore (usługa Nordic UART).
  * W aplikacji (Android/iOS): wtyczka @capacitor-community/bluetooth-le — z listą znalezionych radiów i ponownym łączeniem.
  * W przeglądarce (Chrome): Web Bluetooth — tylko systemowe okno wyboru urządzenia.
- * Logika połączenia jak w Mapperze SF6: kontrola MTU, ponowienie powiadomień przy timeoucie, kolejka zapisów. */
+ * Logika połączenia jak w Mapperze SF6: kontrola MTU, ponowienie powiadomień przy timeoucie, kolejka zapisów.
+ * WiFi (tylko aplikacja): połączenie TCP z radiem (firmware MeshCore 1.18+, port 5000) przez wtyczkę MeshTcp —
+ * te same ramki co przez Bluetooth, w kopercie: „<” + długość (2 B LE) do radia, „>” + długość z radia. */
 import { NUS, NUS_RX, NUS_TX } from './protocol.js';
 import { Emitter, sleep } from './util.js';
 
@@ -21,6 +23,11 @@ let wq = Promise.resolve();
 let webChars = null; // Web Bluetooth: {rx, tx, dev}
 let userClosed = false;
 let bleReady = null;
+
+/* WiFi/TCP: wtyczka natywna MeshTcp; w testach atrapa window.__MS_MOCK_TCP */
+const TcpNative = NATIVE && C.registerPlugin ? C.registerPlugin('MeshTcp') : null;
+const Tcp = () => window.__MS_MOCK_TCP || TcpNative;
+ble.tcpAvailable = () => !!Tcp();
 
 const log = (m) => ble.emit('log', m);
 const setState = (s) => { ble.state = s; ble.emit('state', s); };
@@ -72,14 +79,14 @@ function onDrop() {
   if (ble.state === 'off') return;
   webChars = null;
   if (userClosed) { setState('off'); return; }
-  log('Utracono połączenie Bluetooth — łączę ponownie');
+  log(ble.device && ble.device.tcp ? 'Utracono połączenie WiFi — łączę ponownie' : 'Utracono połączenie Bluetooth — łączę ponownie');
   setState('reconnecting');
   reconnect(0);
 }
 
 async function reconnect(n) {
   if (userClosed || ble.state === 'on') return;
-  try { await open(ble.device); log('Połączenie Bluetooth przywrócone'); }
+  try { await open(ble.device); log('Połączenie z radiem przywrócone'); }
   catch { setTimeout(() => reconnect(n + 1), Math.min(15000, 1000 * 2 ** n)); }
 }
 
@@ -131,8 +138,45 @@ async function openWeb(dev) {
   webChars = { rx, tx };
 }
 
+/* ---------- WiFi (TCP) ---------- */
+const b64 = (u8) => { let s = ''; for (let i = 0; i < u8.length; i++) s += String.fromCharCode(u8[i]); return btoa(s); };
+const unb64 = (t) => { const s = atob(t), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; };
+let tcpBuf = new Uint8Array(0), tcpSubs = null, tcpGen = 0;
+function tcpFeed(chunk) {
+  const n = new Uint8Array(tcpBuf.length + chunk.length); n.set(tcpBuf); n.set(chunk, tcpBuf.length); tcpBuf = n;
+  for (;;) {
+    let i = 0;
+    while (i < tcpBuf.length && tcpBuf[i] !== 0x3e) i++; // szukamy „>” (ramka z radia)
+    if (i) tcpBuf = tcpBuf.subarray(i);
+    if (tcpBuf.length < 3) return;
+    const len = tcpBuf[1] | (tcpBuf[2] << 8);
+    if (len === 0 || len > 512) { tcpBuf = tcpBuf.subarray(1); continue; } // to nie nagłówek — szukamy dalej
+    if (tcpBuf.length < 3 + len) return;
+    const f = tcpBuf.slice(3, 3 + len);
+    tcpBuf = tcpBuf.subarray(3 + len);
+    ble.emit('frame', f);
+  }
+}
+async function tcpSubscribe() {
+  if (tcpSubs) return;
+  const T = Tcp();
+  tcpSubs = [
+    await T.addListener('data', (e) => { if (ble.device && ble.device.tcp && e && e.d) tcpFeed(unb64(e.d)); }),
+    await T.addListener('closed', (e) => { if (ble.device && ble.device.tcp && (!e || e.gen == null || e.gen === tcpGen)) onDrop(); }),
+  ];
+}
+async function openTcp(dev) {
+  const T = Tcp();
+  if (!T) throw new Error('Połączenie przez WiFi działa tylko w aplikacji na telefon.');
+  await tcpSubscribe();
+  tcpBuf = new Uint8Array(0);
+  const r = await T.connect({ host: dev.tcp.host, port: dev.tcp.port, timeout: 8000 });
+  tcpGen = r && r.gen != null ? r.gen : 0;
+}
+
 async function open(dev) {
-  if (MOCK()) await MOCK().connect(dev, (f) => ble.emit('frame', f), onDrop);
+  if (dev && dev.tcp) await openTcp(dev);
+  else if (MOCK()) await MOCK().connect(dev, (f) => ble.emit('frame', f), onDrop);
   else if (ble.native) await openNative(dev);
   else await openWeb(dev);
   wq = Promise.resolve();
@@ -144,7 +188,8 @@ export async function connect(dev, mode = 'radio') {
   userClosed = false;
   ble.mode = mode;
   await stopScan();
-  if (!dev && !ble.native && !MOCK()) {
+  if (dev && dev.tcp) { /* WiFi — bez wyboru urządzenia Bluetooth */ }
+  else if (!dev && !ble.native && !MOCK()) {
     if (!navigator.bluetooth) throw new Error('Ta przeglądarka nie obsługuje Bluetooth — użyj aplikacji albo Chrome.');
     const raw = await navigator.bluetooth.requestDevice({ filters: [{ services: [NUS] }, { namePrefix: 'MeshCore' }], optionalServices: [NUS] });
     raw.addEventListener('gattserverdisconnected', onDrop);
@@ -160,6 +205,7 @@ export async function disconnect() {
   userClosed = true;
   const dev = ble.device;
   setState('off');
+  if (dev && dev.tcp) { try { await Tcp().disconnect(); } catch { /* już rozłączone */ } return; }
   if (MOCK()) { MOCK().disconnect(); return; }
   try {
     if (ble.native && dev) await Ble.disconnect(dev.id);
@@ -172,6 +218,10 @@ export async function disconnect() {
 export function send(bytes) {
   const job = wq.then(async () => {
     if (ble.state !== 'on') throw new Error('Radio rozłączone');
+    if (ble.device && ble.device.tcp) {
+      const f = new Uint8Array(3 + bytes.length); f[0] = 0x3c; f[1] = bytes.length & 255; f[2] = bytes.length >> 8; f.set(bytes, 3);
+      return Tcp().write({ d: b64(f) });
+    }
     if (MOCK()) return MOCK().write(bytes);
     if (ble.native) return Ble.write(ble.device.id, NUS, NUS_RX, new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength));
     return webChars.rx.writeValueWithResponse(bytes);

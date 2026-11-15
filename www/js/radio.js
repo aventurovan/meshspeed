@@ -201,7 +201,7 @@ ble.on('state', async (s) => {
   R.connected = s === 'on' && ble.mode !== 'tracker';
   changed();
   if (s !== 'on' || ble.mode === 'tracker') return; // tracker: bez powitania companiona i bez zapamiętywania urządzenia
-  store.set('device', { id: ble.device.id, name: ble.device.name });
+  store.set('device', ble.device.tcp ? { id: ble.device.id, name: ble.device.name, tcp: ble.device.tcp } : { id: ble.device.id, name: ble.device.name });
   await handshake();
   timers.push(setInterval(() => { if (document.visibilityState === 'visible') refreshStatus(); }, 60000));
   timers.push(setInterval(() => { if (document.visibilityState === 'visible') refreshGps(); }, 90000));
@@ -334,3 +334,30 @@ export async function sendAdvert(flood) {
 /* dane z poprzedniej sesji — Pulpit nie jest pusty przed połączeniem */
 R.self = store.get('self', null);
 R.dev = store.get('dev', null);
+
+/* ---------- polecenia tekstowe radia (firmware 1.18+, protokół v14): ramka 66 + tekst → odpowiedź 29 + tekst ---------- */
+const td = new TextDecoder();
+export async function cli(command) {
+  if (!R.connected) throw new Error('radio rozłączone');
+  let b;
+  try { b = await ask(Uint8Array.of(66, ...new TextEncoder().encode(command)), [29, RESP.ERR], 4000); }
+  catch { throw new Error('radio nie odpowiada na polecenia tekstowe (potrzebny firmware 1.18 lub nowszy)'); }
+  if (b[0] !== 29) throw new Error('to radio nie obsługuje poleceń tekstowych (potrzebny firmware 1.18 lub nowszy)');
+  return td.decode(b.subarray(1)).replace(/\0+$/, '').trim();
+}
+const cliVal = (t) => t.replace(/^>\s*/, '');
+/* stan WiFi radia; null — to radio (albo firmware) nie ma WiFi */
+export async function wifiInfo() {
+  const ssid = await cli('get wifi.ssid');
+  if (/unknown command/i.test(ssid)) return null;
+  const en = cliVal(await cli('get wifi.enabled')), st = cliVal(await cli('get wifi.status')), ip = cliVal(await cli('get wifi.ip'));
+  const s = cliVal(ssid);
+  return { ssid: s === '(not set)' ? '' : s, enabled: en !== '0', connected: st === 'connected', ip: /^\d+\.\d+\.\d+\.\d+$/.test(ip) && ip !== '0.0.0.0' ? ip : '' };
+}
+export async function wifiSave({ ssid, pwd, enabled }) {
+  if (ssid != null) await cli('set wifi.ssid ' + ssid);
+  if (pwd != null) await cli('set wifi.pwd ' + pwd);
+  await cli('set wifi.enabled ' + (enabled ? 1 : 0));
+}
+export const wifiClear = () => cli('set wifi.clear');
+export const wifiPwd = async () => cliVal(await cli('get wifi.pwd'));
