@@ -121,7 +121,7 @@ Wszystko buduje GitHub Actions (`.github/workflows/`):
   `MS_KEY_PASSWORD`), wgrywany na hosting.
 - **„Zbuduj IPA (iOS)”** — niepodpisany IPA z rozszerzeniem widżetów (`ios/native/`, dodawane skryptem
   `ios/native/add_widget.rb`); do podpisania własnym certyfikatem.
-- **„Wgraj na hosting”** — wersja WWW na `meshcoresouth.pl/meshspeed/`.
+- **„FTP”** — wersja WWW na `meshcoresouth.pl/meshspeed/`.
 
 Numer wersji: `android/app/build.gradle` (versionCode, versionName), `package.json`,
 `ios/App/App.xcodeproj/project.pbxproj` (`MARKETING_VERSION`, `CURRENT_PROJECT_VERSION`), `www/js/app.js` (`VERSION`)

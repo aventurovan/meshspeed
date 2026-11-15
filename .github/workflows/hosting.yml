@@ -1,7 +1,7 @@
 # Wysyła na hosting przez FTP: wersję WWW aplikacji (katalog www → meshspeed/) i stronę z wersjami APK (meshspeed/apk/).
 # Uruchom ręcznie: Actions → „Wyślij na hosting” → Run workflow.
 # Wymaga sekretów: FTP_HOST, FTP_USER, FTP_PASSWORD, FTP_DIR (katalog „meshspeed” na serwerze, np. /public_html/meshspeed).
-name: Wyślij na hosting
+name: FTP
 
 on:
   workflow_dispatch:
