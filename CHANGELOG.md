@@ -1,5 +1,11 @@
 # MeshSpeed — historia zmian
 
+### 0.23.0 — filtr pakietów z forka
+- Repeater → „Filtr pakietów” pod firmware „Repeater SF6 + filtr” (fork jhuebert z naszymi ustawieniami SF6, w testach):
+  włącz/wyłącz filtr, limit advertów, lista reguł z liczbą trafień, włączanie/wyłączanie i usuwanie reguł, kreator
+  reguł (nick bota na kanale, cały kanał, treść, własne warunki, tryb próbny), zablokowane klucze (kontakt z listy
+  albo klucz hex, opcjonalnie wiadomości prywatne) i kanały odczytywane przez filtr.
+
 ### 0.22.0 — filtr nadawców w repeaterze
 - Repeater → „Filtr nadawców” (dla firmware „Repeater + filtr” z flashera meshcoresouth.pl, wymaga logowania admina):
   włączanie/wyłączanie, lista reguł (nazwa albo początek klucza; *bot* = zawiera, bot* = zaczyna się), dodawanie
