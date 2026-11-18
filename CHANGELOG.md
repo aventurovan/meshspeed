@@ -1,5 +1,11 @@
 # MeshSpeed — historia zmian
 
+### 0.22.0 — filtr nadawców w repeaterze
+- Repeater → „Filtr nadawców” (dla firmware „Repeater + filtr” z flashera meshcoresouth.pl, wymaga logowania admina):
+  włączanie/wyłączanie, lista reguł (nazwa albo początek klucza; *bot* = zawiera, bot* = zaczyna się), dodawanie
+  z podpowiedzią nazw z kontaktów, usuwanie, kanały odczytywane przez filtr (Public + #kanały), wiadomości prywatne
+  (opcjonalnie) i liczniki zablokowanych pakietów. Repeater bez filtra pokazuje informację, skąd wziąć firmware.
+
 ### 0.21.3
 - iPhone: jedna karta „połączony z radiem” na ekranie blokady zamiast stosu kart. Przy rozłączeniu (np. przełączenie
   na aplikację Mapper SF6, która przejmuje radio) karta przechodzi w „rozłączono” i znika po 5 minutach; po ponownym

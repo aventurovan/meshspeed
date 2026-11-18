@@ -256,6 +256,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .cli-out .o { color: var(--text); } .cli-out .i { color: var(--good); } .cli-out .e { color: var(--bad); }
 .cli-in { display: flex; gap: 8px; }
 .cli-in input { flex: 1; min-width: 0; height: 42px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--line2); background: var(--bg); color: var(--text); font: 400 13px var(--mono); }
+.cli-in select { flex: none; height: 42px; padding: 0 8px; border-radius: 10px; border: 1px solid var(--line2); background: var(--bg); color: var(--text); font: 500 13px var(--mono); }
 .cli-quick { display: flex; flex-wrap: wrap; gap: 6px; }
 .cli-quick button { height: 32px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--line2); background: transparent; color: var(--muted); font: 400 12px var(--mono); }
 .node.click { cursor: pointer; }

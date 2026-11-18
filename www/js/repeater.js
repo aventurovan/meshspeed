@@ -143,6 +143,7 @@ export async function cli(pk, command) {
   const r = await ask(Uint8Array.of(2, 1, 0, ...u32(ts), ...keyBytes(pk.slice(0, 12)), ...enc.encode(command)), [RESP.SENT, RESP.ERR], 5000);
   if (r[0] !== RESP.SENT) { s.cli.push({ dir: 'err', text: 'radio odrzuciło polecenie', ts: Date.now() }); rpt.emit('cli', pk); }
 }
+const waiters = new Map(); // klucz → kolejka oczekujących na odpowiedź CLI (cliAsk)
 chat.on('cli', ({ prefix, text }) => {
   const pk = [...R.contacts.keys()].find((k) => k.startsWith(prefix));
   if (!pk) return;
@@ -150,7 +151,21 @@ chat.on('cli', ({ prefix, text }) => {
   s.cli.push({ dir: 'in', text, ts: Date.now() });
   if (s.cli.length > 200) s.cli.splice(0, s.cli.length - 200);
   rpt.emit('cli', pk);
+  const q = waiters.get(pk);
+  if (q && q.length) q.shift()(text);
 });
+
+/** polecenie CLI z czekaniem na odpowiedź (kolejne odpowiedzi trafiają do kolejnych oczekujących) */
+export function cliAsk(pk, command, ms = 20000) {
+  return new Promise((resolve, reject) => {
+    const q = waiters.get(pk) || waiters.set(pk, []).get(pk);
+    let done = false;
+    const fn = (text) => { if (!done) { done = true; clearTimeout(t); resolve(text); } };
+    const t = setTimeout(() => { done = true; const i = q.indexOf(fn); if (i >= 0) q.splice(i, 1); reject(new Error('repeater nie odpowiedział')); }, ms);
+    q.push(fn);
+    cli(pk, command).catch((e) => { done = true; clearTimeout(t); const i = q.indexOf(fn); if (i >= 0) q.splice(i, 1); reject(e); });
+  });
+}
 
 /* ---------- odświeżanie: raz na dobę automatycznie albo ręcznie z widżetu ---------- */
 /* ścieżka do repeatera: przed odczytem kasujemy zapisaną trasę (CMD_RESET_PATH 13) — zapytanie idzie floodem,
