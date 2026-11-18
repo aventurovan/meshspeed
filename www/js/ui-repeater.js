@@ -51,7 +51,7 @@ export async function openRepeater(key) {
   if (!s.loggedIn && $('rpPass').value && R.connected) doLogin(true); // zapisane hasło — logujemy od razu
 }
 
-const ACTS = [['status', 'Odśwież status'], ['tel', 'Telemetria'], ['nb', 'Sąsiedzi'], ['flt', 'Filtr nadawców'], ['advert', 'Wyślij advert'], ['path', 'Resetuj ścieżkę'], ['reboot', 'Restart']];
+const ACTS = [['status', 'Odśwież status'], ['tel', 'Telemetria'], ['nb', 'Sąsiedzi'], ['flt', 'Filtr pakietów'], ['advert', 'Wyślij advert'], ['path', 'Resetuj ścieżkę'], ['reboot', 'Restart']];
 const QUICK = ['get radio', 'get name', 'get tx', 'get af', 'get repeat', 'get flood.max', 'ver', 'clock', 'neighbors'];
 $('rpQuick').innerHTML = QUICK.map((q) => `<button data-q="${q}">${q}</button>`).join('');
 
@@ -140,81 +140,172 @@ $('rpForget').addEventListener('click', async () => {
 });
 
 $('rpNbSort').addEventListener('click', (e) => { const b = e.target.closest('[data-nbs]'); if (b) { store.set('nbSort', b.dataset.nbs); renderRepeater(); } });
-/* ---------- filtr nadawców (firmware „Repeater SF6 + filtr”, komendy CLI filter …) ---------- */
-// stan: sess(pk).flt = {ok, on, priv, rules:[{n, kind, text}], chans:[], stats, at}
-async function loadFilter() {
-  const s = sess(pk), f = { rules: [], chans: [], at: Date.now() };
-  let r = await cliAsk(pk, 'filter list');
-  const head = /^filter (on|off), priv (on|off)/.exec(r);
-  if (!head) { s.flt = { ok: false, at: Date.now(), msg: r }; renderRepeater(); return; }
-  f.ok = true; f.on = head[1] === 'on'; f.priv = head[2] === 'on';
-  for (let guard = 0; guard < 8; guard++) {
-    let more = 0;
-    for (const line of r.split('\n').slice(1)) {
-      const m = /^(\d+) ([KN]) (.+)$/.exec(line.trim()), w = /^wiecej (\d+)/.exec(line.trim());
-      if (m) f.rules.push({ n: +m[1], kind: m[2], text: m[3] });
-      if (w) more = +w[1];
-    }
-    if (!more) break;
-    r = await cliAsk(pk, 'filter list ' + more);
+/* ---------- filtr pakietów (firmware „Repeater SF6 + filtr”: fork jhuebert + nasza blokada po kluczu) ----------
+   Komendy CLI forka: filter, filter list [n], filter stats, filter add …, filter enable|disable|del <n>, filter on|off,
+   filter chan [add|del], filter ratelimit advert <h>; nasze: filter key [add|del|priv]. Odpowiedzi parsujemy z tekstu. */
+const reEsc = (t) => t.replace(/[.*+?^$|\\()[\]{}]/g, '\\$&');
+async function listPages(first, more) {    // strony listy: ostatnia linia „...” = kolejna strona od (ostatni indeks + 1)
+  let r = await cliAsk(pk, first), out = [];
+  for (let guard = 0; guard < 12; guard++) {
+    const lines = r.split('\n').filter(Boolean);
+    const cont = lines.length && lines[lines.length - 1].trim() === '...';
+    if (cont) lines.pop();
+    out.push(...lines);
+    const last = /^(\d+):/.exec((lines[lines.length - 1] || '').trim());
+    if (!cont || !last) break;
+    r = await cliAsk(pk, `${more} ${+last[1] + 1}`);
   }
-  const ch = await cliAsk(pk, 'filter chan');
-  f.chans = ch.replace(/^kanaly:\s*/, '').split(/\s+/).filter(Boolean);
-  f.stats = (await cliAsk(pk, 'filter stats')).replace(/^zablokowane:\s*/, '');
+  return out;
+}
+async function loadFilter() {
+  const s = sess(pk), f = { at: Date.now(), rules: [], chans: [], keys: [], hits: {} };
+  const st = await cliAsk(pk, 'filter');
+  const m = /^(on|off); rules (\d+)\/(\d+); chans (\d+)\/(\d+); ratelimit advert (\d+)h/.exec(st);
+  if (!m) { s.flt = { ok: false, at: Date.now(), msg: st }; renderRepeater(); return; }
+  Object.assign(f, { ok: true, on: m[1] === 'on', maxRules: +m[3], rate: +m[6] });
+  if (+m[2] > 0) {
+    for (const l of await listPages('filter list', 'filter list')) {
+      const x = /^(\d+): (disabled )?(drop|forward) ?(.*)$/.exec(l.trim());
+      if (x) f.rules.push({ n: +x[1], on: !x[2], act: x[3], body: x[4] || '(wszystko)' });
+    }
+    const hs = await cliAsk(pk, 'filter stats');
+    f.air = (/air:(\d+)s:(\d+)%/.exec(hs) || []).slice(1);
+    for (const h of hs.matchAll(/ (\d+):(\d+)/g)) f.hits[h[1]] = +h[2];
+  }
+  let ch = await cliAsk(pk, 'filter chan');
+  for (let guard = 0; guard < 6; guard++) {
+    for (const c of ch.replace(/; next=\d+$/, '').split(' ')) { const y = /^(\d+):(.+):([0-9A-F]{2})$/i.exec(c); if (y) f.chans.push(y[2]); }
+    const nx = /; next=(\d+)$/.exec(ch); if (!nx) break;
+    ch = await cliAsk(pk, 'filter chan list ' + nx[1]);
+  }
+  const kh = await cliAsk(pk, 'filter key');
+  f.keyOk = /^keys \d+\/\d+; priv (on|off)/.test(kh);
+  if (f.keyOk) {
+    f.priv = /priv on/.test(kh);
+    for (const l of await listPages('filter key', 'filter key list')) {
+      const k = /^(\d+): ([0-9a-f]+) ?(.*)$/i.exec(l.trim());
+      if (k) f.keys.push({ n: +k[1], hex: k[2].toLowerCase(), name: k[3] || '' });
+    }
+  }
   s.flt = f;
   renderRepeater();
 }
+const RULE_KINDS = [['nick', 'Nick na kanale (bot)'], ['chan', 'Cały kanał'], ['text', 'Treść wiadomości'], ['raw', 'Własne warunki (zaawansowane)']];
 function renderFilter() {
   const s = sess(pk), f = s.flt;
   $('rpFltCard').hidden = !f;
   if (!f) return;
   $('rpFltAt').textContent = hhmm(f.at);
   if (!f.ok) {
-    $('rpFlt').innerHTML = `<p class="empty">Ten repeater nie ma firmware z filtrem. Wgraj „Repeater + filtr” z flashera meshcoresouth.pl (ustawienia i klucz zostają).</p>`;
+    $('rpFlt').innerHTML = `<p class="empty">Ten repeater nie ma firmware z filtrem. Potrzebny jest „Repeater SF6 + filtr” (na razie w testach).</p>`;
     return;
   }
+  const keep = {};
+  for (const id of ['rpFltKind', 'rpFltChanSel', 'rpFltVal', 'rpFltRaw', 'rpFltKey', 'rpFltChan', 'rpFltPsk']) if ($(id)) keep[id] = $(id).value;
+  const keepShadow = $('rpFltShadow') ? $('rpFltShadow').checked : false, keepExact = $('rpFltExact') ? $('rpFltExact').checked : true;
   const dis = !s.loggedIn || !s.admin || !R.connected || busy ? 'disabled' : '';
-  const keep = { v: $('rpFltVal') ? $('rpFltVal').value : '', k: $('rpFltKind') ? $('rpFltKind').value : 'name', c: $('rpFltChan') ? $('rpFltChan').value : '' };
-  const names = [...R.contacts.values()].filter((c) => c.type === 1).map((c) => c.name).sort((a, b) => a.localeCompare(b, 'pl'));
+  const contacts = [...R.contacts.values()].filter((c) => c.type === 1 || c.type === 0).sort((a, b) => a.name.localeCompare(b.name, 'pl'));
+  const chanOpts = f.chans.filter((c) => c !== 'Public' || true).map((c) => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
   $('rpFlt').innerHTML = `
-    <div class="seg" style="margin:8px 0">
+    <div class="seg" style="margin:8px 0;flex-wrap:wrap">
       <button data-fx="${f.on ? 'filter off' : 'filter on'}" class="${f.on ? 'on' : ''}" ${dis}>${f.on ? 'Filtr włączony' : 'Filtr wyłączony'}</button>
-      <button data-fx="${f.priv ? 'filter priv off' : 'filter priv on'}" class="${f.priv ? 'on' : ''}" ${dis}>Prywatne: ${f.priv ? 'tak' : 'nie'}</button>
+      <button data-rate="1" ${dis}>Limit advertów: ${f.rate ? f.rate + ' h' : 'wył.'}</button>
     </div>
-    <div class="rxlog">${f.rules.length ? f.rules.map((r) => `<div class="rxrow" style="grid-template-columns:28px 54px 1fr 64px"><span>${r.n}</span><span class="t">${r.kind === 'K' ? 'klucz' : 'nazwa'}</span><span class="p">${esc(r.text)}</span><button class="n-act" data-fx="filter del ${r.n}" data-confirm="Usunąć regułę ${r.n} (${esc(r.text)})?" ${dis}>Usuń</button></div>`).join('')
+    ${f.air && f.air.length ? `<p class="n-sub" style="font-size:12px;margin:0 0 6px">Zaoszczędzony czas nadawania: ${f.air[0]} s (${f.air[1]}%)</p>` : ''}
+    <div class="row-head"><span class="label">REGUŁY (${f.rules.length}/${f.maxRules})</span></div>
+    <div class="rxlog">${f.rules.length ? f.rules.map((r) => `<div class="rxrow" style="grid-template-columns:22px 1fr 44px 52px 52px;opacity:${r.on ? 1 : .55}">
+        <span>${r.n}</span><span class="p" style="white-space:normal;word-break:break-all">${r.act === 'forward' ? '<b>próbna</b> ' : ''}${esc(r.body)}</span>
+        <span class="t" title="trafienia">${f.hits[r.n] ?? 0}×</span>
+        <button class="n-act" data-fx="filter ${r.on ? 'disable' : 'enable'} ${r.n}" ${dis}>${r.on ? 'Wył.' : 'Wł.'}</button>
+        <button class="n-act" data-fx="filter del ${r.n}" data-confirm="Usunąć regułę ${r.n}: ${esc(r.body)}?" ${dis}>Usuń</button></div>`).join('')
       : '<p class="empty">Brak reguł — repeater przekazuje wszystko.</p>'}</div>
-    <div class="cli-in" style="margin-top:8px">
-      <select id="rpFltKind" aria-label="Rodzaj reguły"><option value="name">nazwa</option><option value="key">klucz</option></select>
-      <input id="rpFltVal" list="rpFltNames" placeholder="np. DX Bot, *bot*, a1b2c3d4" autocapitalize="off" autocorrect="off" spellcheck="false">
-      <datalist id="rpFltNames">${names.map((n) => `<option value="${esc(n)}">`).join('')}</datalist>
-      <button class="btn primary" id="rpFltAdd" ${dis}>Zablokuj</button>
-    </div>
-    <p class="n-sub" style="margin:6px 0 10px;font-size:12px">Nazwa bez wielkości liter; <b>*bot*</b> = zawiera, <b>bot*</b> = zaczyna się. Klucz = początek klucza (hex). Blokuje adverty, wiadomości na kanałach poniżej i logowanie; prywatne tylko po włączeniu (1 bajt klucza — mogą trafić też inne osoby).</p>
+    <div class="row-head" style="margin-top:10px"><span class="label">NOWA REGUŁA</span></div>
+    <div class="cli-in" style="margin-top:6px"><select id="rpFltKind" aria-label="Rodzaj reguły">${RULE_KINDS.map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select></div>
+    <div class="cli-in" style="margin-top:6px" id="rpFltRow"></div>
+    <label class="n-sub" style="display:flex;gap:8px;align-items:center;margin:6px 0;font-size:12px"><input type="checkbox" id="rpFltShadow"> tryb próbny — tylko licz trafienia, przepuszczaj</label>
+    <button class="btn primary" id="rpFltAdd" style="width:100%" ${dis}>Dodaj regułę</button>
+    <p class="n-sub" style="margin:6px 0 10px;font-size:12px">Nick i treść rozróżniają wielkość liter. Działa tylko na kanałach z listy poniżej (repeater musi znać ich klucz). Pierwsza pasująca reguła decyduje.</p>
+    <div class="row-head"><span class="label">ZABLOKOWANE KLUCZE${f.keyOk ? ` (${f.keys.length}/16)` : ''}</span></div>
+    ${f.keyOk ? `<div class="rxlog">${f.keys.length ? f.keys.map((k) => {
+        const c = contacts.find((x) => x.pubKey.startsWith(k.hex));
+        return `<div class="rxrow" style="grid-template-columns:22px 1fr 52px"><span>${k.n}</span><span class="p">${esc(k.hex)} <b>${esc(k.name || (c ? c.name : ''))}</b></span><button class="n-act" data-fx="filter key del ${k.n}" data-confirm="Odblokować klucz ${esc(k.hex)}?" ${dis}>Usuń</button></div>`;
+      }).join('') : '<p class="empty">Brak zablokowanych kluczy.</p>'}</div>
+      <div class="cli-in" style="margin-top:6px"><input id="rpFltKey" list="rpFltContacts" placeholder="kontakt albo klucz hex" autocapitalize="off" autocorrect="off" spellcheck="false"><button class="btn" id="rpFltKeyAdd" ${dis}>Zablokuj</button></div>
+      <datalist id="rpFltContacts">${contacts.map((c) => `<option value="${esc(c.name)}">${esc(c.pubKey.slice(0, 8))}</option>`).join('')}</datalist>
+      <div class="seg" style="margin:6px 0"><button data-fx="filter key priv ${f.priv ? 'off' : 'on'}" class="${f.priv ? 'on' : ''}" ${dis}>Też wiadomości prywatne: ${f.priv ? 'tak' : 'nie'}</button></div>
+      <p class="n-sub" style="margin:0 0 10px;font-size:12px">Blokuje adverty i logowanie od tego klucza oraz jego wiadomości na kanałach z listy (po nazwie z advertu). Prywatne: tylko 1 bajt klucza — mogą trafić też inne osoby.</p>`
+      : '<p class="empty">Ten firmware nie ma blokady po kluczu.</p>'}
     <div class="row-head"><span class="label">KANAŁY ODCZYTYWANE PRZEZ FILTR</span></div>
-    <div class="chips" style="flex-wrap:wrap;margin:6px 0">${f.chans.map((c) => c === 'Public' ? `<button class="on" disabled>Public</button>` : `<button data-fx="filter chan del ${esc(c)}" data-confirm="Przestać odczytywać ${esc(c)}?" ${dis}>${esc(c)} ✕</button>`).join('')}</div>
-    <div class="cli-in"><input id="rpFltChan" placeholder="#kanał, np. #dx" autocapitalize="off" autocorrect="off" spellcheck="false"><button class="btn" id="rpFltChanAdd" ${dis}>Dodaj kanał</button></div>
-    <p class="n-sub" style="margin-top:8px;font-size:12px">Zablokowane od startu: ${esc(f.stats || '—')}</p>`;
-  $('rpFltVal').value = keep.v; $('rpFltKind').value = keep.k; $('rpFltChan').value = keep.c;
+    <div class="chips" style="flex-wrap:wrap;margin:6px 0">${f.chans.map((c) => `<button data-fx="filter chan del ${esc(c)}" data-confirm="Usunąć kanał ${esc(c)} z filtra? Reguły z tym kanałem zostaną zaktualizowane." ${dis}>${esc(c)} ✕</button>`).join('') || '<span class="n-sub">brak</span>'}</div>
+    <div class="cli-in"><input id="rpFltChan" placeholder="#kanał" autocapitalize="off" autocorrect="off" spellcheck="false"><input id="rpFltPsk" placeholder="klucz hex (tylko prywatny)" autocapitalize="off" autocorrect="off" spellcheck="false"><button class="btn" id="rpFltChanAdd" ${dis}>Dodaj</button></div>`;
+  for (const [id, v] of Object.entries(keep)) if ($(id)) $(id).value = v;
+  $('rpFltShadow').checked = keepShadow;
+  renderRuleRow(chanOpts, keep, keepExact);
+}
+function renderRuleRow(chanOpts, keep = {}, exact = true) {
+  const k = $('rpFltKind').value, chanSel = `<select id="rpFltChanSel" aria-label="Kanał"><option value="">każdy kanał</option>${chanOpts}</select>`;
+  $('rpFltRow').innerHTML = k === 'nick'
+    ? `${chanSel}<input id="rpFltVal" placeholder="nick, np. DX Bot" spellcheck="false"><label class="n-sub" style="display:flex;gap:4px;align-items:center;font-size:12px"><input type="checkbox" id="rpFltExact" ${exact ? 'checked' : ''}>cały</label>`
+    : k === 'chan' ? chanSel.replace('<option value="">każdy kanał</option>', '')
+    : k === 'text' ? `${chanSel}<input id="rpFltVal" placeholder="tekst, np. ^BEACON" spellcheck="false">`
+    : `<input id="rpFltRaw" placeholder="np. type=advert hops=[3,*]" autocapitalize="off" autocorrect="off" spellcheck="false">`;
+  for (const id of ['rpFltChanSel', 'rpFltVal', 'rpFltRaw']) if ($(id) && keep[id] != null) $(id).value = keep[id];
+}
+function buildRule() {
+  const k = $('rpFltKind').value, ch = $('rpFltChanSel') ? $('rpFltChanSel').value : '', v = ($('rpFltVal') ? $('rpFltVal').value : '').trim();
+  const parts = [];
+  if (k === 'raw') { const raw = $('rpFltRaw').value.trim(); if (!raw) throw new Error('Wpisz warunki reguły'); parts.push(raw); }
+  else {
+    if (ch) parts.push(`chan=${ch}`);
+    if (k === 'chan' && !ch) throw new Error('Najpierw dodaj kanał do filtra');
+    if (k === 'nick' || k === 'text') {
+      if (!v) throw new Error(k === 'nick' ? 'Wpisz nick' : 'Wpisz tekst');
+      if (v.includes('"')) throw new Error('Bez cudzysłowów');
+      const pat = k === 'nick' ? ($('rpFltExact').checked ? `^${reEsc(v)}$` : reEsc(v)) : v;
+      parts.push(`${k === 'nick' ? 'sender' : 'text'}="${pat}"`);
+    }
+  }
+  if ($('rpFltShadow').checked) parts.push('action=forward');
+  return 'filter add ' + parts.join(' ');
 }
 async function fltCmd(cmd) {
   busy = 'flt'; renderRepeater();
-  try { const r = await cliAsk(pk, cmd); toast(r.replace(/^OK - /, '')); await loadFilter(); } catch (e) { toast('Filtr: ' + e.message); }
+  try {
+    const r = await cliAsk(pk, cmd);
+    toast(/^Err/.test(r) ? r : r.replace(/^OK - /, 'OK: '));
+    await loadFilter();
+  } catch (e) { toast('Filtr: ' + e.message); }
   busy = ''; renderRepeater();
 }
+$('rpFlt').addEventListener('change', (e) => {
+  if (e.target.id === 'rpFltKind') { const f = sess(pk).flt; renderRuleRow(f.chans.map((c) => `<option value="${esc(c)}">${esc(c)}</option>`).join('')); }
+});
 $('rpFlt').addEventListener('click', (e) => {
   const b = e.target.closest('button');
   if (!b || b.disabled) return;
   if (b.dataset.fx) { if (b.dataset.confirm && !confirm(b.dataset.confirm)) return; fltCmd(b.dataset.fx); return; }
-  if (b.id === 'rpFltAdd') {
-    const v = $('rpFltVal').value.trim(), kind = $('rpFltKind').value;
-    if (!v) return toast('Wpisz nazwę albo klucz');
-    if (kind === 'key' && !/^([0-9a-f]{2}){1,16}$/i.test(v)) return toast('Klucz: parzysta liczba znaków hex, np. a1b2c3d4');
-    fltCmd(`filter add ${kind} ${v.slice(0, 32)}`);
+  if (b.dataset.rate) {
+    const cur = sess(pk).flt.rate || 0;
+    const h = prompt('Limit advertów: każdy węzeł przekazywany najwyżej raz na ile godzin? (0 = wyłączony, do 720)', String(cur || 12));
+    if (h == null) return;
+    if (!/^\d+$/.test(h.trim()) || +h > 720) return toast('Podaj liczbę godzin 0–720');
+    fltCmd(`filter ratelimit advert ${+h}`);
+    return;
+  }
+  if (b.id === 'rpFltAdd') { try { fltCmd(buildRule()); } catch (err) { toast(err.message); } }
+  if (b.id === 'rpFltKeyAdd') {
+    const v = $('rpFltKey').value.trim();
+    const c = [...R.contacts.values()].find((x) => x.name === v);
+    const hex = c ? c.pubKey.slice(0, 16) : v.toLowerCase();
+    if (!/^([0-9a-f]{2}){1,32}$/.test(hex)) return toast('Wybierz kontakt z listy albo wpisz klucz hex (parzysta liczba znaków)');
+    fltCmd(`filter key add ${hex.slice(0, 16)}`);
   }
   if (b.id === 'rpFltChanAdd') {
-    const v = $('rpFltChan').value.trim().toLowerCase();
-    if (!/^#\S+$/.test(v)) return toast('Kanał zaczyna się od #, np. #dx');
-    fltCmd(`filter chan add ${v}`);
+    const name = $('rpFltChan').value.trim(), psk = $('rpFltPsk').value.trim().toLowerCase();
+    if (!name || /[\s,="]/.test(name)) return toast('Nazwa kanału bez spacji, przecinków i cudzysłowów');
+    if (!name.startsWith('#') && !psk && name !== 'Public') return toast('Kanał prywatny wymaga klucza (32 albo 64 znaki hex); kanał z # nie');
+    if (psk && !/^([0-9a-f]{32}|[0-9a-f]{64})$/.test(psk)) return toast('Klucz: 32 albo 64 znaki hex');
+    fltCmd(`filter chan add ${name}${psk ? ' ' + psk : ''}`);
   }
 });
 
