@@ -8,7 +8,7 @@
 import { ble } from './ble.js';
 import { R, radio, ask, waitFrame } from './radio.js';
 import { RESP } from './protocol.js';
-import { chat } from './chat.js';
+import { chat, syncMessages } from './chat.js';
 import { Emitter, hex, s8, store } from './util.js';
 import { getSecret, setSecret, removeSecret } from './secrets.js';
 
@@ -141,7 +141,9 @@ export async function cli(pk, command) {
   rpt.emit('cli', pk);
   const ts = Math.floor(Date.now() / 1000);
   const r = await ask(Uint8Array.of(2, 1, 0, ...u32(ts), ...keyBytes(pk.slice(0, 12)), ...enc.encode(command)), [RESP.SENT, RESP.ERR], 5000);
-  if (r[0] !== RESP.SENT) { s.cli.push({ dir: 'err', text: 'radio odrzuciło polecenie', ts: Date.now() }); rpt.emit('cli', pk); }
+  if (r[0] !== RESP.SENT) { s.cli.push({ dir: 'err', text: 'radio odrzuciło polecenie', ts: Date.now() }); rpt.emit('cli', pk); return; }
+  // odpowiedź repeatera trafia do kolejki radia; zaglądamy tam sami (3, 8, 15 s), gdyby radio nie dało znać
+  for (const ms of [3000, 8000, 15000]) setTimeout(() => { if (R.connected) syncMessages(); }, ms);
 }
 const waiters = new Map(); // klucz → kolejka oczekujących na odpowiedź CLI (cliAsk)
 chat.on('cli', ({ prefix, text }) => {

@@ -276,11 +276,12 @@ async function onContactMsg(b) {
   chat.emit('msg', m);
 }
 
-let syncingMsgs = false, again = false, syncFails = 0;
+let syncingMsgs = false, again = false, syncFails = 0, syncStarted = 0;
 /* pobranie wiadomości zapamiętanych w radiu (także odebranych, gdy aplikacja nie była połączona) — aż do „brak więcej” */
 async function syncMessages() {
-  if (syncingMsgs) { again = true; return; }
-  syncingMsgs = true;
+  // zabezpieczenie: pobieranie, które „wisi” ponad 30 s, uznajemy za zablokowane i zaczynamy od nowa
+  if (syncingMsgs && Date.now() - syncStarted < 30000) { again = true; return; }
+  syncingMsgs = true; syncStarted = Date.now();
   let ok = false;
   try {
     for (let n = 0; n < 2000 && R.connected; n++) {

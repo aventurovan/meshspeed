@@ -1,5 +1,11 @@
 # MeshSpeed — historia zmian
 
+### 0.23.1 — odpowiedzi CLI
+- Odpowiedzi repeatera w CLI i w „Filtr pakietów” nie gubią się już, gdy radio nie zgłosi nowej wiadomości:
+  aplikacja sama dopytuje radio 3, 8 i 15 s po wysłaniu komendy, a zawieszone pobieranie wiadomości wznawia się
+  po 30 s.
+- „Filtr pakietów” wysyła o jedną komendę mniej przy wczytywaniu.
+
 ### 0.23.0 — filtr pakietów z forka
 - Repeater → „Filtr pakietów” pod firmware „Repeater SF6 + filtr” (fork jhuebert z naszymi ustawieniami SF6, w testach):
   włącz/wyłącz filtr, limit advertów, lista reguł z liczbą trafień, włączanie/wyłączanie i usuwanie reguł, kreator

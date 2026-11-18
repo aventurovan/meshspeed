@@ -145,7 +145,7 @@ $('rpNbSort').addEventListener('click', (e) => { const b = e.target.closest('[da
    filter chan [add|del], filter ratelimit advert <h>; nasze: filter key [add|del|priv]. Odpowiedzi parsujemy z tekstu. */
 const reEsc = (t) => t.replace(/[.*+?^$|\\()[\]{}]/g, '\\$&');
 async function listPages(first, more) {    // strony listy: ostatnia linia „...” = kolejna strona od (ostatni indeks + 1)
-  let r = await cliAsk(pk, first), out = [];
+  let r = typeof first === 'string' && first.startsWith('filter') ? await cliAsk(pk, first) : first.text, out = [];
   for (let guard = 0; guard < 12; guard++) {
     const lines = r.split('\n').filter(Boolean);
     const cont = lines.length && lines[lines.length - 1].trim() === '...';
@@ -182,7 +182,7 @@ async function loadFilter() {
   f.keyOk = /^keys \d+\/\d+; priv (on|off)/.test(kh);
   if (f.keyOk) {
     f.priv = /priv on/.test(kh);
-    for (const l of await listPages('filter key', 'filter key list')) {
+    for (const l of await listPages({ text: kh }, 'filter key list')) {
       const k = /^(\d+): ([0-9a-f]+) ?(.*)$/i.exec(l.trim());
       if (k) f.keys.push({ n: +k[1], hex: k[2].toLowerCase(), name: k[3] || '' });
     }
