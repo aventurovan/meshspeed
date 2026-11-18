@@ -42,7 +42,7 @@ public class MeshLivePlugin: CAPPlugin, CAPBridgedPlugin {
     @objc func end(_ call: CAPPluginCall) {
         if #available(iOS 16.2, *) {
             let acts = Activity<MeshAttributes>.activities
-            lastLive = nil
+            lastLive = nil; endWork?.cancel(); endWork = nil
             Task { for a in acts { await a.end(nil, dismissalPolicy: .immediate) } }
         }
         call.resolve()
@@ -66,13 +66,24 @@ public class MeshLivePlugin: CAPPlugin, CAPBridgedPlugin {
         }
     }
 
+    /// Jedna karta Live Activity na raz. Przy rozłączeniu (np. przełączenie na aplikację Mapper, która przejmuje radio)
+    /// karta NIE jest kończona, tylko przechodzi w „rozłączono” i znika po 5 min — po ponownym połączeniu ta sama karta
+    /// wraca do „połączono”. Wcześniej każde rozłączenie zostawiało starą kartę, a połączenie zakładało nową (stos kart).
+    private var endWork: DispatchWorkItem?
+
     @available(iOS 16.2, *)
     private func live(_ s: MeshSnap) {
         let st = s.liveState
         let enc = try? JSONEncoder().encode(st)
-        let active = Activity<MeshAttributes>.activities.filter { $0.activityState == .active }
+        let all = Activity<MeshAttributes>.activities
+        let active = all.filter { $0.activityState == .active || $0.activityState == .stale }
+        // porządek: zostaw jedną kartę, resztę (także zakończone, wiszące na ekranie blokady) usuń od razu
+        let keep = active.first
+        for a in all where a.id != keep?.id { Task { await a.end(nil, dismissalPolicy: .immediate) } }
+
         if s.connected ?? false {
-            if let a = active.first {
+            endWork?.cancel(); endWork = nil
+            if let a = keep {
                 if enc != lastLive {
                     lastLive = enc
                     Task { await a.update(ActivityContent(state: st, staleDate: Date().addingTimeInterval(1800))) }
@@ -84,9 +95,19 @@ public class MeshLivePlugin: CAPPlugin, CAPBridgedPlugin {
                     lastLive = enc
                 } catch { /* aplikacja w tle albo karty wyłączone w Ustawieniach */ }
             }
-        } else if !active.isEmpty {
-            lastLive = nil
-            for a in active { Task { await a.end(ActivityContent(state: st, staleDate: nil), dismissalPolicy: .after(Date().addingTimeInterval(300))) } }
+        } else if let a = keep {
+            if enc != lastLive {
+                lastLive = enc
+                Task { await a.update(ActivityContent(state: st, staleDate: Date().addingTimeInterval(300))) }
+            }
+            if endWork == nil {
+                let w = DispatchWorkItem { [weak self] in
+                    self?.endWork = nil; self?.lastLive = nil
+                    Task { for x in Activity<MeshAttributes>.activities { await x.end(nil, dismissalPolicy: .immediate) } }
+                }
+                endWork = w
+                DispatchQueue.main.asyncAfter(deadline: .now() + 300, execute: w)
+            }
         }
     }
 }

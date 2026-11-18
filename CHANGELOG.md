@@ -1,5 +1,10 @@
 # MeshSpeed — historia zmian
 
+### 0.21.3
+- iPhone: jedna karta „połączony z radiem” na ekranie blokady zamiast stosu kart. Przy rozłączeniu (np. przełączenie
+  na aplikację Mapper SF6, która przejmuje radio) karta przechodzi w „rozłączono” i znika po 5 minutach; po ponownym
+  połączeniu ta sama karta wraca do „połączono”. Zdublowane i stare karty są usuwane od razu.
+
 ### 0.21.2
 - Adresy stron w wiadomościach (http://, https://, www.) są linkami — dotknięcie otwiera je w przeglądarce.
 
