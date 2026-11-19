@@ -22,7 +22,7 @@ import { initWidgets } from './widgets.js';
 import { initPairUi, pairErrorHelp } from './ui-pair.js';
 import { initWifiUi, renderPairWifi, renderUstWifi, wifiShort } from './ui-wifi.js';
 
-export const VERSION = '0.23.1';
+export const VERSION = '0.23.2';
 
 /* ---------- ikony (jedna ścieżka SVG każda) ---------- */
 const I = {

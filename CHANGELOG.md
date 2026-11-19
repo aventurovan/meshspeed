@@ -1,5 +1,9 @@
 # MeshSpeed — historia zmian
 
+### 0.23.2
+- Opcje wiadomości otwierają się po przytrzymaniu palcem, a nie po dotknięciu. Działa to też na wiadomości, która
+  jest samym linkiem; krótkie dotknięcie linku nadal otwiera stronę.
+
 ### 0.23.1 — odpowiedzi CLI
 - Odpowiedzi repeatera w CLI i w „Filtr pakietów” nie gubią się już, gdy radio nie zgłosi nowej wiadomości:
   aplikacja sama dopytuje radio 3, 8 i 15 s po wysłaniu komendy, a zawieszone pobieranie wiadomości wznawia się

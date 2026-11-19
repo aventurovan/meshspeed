@@ -35,11 +35,39 @@ $('msgList').addEventListener('click', (e) => {
     }
     return;
   }
-  const el = e.target.closest('.msg[data-mid]');
-  if (!el || e.target.closest('a')) return;
-  const m = findMsg(el.dataset.mid);
-  if (m) openMsgSheet(m);
 });
+
+/* Opcje wiadomości — po przytrzymaniu palcem (także na linku); zwykłe dotknięcie nic nie otwiera, link otwiera stronę. */
+const HOLD_MS = 450, HOLD_MOVE = 10;
+let hold = null, holdFired = 0;
+const holdCancel = () => { if (hold) { clearTimeout(hold.t); hold = null; } };
+function msgMenuFor(el) {
+  const m = el && findMsg(el.dataset.mid);
+  if (!m) return;
+  holdFired = Date.now();
+  try { if (navigator.vibrate) navigator.vibrate(12); } catch { /* brak wibracji */ }
+  openMsgSheet(m);
+}
+$('msgList').addEventListener('pointerdown', (e) => {
+  holdCancel();
+  if (e.pointerType === 'mouse' && e.button !== 0) return;
+  const el = e.target.closest('.msg[data-mid]');
+  if (!el) return;
+  hold = { x: e.clientX, y: e.clientY, t: setTimeout(() => { hold = null; msgMenuFor(el); }, HOLD_MS) };
+});
+$('msgList').addEventListener('pointermove', (e) => { if (hold && Math.hypot(e.clientX - hold.x, e.clientY - hold.y) > HOLD_MOVE) holdCancel(); });
+for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) $('msgList').addEventListener(ev, holdCancel);
+$('msgList').addEventListener('scroll', holdCancel, { passive: true });
+// systemowe menu po przytrzymaniu (Android na linku, prawy przycisk myszy) → nasze opcje wiadomości
+$('msgList').addEventListener('contextmenu', (e) => {
+  const el = e.target.closest('.msg[data-mid]');
+  if (!el) return;
+  e.preventDefault();
+  holdCancel();
+  if (Date.now() - holdFired > 800) msgMenuFor(el);
+});
+// po przytrzymaniu puszczenie palca nie może otworzyć linku ani zamknąć okna opcji
+document.addEventListener('click', (e) => { if (Date.now() - holdFired < 700) { e.preventDefault(); e.stopPropagation(); } }, true);
 
 function openMsgSheet(m) {
   sel = m;

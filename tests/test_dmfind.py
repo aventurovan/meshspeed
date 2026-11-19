@@ -12,7 +12,7 @@ try:
         pg.evaluate("window.__queuePublic(1, 'Zbyszek')"); pg.wait_for_timeout(3000)
         pg.click('#tabs [data-go=czaty]'); pg.wait_for_timeout(300)
         pg.click('#convList [data-conv="ch:8b3387e9c5cdea6ac9e5edbaa115cd72"]'); pg.wait_for_timeout(800)
-        pg.click('#msgList .msg:not(.mine) >> nth=-1'); pg.wait_for_timeout(300)
+        pg.click('#msgList .msg:not(.mine) >> nth=-1', delay=600); pg.wait_for_timeout(800)
         print('AKCJE:', pg.inner_text('#smActions').replace('\n', ' | '))
         pg.click('[data-act=dm]'); pg.wait_for_timeout(300)
         print('BRAK ADVERTU:', pg.inner_text('#sheetDmFind').replace('\n', ' | '))

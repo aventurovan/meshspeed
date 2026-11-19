@@ -448,3 +448,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 #sheetWifi { gap: 12px; }
 .dev .wf { width: 36px; height: 36px; border-radius: 10px; background: var(--chip); display: flex; align-items: center; justify-content: center; color: var(--good); flex: none; }
 .dev .del { border: 0; background: transparent; color: var(--muted); font-size: 20px; min-width: 40px; min-height: 40px; }
+
+/* przytrzymanie wiadomości otwiera opcje — bez systemowego zaznaczania tekstu i podglądu linku */
+#msgList .msg { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+#msgList .bubble a.link { -webkit-touch-callout: none; -webkit-user-drag: none; }
