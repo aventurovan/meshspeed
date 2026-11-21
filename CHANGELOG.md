@@ -1,5 +1,11 @@
 # MeshSpeed — historia zmian
 
+### 0.23.3 — praca w tle na Androidzie
+- Android: aplikacja nie pozwala już systemowi uśpić swojej części odbierającej wiadomości, gdy nie jest na ekranie —
+  powiadomienia o nowych wiadomościach mają przychodzić także w tle, a nie dopiero po otwarciu aplikacji.
+- Ustawienia → Czaty → „Praca w tle”: pokazuje, czy system ogranicza aplikację (optymalizacja baterii), i pozwala
+  to wyłączyć; przy pierwszym połączeniu radia aplikacja sama o to zapyta.
+
 ### 0.23.2
 - Opcje wiadomości otwierają się po przytrzymaniu palcem, a nie po dotknięciu. Działa to też na wiadomości, która
   jest samym linkiem; krótkie dotknięcie linku nadal otwiera stronę.

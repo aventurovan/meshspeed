@@ -83,6 +83,29 @@ public class MeshCarPlugin extends Plugin {
         } catch (Exception e) { call.reject("brak przeglądarki"); }
     }
 
+    /** Czy system ogranicza aplikację w tle (optymalizacja baterii). → {unrestricted} */
+    @PluginMethod public void backgroundState(PluginCall call) {
+        JSObject r = new JSObject();
+        boolean ok = true;
+        try {
+            android.os.PowerManager pm = (android.os.PowerManager) getContext().getSystemService(Context.POWER_SERVICE);
+            ok = pm.isIgnoringBatteryOptimizations(getContext().getPackageName());
+        } catch (Throwable ignored) { /* brak danych — nie straszymy */ }
+        r.put("unrestricted", ok);
+        call.resolve(r);
+    }
+    /** Prośba o wyłączenie optymalizacji baterii dla MeshSpeed (okno systemowe) albo ekran ustawień aplikacji. */
+    @PluginMethod public void requestBackground(PluginCall call) {
+        Context c = getContext();
+        try {
+            c.startActivity(new Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, android.net.Uri.parse("package:" + c.getPackageName())).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        } catch (Throwable e) {
+            try { c.startActivity(new Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); }
+            catch (Throwable e2) { call.reject("nie udało się otworzyć ustawień"); return; }
+        }
+        call.resolve();
+    }
+
     /** stan dla widżetów, stałego powiadomienia i kafelków */
     @PluginMethod public void widgets(PluginCall call) {
         try { WidgetState.set(getContext(), new JSONObject(call.getData().toString())); } catch (Exception ignored) {}

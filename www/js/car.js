@@ -170,5 +170,33 @@ export function renderNotifSetting() {
   if (!el) return;
   el.hidden = !(Car || LN); document.getElementById('notifLabel').hidden = !(Car || LN);
   document.getElementById('notifMode').value = store.get('notifMode', 'all');
+  renderBackground();
 }
 document.addEventListener('change', (e) => { if (e.target.id === 'notifMode') store.set('notifMode', e.target.value); });
+
+/* Praca w tle (Android): system z włączoną optymalizacją baterii usypia aplikację i powiadomienia o wiadomościach
+ * przychodzą dopiero po jej otwarciu. Wiersz w Ustawienia → Czaty pokazuje stan i prosi o zgodę. */
+export async function backgroundOk() {
+  if (!Car || !Car.backgroundState) return true;
+  try { return !!(await Car.backgroundState()).unrestricted; } catch { return true; }
+}
+async function renderBackground() {
+  const row = document.getElementById('bgRow');
+  if (!row) return;
+  row.hidden = !Car;
+  if (!Car) return;
+  const ok = await backgroundOk();
+  document.getElementById('bgState').textContent = ok ? 'bez ograniczeń — powiadomienia działają przy zgaszonym ekranie' : 'system usypia aplikację w tle — powiadomienia mogą przychodzić dopiero po jej otwarciu';
+  document.getElementById('bgState').style.color = ok ? '' : 'var(--accent)';
+  document.getElementById('bgFix').hidden = ok;
+}
+document.addEventListener('click', (e) => { if (e.target.id === 'bgFix' && Car) Car.requestBackground().catch(() => {}); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) renderBackground(); });
+if (Car) { // jednorazowa prośba po pierwszym połączeniu radia, gdy system ogranicza aplikację
+  ble.on('state', async (s) => {
+    if (s !== 'on' || store.get('bgAsked', false)) return;
+    if (await backgroundOk()) return;
+    store.set('bgAsked', true);
+    if (confirm('Android ogranicza MeshSpeed w tle (optymalizacja baterii). Bez zmiany powiadomienia o wiadomościach mogą przychodzić dopiero po otwarciu aplikacji.\n\nZezwolić na pracę w tle?')) Car.requestBackground().catch(() => {});
+  });
+}
