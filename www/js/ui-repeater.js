@@ -51,7 +51,7 @@ export async function openRepeater(key) {
   if (!s.loggedIn && $('rpPass').value && R.connected) doLogin(true); // zapisane hasło — logujemy od razu
 }
 
-const ACTS = [['status', 'Odśwież status'], ['tel', 'Telemetria'], ['nb', 'Sąsiedzi'], ['flt', 'Filtr pakietów'], ['advert', 'Wyślij advert'], ['path', 'Resetuj ścieżkę'], ['reboot', 'Restart']];
+const ACTS = [['status', 'Odśwież status'], ['tel', 'Telemetria'], ['nb', 'Sąsiedzi'], ['flt', 'Filtr pakietów'], ['advert', 'Wyślij advert'], ['clock', 'Synchronizuj zegar'], ['name', 'Zmień nazwę'], ['path', 'Resetuj ścieżkę'], ['reboot', 'Restart']];
 const QUICK = ['get radio', 'get name', 'get tx', 'get af', 'get repeat', 'get flood.max', 'ver', 'clock', 'neighbors'];
 $('rpQuick').innerHTML = QUICK.map((q) => `<button data-q="${q}">${q}</button>`).join('');
 
@@ -71,7 +71,7 @@ export function renderRepeater() {
       ['Ostatni SNR', nf(st.snr, 1)], ['Eter (nad.)', uptime(st.air)], ['Błędy', String(st.errors)]]
     : [['Status', s.loggedIn ? (busy === 'status' ? 'pobieram…' : '—') : 'zaloguj się']];
   $('rpTiles').innerHTML = tiles.map(([k, v]) => `<div class="det"><span>${k}</span><b>${esc(v)}</b></div>`).join('') + (s.statusAt ? `<div class="det"><span>Odczyt</span><b>${hhmm(s.statusAt)}</b></div>` : '');
-  $('rpActs').innerHTML = ACTS.map(([k, l]) => `<button class="btn${k === 'reboot' ? ' warnbtn' : ''}" data-ra="${k}" ${(!s.loggedIn && k !== 'path') || busy || !R.connected ? 'disabled' : ''}>${busy === k ? 'Czekam…' : l}</button>`).join('');
+  $('rpActs').innerHTML = ACTS.map(([k, l]) => `<button class="btn${k === 'reboot' ? ' warnbtn' : ''}" data-ra="${k}" ${(!s.loggedIn && k !== 'path') || ((k === 'clock' || k === 'name') && !s.admin) || busy || !R.connected ? 'disabled' : ''}>${busy === k ? 'Czekam…' : l}</button>`).join('');
   const nb = s.neighbours;
   $('rpNbCard').hidden = !nb;
   if (nb) {
@@ -109,6 +109,18 @@ async function doLogin(auto) {
 }
 $('rpLoginBtn').addEventListener('click', () => doLogin(false));
 
+/* zmiana nazwy repeatera: „set name” przez zdalne CLI (wymaga admina), potem advert, żeby sieć poznała nową nazwę */
+async function renameRepeater() {
+  const c = contact(pk), cur = c ? c.name : '';
+  const name = (prompt('Nowa nazwa repeatera (do 31 znaków):', cur) || '').trim();
+  if (!name || name === cur) return false;
+  if (new TextEncoder().encode(name).length > 31) throw new Error('nazwa jest za długa (najwyżej 31 bajtów)');
+  const r = await cliAsk(pk, 'set name ' + name);
+  if (!/ok/i.test(r || '')) throw new Error('repeater nie potwierdził zmiany nazwy' + (r ? `: ${r}` : ''));
+  if (c) c.name = name;
+  await cli(pk, 'advert');
+  return true;
+}
 async function act(k) {
   if (k === 'reboot' && !confirm('Uruchomić repeater ponownie? Przez chwilę nie będzie przekazywał pakietów.')) return;
   busy = k; renderRepeater();
@@ -119,6 +131,8 @@ async function act(k) {
     if (k === 'nb') await neighbours(pk);
     if (k === 'flt') await loadFilter();
     if (k === 'advert') { await cli(pk, 'advert'); toast('Wysłano polecenie advert'); }
+    if (k === 'clock') { const r = await cliAsk(pk, 'clock sync'); toast(/^\s*>?\s*OK/i.test(r || '') ? 'Zegar repeatera zsynchronizowany z telefonem' : 'Repeater: ' + String(r || 'brak odpowiedzi').replace(/^>\s*/, '')); }
+    if (k === 'name') { if (await renameRepeater()) toast('Nazwa zmieniona — repeater wysłał advert z nową nazwą'); }
     if (k === 'reboot') { await cli(pk, 'reboot'); toast('Wysłano polecenie restartu'); }
   } catch (e) { toast(e.message); }
   busy = ''; renderRepeater();

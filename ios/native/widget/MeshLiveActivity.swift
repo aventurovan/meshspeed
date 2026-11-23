@@ -7,7 +7,7 @@ struct MeshLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: MeshAttributes.self) { context in
             LockCard(st: context.state)
-                .activityBackgroundTint(MS.bg)
+                .activityBackgroundTint(MS.bg.opacity(0.78))
                 .activitySystemActionForegroundColor(MS.text)
                 .widgetURL(URL(string: context.state.unread > 0 ? "meshspeed://czaty" : "meshspeed://pulpit"))
         } dynamicIsland: { context in
@@ -43,8 +43,8 @@ struct MeshLiveActivity: Widget {
                             }
                             Link(destination: URL(string: "meshspeed://discovery")!) {
                                 Label("Discovery", systemImage: "dot.radiowaves.up.forward")
-                                    .font(.system(size: 13, weight: .semibold)).foregroundColor(Color(red: 0.1, green: 0.06, blue: 0.01))
-                                    .frame(maxWidth: .infinity, minHeight: 34).background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(MS.accent))
+                                    .font(.system(size: 13, weight: .semibold)).foregroundColor(MS.onGlass)
+                                    .frame(maxWidth: .infinity, minHeight: 34).background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(MS.orangeGlass))
                             }
                         }
                     }

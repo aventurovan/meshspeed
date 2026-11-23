@@ -2,15 +2,18 @@ import SwiftUI
 import WidgetKit
 
 enum MS {
-    static let bg = Color(red: 0.110, green: 0.157, blue: 0.137)      // #1C2823
-    static let island = Color(red: 0.086, green: 0.122, blue: 0.106)
+    static let bg = Color(red: 0.082, green: 0.094, blue: 0.114)      // #15181D grafit
+    static let island = Color(red: 0.051, green: 0.059, blue: 0.071)
     static let text = Color(red: 0.941, green: 0.953, blue: 0.945)    // #F0F3F1
-    static let muted = Color(red: 0.663, green: 0.722, blue: 0.690)   // #A9B8B0
+    static let muted = Color(red: 0.706, green: 0.733, blue: 0.769)   // #B4BBC4
     static let green = Color(red: 0.435, green: 0.827, blue: 0.643)   // #6FD3A4
     static let blue = Color(red: 0.424, green: 0.714, blue: 1.0)      // #6CB6FF
-    static let track = Color(red: 0.165, green: 0.227, blue: 0.200)   // #2A3A33
+    static let track = Color.white.opacity(0.16)
     static let accent = Color(red: 1.0, green: 0.624, blue: 0.263)    // #FF9F43
-    static let chip = Color(red: 0.149, green: 0.208, blue: 0.180)
+    static let chip = Color.white.opacity(0.14)
+    static let onGlass = Color(red: 1.0, green: 0.886, blue: 0.749)   // #FFE2BF — tekst na pomarańczowym szkle
+    /// pomarańczowe „szkło”: półprzezroczysty gradient jak w aplikacji
+    static let orangeGlass = LinearGradient(colors: [accent.opacity(0.52), accent.opacity(0.22)], startPoint: .topLeading, endPoint: .bottomTrailing)
 }
 
 /// logo MeshSpeed: pomarańczowy kwadrat z anteną
@@ -20,6 +23,7 @@ struct MeshLogo: View {
         RoundedRectangle(cornerRadius: size * 0.28, style: .continuous).fill(MS.accent)
             .frame(width: size, height: size)
             .overlay(Image(systemName: "antenna.radiowaves.left.and.right").font(.system(size: size * 0.52, weight: .bold)).foregroundColor(Color(red: 0.1, green: 0.06, blue: 0.01)))
+            .widgetAccentable()
     }
 }
 
@@ -36,6 +40,7 @@ struct MeshRing: View {
             Circle().trim(from: 0, to: max(0, min(1, pct)))
                 .stroke(color, style: StrokeStyle(lineWidth: size * 0.1, lineCap: .round))
                 .rotationEffect(.degrees(-90))
+                .widgetAccentable()
             HStack(alignment: .firstTextBaseline, spacing: 1) {
                 Text(value).font(.system(size: size * (value.count > 2 ? 0.27 : 0.32), weight: .bold)).foregroundColor(MS.text)
                 if percent { Text("%").font(.system(size: size * 0.16, weight: .semibold)).foregroundColor(MS.muted) }
@@ -50,7 +55,9 @@ extension View {
     /// tło widżetu (iOS 17: containerBackground, iOS 16: zwykłe tło z marginesem)
     @ViewBuilder func meshBackground(_ c: Color = MS.bg) -> some View {
         if #available(iOSApplicationExtension 17.0, *) {
-            self.containerBackground(c, for: .widget)
+            self.containerBackground(for: .widget) {
+                LinearGradient(colors: [Color(red: 0.149, green: 0.165, blue: 0.192), c, Color(red: 0.063, green: 0.075, blue: 0.090)], startPoint: .topLeading, endPoint: .bottomTrailing)
+            }
         } else {
             self.padding(14).frame(maxWidth: .infinity, maxHeight: .infinity).background(c)
         }

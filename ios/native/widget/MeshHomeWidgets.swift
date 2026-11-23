@@ -135,8 +135,8 @@ struct MeshConvsView: View {
             VStack(alignment: .trailing, spacing: 3) {
                 Text(c.time ?? "").font(.system(size: 11)).foregroundColor(MS.muted)
                 if u > 0 {
-                    Text("\(u)").font(.system(size: 11, weight: .bold)).foregroundColor(Color(red: 0.1, green: 0.06, blue: 0.01))
-                        .padding(.horizontal, 5).frame(minWidth: 18, minHeight: 18).background(Capsule().fill(MS.accent))
+                    Text("\(u)").font(.system(size: 11, weight: .bold)).foregroundColor(MS.onGlass)
+                        .padding(.horizontal, 5).frame(minWidth: 18, minHeight: 18).background(Capsule().fill(MS.orangeGlass).overlay(Capsule().strokeBorder(MS.accent.opacity(0.42), lineWidth: 1))).widgetAccentable()
                 }
             }
         }

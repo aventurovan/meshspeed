@@ -26,7 +26,7 @@ import { initObserwator, renderObserwator } from './ui-obserwator.js';
 import { initWyglad, renderWyglad, wallName } from './ui-wyglad.js';
 import { initWifiUi, renderPairWifi, renderUstWifi, wifiShort } from './ui-wifi.js';
 
-export const VERSION = '0.27.0';
+export const VERSION = '0.28.0';
 
 /* ---------- ikony (jedna ścieżka SVG każda) ---------- */
 const I = {

@@ -23,7 +23,7 @@ import org.json.JSONObject;
  */
 public final class WidgetState {
     static final String PREF = "meshw", KEY = "s";
-    static final int TXT = 0xFFF0F3F1, MUT = 0xFFA9B8B0, GREEN = 0xFF6FD3A4, BLUE = 0xFF6CB6FF, TRACK = 0xFF2A3A33, ACCENT = 0xFFFF9F43;
+    static final int TXT = 0xFFF0F3F1, MUT = 0xFFC3C9D1, GREEN = 0xFF6FD3A4, BLUE = 0xFF6CB6FF, TRACK = 0x33FFFFFF, ACCENT = 0xFFFF9F43;
     static final long STALE_MS = 10 * 60 * 1000L;
 
     private WidgetState() {}

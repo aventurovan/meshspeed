@@ -1,5 +1,15 @@
 # MeshSpeed — historia zmian
 
+### 0.28.0 — widżety w nowym stylu, nazwa i zegar repeatera, poprawki ramek
+- Widżety systemowe w stylu aplikacji. Android: półprzezroczyste tło (60%), przez które widać tapetę, przycisk Discovery
+  i liczniki w pomarańczowym szkle. iPhone: grafitowe tło z gradientem, liczniki w pomarańczowym szkle; pierścienie, logo
+  i liczniki oznaczone dla systemowego trybu przezroczystych / barwionych widżetów. Karta na ekranie blokady w graficie.
+- Moje repeatery: „Zmień nazwę” (zdalne `set name` + advert) i szybki przycisk „Synchronizuj zegar” (`clock sync`);
+  oba wymagają zalogowania jako administrator.
+- Poprawki ramek: telemetria repeatera nie rysuje już drugiej ramki wychodzącej poza kartę; godzina w oknie opcji
+  wiadomości mieści się w oknie; długie nazwy i wartości zawijają się zamiast wychodzić poza przyciski i wiersze.
+- Nowy test przeglądu ramek (wszystkie ekrany i okna przy szerokości 360 i 390 px).
+
 ### 0.27.0 — karty węzłów, pomarańczowe szkło, skróty
 - Węzły: nowa lista z kart — pełna nazwa (bez skracania), mała gwiazdka ulubionych przy nazwie, etykiety typu, kodu,
   trasy i SNR, czas ostatniego advertu. Dotknięcie karty: repeater otwiera ekran repeatera, kontakt i room — rozmowę.
