@@ -74,3 +74,14 @@ export async function renameConv(oldKey, conv) {
   r.onsuccess = () => { const c = r.result; if (c) { const m = c.value; m.conv = conv.key; c.update(m); c.continue(); } };
   await new Promise((res) => { t.oncomplete = res; t.onerror = res; });
 }
+
+/* usunięcie wiadomości rozmowy starszych niż `before` (ms) — automatyczne kasowanie historii kanału; zwraca liczbę usuniętych */
+export async function pruneMsgs(key, before) {
+  const db = await open();
+  const t = db.transaction('msgs', 'readwrite');
+  let n = 0;
+  const r = t.objectStore('msgs').index('conv').openCursor(IDBKeyRange.bound([key, 0], [key, before], false, true));
+  r.onsuccess = () => { const c = r.result; if (c) { c.delete(); n++; c.continue(); } };
+  await new Promise((res) => { t.oncomplete = res; t.onerror = res; });
+  return n;
+}

@@ -7,7 +7,7 @@
 <meta name="color-scheme" content="dark">
 <title>MeshSpeed</title>
 <link rel="stylesheet" href="vendor/leaflet.css">
-<link rel="stylesheet" href="css/app.css?v=0.24.0">
+<link rel="stylesheet" href="css/app.css?v=0.25.0">
 </head>
 <body>
 <div id="app">
@@ -141,7 +141,8 @@
     <header class="bar"><button class="back" data-go="back" aria-label="Wróć"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1>Informacje o radiu</h1></header>
     <div class="scroll pad">
       <div class="card rows" id="uiRows"></div>
-      <button class="btn" id="uiCopyKey">Kopiuj klucz publiczny</button></div>
+      <button class="btn" id="uiCopyKey">Kopiuj klucz publiczny</button>
+      <button class="btn" id="uiShareMe" style="margin-top:8px">Udostępnij mój kontakt (kod QR)</button></div>
   </section>
 
   <!-- ===== Ustawienia ===== -->
@@ -272,6 +273,12 @@
     <div class="scroll pad">
       <span class="label" id="khLabel">KANAŁY</span>
       <div class="node-list" id="khList"></div>
+      <span class="label">KONFIGURACJA</span>
+      <div class="card rows">
+        <button class="row-btn" id="cfgNet">Konfiguracja MeshCore Południe<small style="display:block;color:var(--muted);font-weight:400">kanały sieci i preset SF6 jednym dotknięciem</small></button>
+        <button class="row-btn" id="cfgShare">Udostępnij moją konfigurację<small style="display:block;color:var(--muted);font-weight:400">kod QR z wybranymi kanałami dla innej osoby</small></button>
+        <button class="row-btn" id="cfgPaste">Dodaj z linku<small style="display:block;color:var(--muted);font-weight:400">link konfiguracji, kanału albo kontaktu</small></button>
+      </div>
       <span class="label">DODAJ KANAŁ</span>
       <div class="card" style="display:flex;flex-direction:column;gap:10px">
         <div class="seg2" id="khType" style="grid-template-columns:1fr 1fr 1fr"><button data-kt="hashtag" class="on">#Hashtag</button><button data-kt="private">Prywatny</button><button data-kt="public">Public</button></div>
@@ -521,6 +528,40 @@
   <button class="btn primary big" id="sdGo">Zrzuć i wyślij teraz</button>
   <button class="btn" id="sdLater">Później</button>
 </div>
+<div class="sheet" id="sheetSetup" hidden role="dialog" aria-label="Konfiguracja">
+  <div class="handle"></div>
+  <h2 id="suTitle">Zastosować konfigurację?</h2>
+  <p class="muted" id="suName" style="margin:0 0 10px"></p>
+  <div class="card rows" id="suList"></div>
+  <p class="muted small" id="suNote"></p>
+  <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px">
+    <button class="btn" id="suCancel">Anuluj</button><button class="btn primary" id="suApply">Zastosuj</button>
+  </div>
+</div>
+<div class="sheet" id="sheetQr" hidden role="dialog" aria-label="Kod QR">
+  <div class="handle"></div>
+  <h2 id="qrTitle"></h2>
+  <div class="qr-box" id="qrBox"></div>
+  <p class="muted small" id="qrNote"></p>
+  <p class="qr-link" id="qrLink"></p>
+  <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">
+    <button class="btn" id="qrCopy">Kopiuj link</button><button class="btn primary" id="qrShare">Wyślij…</button>
+  </div>
+</div>
+<div class="sheet" id="sheetShareCfg" hidden role="dialog" aria-label="Udostępnij moją konfigurację">
+  <div class="handle"></div>
+  <h2>Udostępnij moją konfigurację</h2>
+  <p class="muted small" style="margin:0 0 8px">Wybierz, co ma trafić do kodu QR. Druga osoba zobaczy listę zmian i sama je potwierdzi.</p>
+  <div class="card rows" id="shList" style="max-height:44vh;overflow-y:auto"></div>
+  <p class="muted small" id="shWarn" hidden style="color:var(--accent)">Zaznaczony kanał prywatny: kod będzie zawierał jego klucz.</p>
+  <button class="btn primary" id="shGo" style="width:100%;margin-top:10px">Pokaż kod QR</button>
+</div>
+<div class="sheet" id="sheetChannel" hidden role="dialog" aria-label="Kanał">
+  <div class="handle"></div>
+  <h2 id="chName"></h2>
+  <div class="card rows" id="chRows"></div>
+  <div class="card rows" id="chActs"></div>
+</div>
 <div class="sheet" id="sheetNewChat" hidden role="dialog" aria-label="Nowa rozmowa">
   <div class="handle"></div>
   <h2>Nowa rozmowa</h2>
@@ -586,6 +627,7 @@
 <script src="vendor/capacitor-core.js"></script>
 <script src="vendor/bluetooth-le.js"></script>
 <script src="vendor/leaflet.js"></script>
-<script type="module" src="js/app.js?v=0.24.0"></script>
+<script src="vendor/qrcode.js"></script>
+<script type="module" src="js/app.js?v=0.25.0"></script>
 </body>
 </html>

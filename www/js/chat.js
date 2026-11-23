@@ -25,8 +25,33 @@ export const byteLen = (s) => enc.encode(s).length;
 async function loadConvs() {
   for (const c of await db.getConvs()) C.convs.set(c.key, c);
   chat.emit('convs');
+  pruneOld().catch(() => {});
 }
 loadConvs();
+
+/* ---------- automatyczne kasowanie starych wiadomości kanału (conv.keepDays; 0 / brak = trzymaj zawsze) ---------- */
+export const KEEP_DAYS = [0, 7, 30, 90];
+export async function pruneOld() {
+  let total = 0;
+  for (const c of C.convs.values()) {
+    if (c.kind !== 'ch' || !(c.keepDays > 0)) continue;
+    const n = await db.pruneMsgs(c.key, Date.now() - c.keepDays * 86400e3);
+    if (!n) continue;
+    total += n;
+    const left = await db.getMsgs(c.key, 1);
+    if (!left.length) { c.lastText = ''; c.lastFrom = ''; c.unread = 0; await db.putConv(c); }
+  }
+  if (total) { chat.emit('convs'); chat.emit('pruned', total); }
+  return total;
+}
+export async function setKeepDays(key, days) {
+  const c = C.convs.get(key);
+  if (!c) return 0;
+  c.keepDays = KEEP_DAYS.includes(+days) ? +days : 0;
+  await db.putConv(c);
+  return pruneOld();
+}
+setInterval(() => { pruneOld().catch(() => {}); }, 6 * 3600e3);
 
 function convFor(key, init) {
   let c = C.convs.get(key);
@@ -73,6 +98,8 @@ const hex16 = (b) => [...b].map((x) => x.toString(16).padStart(2, '0')).join('')
 export async function hashtagSecret(name) { return hex16(new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode(name))).subarray(0, 16)); }
 export const channelKind = (ch) => (ch.secret === PUBLIC_SECRET ? 'public' : ch.name.startsWith('#') ? 'hashtag' : 'private');
 
+let slotRecheck = 0;
+export let emptySlotMsgs = 0; // licznik pominiętych wiadomości z pustych miejsc (diagnostyka)
 /* Rozmowa kanału ma klucz z klucza kanału ('ch:<32 hex>'), nie z numeru miejsca w radiu — dwa radia z kanałami
  * w innej kolejności nie mieszają już nazw ani historii. conv.idx = miejsce kanału w aktualnie połączonym radiu. */
 export const chKey = (secretHex) => 'ch:' + secretHex;
@@ -100,7 +127,7 @@ async function readSlot(i) {
   return null;
 }
 const slotInfo = (b) => { const name = cstr(b.subarray(2, 34)), secret = b.subarray(34, 50); return { name, secret, empty: !name && secret.every((x) => x === 0), sx: hex16(secret) }; };
-let chRetry = 0, chRetryT = 0;
+let chRetry = 0, chRetryT = 0, chComplete = false; // chComplete: lista kanałów z tego radia odczytana w całości
 async function loadChannelsInner() {
   const known = R.dev && R.dev.maxChannels, max = known || 8;
   // najpierw cały odczyt, potem podmiana — nieudany odczyt nie zostawia połowy listy
@@ -119,7 +146,7 @@ async function loadChannelsInner() {
     chat.emit('channels');
     return;
   }
-  chRetry = 0;
+  chRetry = 0; chComplete = true;
   C.channels.clear(); // stan z radia od nowa — bez kanałów z innego radia albo już usuniętych
   const seen = new Map(), keys = new Set();
   for (const { i, name, secret, sx } of list) {
@@ -157,30 +184,43 @@ export async function clearChannelHistory() {
 /* Dodanie kanału w pierwszym wolnym miejscu radia. Przed zapisem miejsce jest czytane prosto z radia —
  * nigdy nie nadpisujemy zajętego miejsca na podstawie listy z pamięci aplikacji. */
 export async function addChannel(name, secretHex) {
+  const r = await addChannels([{ name, secret: secretHex }]);
+  if (r.errors.length) throw new Error(r.errors[0]);
+  return r.slots[0];
+}
+/* Dodanie kilku kanałów naraz (konfiguracja z kodu QR): jeden odczyt listy przed, sprawdzenie każdego miejsca w radiu, jeden odczyt po.
+ * Zwraca {slots: [nr miejsca…], errors: [opis…]} — błąd jednego kanału nie przerywa pozostałych. */
+export async function addChannels(list) {
   if (!R.connected) throw new Error('radio rozłączone');
-  name = name.trim();
-  if (!name) throw new Error('podaj nazwę kanału');
-  if (!/^[0-9a-f]{32}$/i.test(secretHex)) throw new Error('klucz musi mieć 32 znaki szesnastkowe');
-  secretHex = secretHex.toLowerCase();
   await loadChannels();
-  const dup = [...C.channels.values()].find((c) => c.secret === secretHex);
-  if (dup) throw new Error(`ten kanał już jest w radiu (${dup.name})`);
   const max = (R.dev && R.dev.maxChannels) || 8;
-  let idx = -1;
-  for (let i = 0; i < max; i++) {
-    if (C.channels.has(i)) continue;
-    const b = await readSlot(i);
-    if (!b) break;
-    if (slotInfo(b).empty) { idx = i; break; }
+  const used = new Set(C.channels.keys()), have = new Map([...C.channels.values()].map((c) => [c.secret, c.name]));
+  const slots = [], errors = [];
+  for (const it of list) {
+    const name = String(it.name || '').trim(), secretHex = String(it.secret || '').toLowerCase();
+    try {
+      if (!name) throw new Error('podaj nazwę kanału');
+      if (!/^[0-9a-f]{32}$/.test(secretHex)) throw new Error('klucz musi mieć 32 znaki szesnastkowe');
+      if (have.has(secretHex)) throw new Error(`ten kanał już jest w radiu (${have.get(secretHex)})`);
+      let idx = -1;
+      for (let i = 0; i < max; i++) {
+        if (used.has(i)) continue;
+        const b = await readSlot(i);
+        if (!b) break;
+        if (slotInfo(b).empty) { idx = i; break; }
+        used.add(i); // zajęte przez kanał, którego nie było na liście — omijamy
+      }
+      if (idx < 0) throw new Error(`brak wolnego miejsca w radiu (maks. ${max} kanałów)`);
+      const f = new Uint8Array(2 + 32 + 16);
+      f[0] = 32; f[1] = idx; f.set(enc.encode(name).subarray(0, 31), 2);
+      f.set(secretHex.match(/../g).map((x) => parseInt(x, 16)), 34);
+      const r = await ask(f, [RESP.OK, RESP.ERR], 4000);
+      if (r[0] !== RESP.OK) throw new Error('radio odrzuciło kanał');
+      used.add(idx); have.set(secretHex, name); slots.push(idx);
+    } catch (e) { errors.push(`${name || 'kanał'}: ${e.message}`); if (list.length === 1) errors[0] = e.message; }
   }
-  if (idx < 0) throw new Error(`brak wolnego miejsca w radiu (maks. ${max} kanałów)`);
-  const f = new Uint8Array(2 + 32 + 16);
-  f[0] = 32; f[1] = idx; f.set(enc.encode(name).subarray(0, 31), 2);
-  f.set(secretHex.match(/../g).map((x) => parseInt(x, 16)), 34);
-  const r = await ask(f, [RESP.OK, RESP.ERR], 4000);
-  if (r[0] !== RESP.OK) throw new Error('radio odrzuciło kanał');
-  await loadChannels();
-  return idx;
+  if (slots.length) await loadChannels();
+  return { slots, errors };
 }
 /* Usunięcie kanału z radia (pusty slot). Przed usunięciem sprawdzamy w radiu, że w tym miejscu jest właśnie ten kanał. */
 export async function removeChannel(idx, wipe = true) {
@@ -244,6 +284,16 @@ async function onChannelMsg(b) {
   try { await chReady; } catch { /* */ }
   let ch = C.channels.get(idx);
   if (ch && ch.dupOf != null) ch = C.channels.get(ch.dupOf) || ch;
+  // firmware 1.17 i starszy: puste miejsce „łapie” obce wiadomości (bez klucza) — nie tworzymy z nich rozmowy „Kanał N”
+  if (!ch && chComplete) {
+    if (Date.now() - slotRecheck > 600e3) { // może kanał dodała właśnie inna aplikacja — jeden ponowny odczyt na 10 minut
+      slotRecheck = Date.now();
+      try { await loadChannels(); } catch { /* zostaje stara lista */ }
+      ch = C.channels.get(idx);
+      if (ch && ch.dupOf != null) ch = C.channels.get(ch.dupOf) || ch;
+    }
+    if (!ch) { emptySlotMsgs++; return; }
+  }
   const hops = pathLen === 0xff ? null : pathLen & 63;
   const m = { conv: ch ? ch.key : 'ch:?' + idx, ts: Date.now(), sentTs: ts, from, text, mine: false, snr: s8(b[1]) / 4, hops, rx: 1 };
   if (ch) {
@@ -387,7 +437,7 @@ export async function resend(conv, m) {
 
 /* ---------- start po połączeniu ---------- */
 radio.on('ready', async () => {
-  C.channels.clear(); chRetry = 0; // nowe połączenie (może inne radio) — lista kanałów tylko z tego radia
+  C.channels.clear(); chRetry = 0; chComplete = false; // nowe połączenie (może inne radio) — lista kanałów tylko z tego radia
   try { await loadChannels(); } catch { /* starsze radio */ }
   syncFails = 0;
   syncMessages();

@@ -27,6 +27,7 @@ Potrzebne radio z firmware MeshCore **companion (Bluetooth)**, np. Heltec V3/V4,
 - Podpowiedzi `@nick` z rozmowy, kontaktów i advertów; szybkie wiadomości (szablony) i wstawianie pozycji.
 - Po dłuższej przerwie rozmowa otwiera się na najstarszej nieprzeczytanej wiadomości.
 - Zarządzanie kanałami w radiu: dodawanie (#hashtag lub prywatny klucz), usuwanie, wykrywanie duplikatów.
+- Konfiguracja z kodu QR (kanały i preset sieci) oraz linki `meshcore://` do kanałów i kontaktów, zgodne z oficjalną aplikacją.
 
 **Węzły i mapa**
 - Kontakty z radia i węzły usłyszane z advertów, ulubione, automatyczne dodawanie i porządkowanie kontaktów.

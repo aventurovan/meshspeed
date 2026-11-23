@@ -20,9 +20,11 @@ import { renderNotifSetting } from './car.js';
 import { initKanalyUi, renderKanaly } from './ui-kanaly.js';
 import { initWidgets } from './widgets.js';
 import { initPairUi, pairErrorHelp } from './ui-pair.js';
+import { initSetupUi, shareContact } from './ui-setup.js';
+import { openConversation } from './ui-chat.js';
 import { initWifiUi, renderPairWifi, renderUstWifi, wifiShort } from './ui-wifi.js';
 
-export const VERSION = '0.24.0';
+export const VERSION = '0.25.0';
 
 /* ---------- ikony (jedna ścieżka SVG każda) ---------- */
 const I = {
@@ -95,6 +97,8 @@ initToolsUi({ go: show, toast: (m) => toast(m), openAdvert: () => openSheet(), c
 initRepeaterUi({ go: show, toast: (m) => toast(m), current: () => current });
 initWidgets({ go: show, toast: (m) => toast(m) });
 initPairUi({ toast: (m) => toast(m), openSheet: (id) => { $('sheetBg').hidden = false; $(id).hidden = false; }, closeSheets: () => { closeSheets(); $('sheetBg').hidden = true; $('sheetPair').hidden = true; } });
+initSetupUi({ toast: (m) => toast(m), openConv: (k) => openConversation(k) });
+document.addEventListener('click', (e) => { if (e.target.id === 'uiShareMe') { if (R.self) shareContact({ name: R.self.name, pubKey: R.self.pubKey, type: 1 }, true); else toast('Najpierw połącz radio'); } });
 initWifiUi({ go: show, toast: (m) => toast(m), openSheet: (id) => { $('sheetBg').hidden = false; $(id).hidden = false; }, closeSheets: () => { closeSheets(); $('sheetBg').hidden = true; $('sheetWifi').hidden = true; } });
 initMapperUi({ toast: (m) => toast(m), current: () => current });
 initNodesUi({ toast: (m) => toast(m), current: () => current });

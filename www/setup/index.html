@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MeshSpeed — konfiguracja</title>
+<meta name="robots" content="noindex">
+<style>
+  :root { --bg: #111A16; --card: #1C2823; --line: #2A3A33; --text: #F0F3F1; --muted: #A9B8B0; --accent: #FF9F43; --good: #6FD3A4; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 520px; margin: 0 auto; padding: 28px 16px 40px; }
+  h1 { font-size: 26px; line-height: 1.2; margin: 0 0 6px; text-wrap: balance; }
+  p { margin: 0 0 12px; color: var(--muted); }
+  .card { background: var(--card); border-radius: 16px; padding: 14px 16px; margin: 14px 0; }
+  .row { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .row:last-child { border-bottom: 0; }
+  .row span:last-child { color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
+  .btn { display: block; width: 100%; min-height: 50px; border-radius: 14px; border: 1px solid var(--line); background: var(--card); color: var(--text); font: 600 16px/1.2 inherit; font-family: inherit; text-align: center; text-decoration: none; padding: 15px 12px; margin: 10px 0; cursor: pointer; }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #1A0F02; }
+  .qr { background: #fff; border-radius: 16px; padding: 12px; width: min(70vw, 280px); margin: 16px auto; }
+  .qr svg { display: block; width: 100%; height: auto; }
+  .small { font-size: 13px; }
+  ol { margin: 0; padding-left: 20px; color: var(--muted); }
+  ol li { margin: 4px 0; }
+  .warn { color: var(--accent); }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1 id="title">Konfiguracja MeshSpeed</h1>
+  <p id="info">Wczytuję…</p>
+
+  <div class="card" id="list" hidden></div>
+  <p class="small warn" id="priv" hidden>Ta konfiguracja zawiera klucze kanałów prywatnych. Nie pokazuj jej osobom spoza tych kanałów.</p>
+
+  <div id="phone" hidden>
+    <a class="btn primary" id="open" href="#">Otwórz w MeshSpeed</a>
+    <p class="small">Aplikacja pokaże listę zmian i zapyta o potwierdzenie. Nic nie zmieni się w radiu bez Twojej zgody.</p>
+    <a class="btn" href="../apk/">Nie masz aplikacji? Pobierz MeshSpeed</a>
+  </div>
+
+  <div id="desk" hidden>
+    <div class="qr" id="qr"></div>
+    <ol>
+      <li>Zainstaluj MeshSpeed na telefonie i połącz radio.</li>
+      <li>Zeskanuj ten kod aparatem telefonu.</li>
+      <li>Potwierdź zmiany w aplikacji.</li>
+    </ol>
+    <a class="btn" id="web" href="../">Otwórz w wersji przeglądarkowej (Chrome)</a>
+  </div>
+  <p class="small" id="err" hidden></p>
+</main>
+<script src="../vendor/qrcode.js"></script>
+<script>
+(async function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var q = new URLSearchParams(location.search), h = new URLSearchParams(location.hash.replace(/^#/, ''));
+  var id = q.get('id') || h.get('id') || (!h.get('d') && !q.get('d') ? 'sf6' : null), d = q.get('d') || h.get('d');
+  var esc = function (s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var cfg = null;
+  try {
+    if (d) {
+      var o = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(d.replace(/-/g, '+').replace(/_/g, '/')), function (c) { return c.charCodeAt(0); })));
+      cfg = { name: o.n || 'Konfiguracja', channels: (o.c || []).map(function (c) { return { name: c[0], secret: c[1] }; }), radio: o.r ? { freqKhz: o.r[0], bwHz: o.r[1], sf: o.r[2], cr: o.r[3], pathBytes: o.r[4] } : null };
+    } else {
+      if (!/^[a-z0-9_-]{1,32}$/.test(id)) throw new Error('zły identyfikator');
+      var r = await fetch('./' + id + '.json', { cache: 'no-store' });
+      if (!r.ok) throw new Error('brak pliku');
+      cfg = await r.json();
+    }
+  } catch (e) {
+    $('info').textContent = 'Nie udało się wczytać konfiguracji. Sprawdź, czy link jest cały.';
+    return;
+  }
+  $('title').textContent = cfg.name || 'Konfiguracja MeshSpeed';
+  $('info').textContent = cfg.info || 'Konfiguracja radia MeshCore do zastosowania w aplikacji MeshSpeed.';
+  var rows = (cfg.channels || []).map(function (c) {
+    var kind = c.name === 'Public' ? 'kanał publiczny' : /^#/.test(c.name) ? 'kanał hashtag' : 'kanał prywatny';
+    return '<div class="row"><span>' + esc(c.name) + '</span><span>' + kind + '</span></div>';
+  });
+  if (cfg.radio) rows.push('<div class="row"><span>Radio</span><span>' + (cfg.radio.freqKhz / 1000).toFixed(3).replace('.', ',') + ' MHz · ' + String(cfg.radio.bwHz / 1000).replace('.', ',') + ' kHz · SF' + cfg.radio.sf + '</span></div>');
+  $('list').innerHTML = rows.join(''); $('list').hidden = !rows.length;
+  $('priv').hidden = !(cfg.channels || []).some(function (c) { return c.secret && !/^#/.test(c.name) && c.name !== 'Public'; });
+  var tail = d ? 'd=' + d : 'id=' + encodeURIComponent(id);
+  $('open').href = 'meshspeed://setup?' + tail;
+  $('web').href = '../#' + (d ? 'd=' + d : 'setup=' + encodeURIComponent(id));
+  var phone = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+  $('phone').hidden = !phone; $('desk').hidden = phone;
+  if (!phone) {
+    try {
+      var qr = qrcode(0, 'M'); qr.addData(location.origin + location.pathname + (d ? '#d=' + d : '?id=' + encodeURIComponent(id)), 'Byte'); qr.make();
+      var n = qr.getModuleCount(), p = '';
+      for (var y = 0; y < n; y++) for (var x = 0; x < n; x++) if (qr.isDark(y, x)) p += 'M' + (x + 4) + ' ' + (y + 4) + 'h1v1h-1z';
+      $('qr').innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + (n + 8) + ' ' + (n + 8) + '" shape-rendering="crispEdges" role="img" aria-label="Kod QR konfiguracji"><rect width="100%" height="100%" fill="#fff"/><path d="' + p + '" fill="#000"/></svg>';
+    } catch (e) { $('qr').hidden = true; }
+  }
+})();
+</script>
+</body>
+</html>

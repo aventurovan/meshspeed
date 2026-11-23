@@ -27,6 +27,7 @@
   const rx = (code, snr, rssi, pkt) => emit && emit(Uint8Array.from([code, snr & 255, rssi & 255, ...pkt]));
   const queue = []; let air = 0;
   // test: n wiadomości na kanale 0 (Public) czekających w radiu
+  window.__queueChannelIdx = (idx, text) => { queue.push([17, 18, 0, 0, idx, 2, 0, ...le32(Math.floor(Date.now() / 1000)), ...new TextEncoder().encode(text)]); emit && emit(Uint8Array.from([0x83])); };
   window.__queuePublic = (n, from = 'Nocny') => { for (let i = 1; i <= n; i++) queue.push([17, 18, 0, 0, 0, 2, 0, ...le32(Math.floor(Date.now() / 1000) - 3600 + i), ...new TextEncoder().encode(`${from}: wiadomość ${i}`)]); emit && emit(Uint8Array.from([0x83])); };
   const now = () => Math.floor(Date.now() / 1000);
   function contactFrame(code, c) {
@@ -39,7 +40,11 @@
   }
   function reply(b) {
     const out = (a) => setTimeout(() => emit && emit(Uint8Array.from(a)), 15);
-    if (window.__SILENT) return; // stare parowanie: połączenie jest, radio milczy
+    if (window.__SILENT) return;
+    if (b[0] === 42) { // trasa ostatniego advertu: znamy ją tylko dla węzła z __advPath
+      const ap = window.__advPath; if (!ap) return out([1, 2]);
+      const t = Math.floor(Date.now() / 1000) - 120; return out([22, t & 255, (t >> 8) & 255, (t >> 16) & 255, (t >> 24) & 255, 0x40 | (ap.length / 2), ...ap]);
+    } // stare parowanie: połączenie jest, radio milczy
     if (b[0] === 66) { // polecenia tekstowe (firmware 1.18+): WiFi radia
       const W = (window.__WIFI = window.__WIFI || { ssid: '', pwd: '', enabled: 1, connected: false, ip: '' });
       const c = new TextDecoder().decode(b.slice(1)); let r = 'Unknown command';

@@ -1,0 +1,13 @@
+{
+  "v": 1,
+  "id": "sf6",
+  "name": "MeshCore Południe",
+  "info": "Sieć MeshCore w południowej Polsce (preset SF6).",
+  "radio": { "freqKhz": 869618, "bwHz": 62500, "sf": 6, "cr": 8, "pathBytes": 2 },
+  "channels": [
+    { "name": "Public" },
+    { "name": "#test" },
+    { "name": "#bot" },
+    { "name": "#sf6" }
+  ]
+}

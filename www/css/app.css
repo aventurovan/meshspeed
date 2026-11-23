@@ -468,3 +468,10 @@ button { font: inherit; color: inherit; cursor: pointer; }
 #ncList .row-btn { display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%; text-align: left; }
 #ncList .row-btn small { color: var(--muted); }
 .node .n-more { flex: none; width: 36px; height: 44px; border: 0; background: none; color: var(--muted); font-size: 20px; line-height: 1; }
+
+/* kod QR i link */
+.qr-box { background: #fff; border-radius: 16px; padding: 10px; width: min(72vw, 300px); margin: 6px auto 10px; }
+.qr-box svg { display: block; width: 100%; height: auto; }
+.qr-link { font: 12px var(--mono, monospace); color: var(--muted); word-break: break-all; max-height: 4.5em; overflow: hidden; margin: 0 0 10px; -webkit-user-select: text; user-select: text; }
+/* przycisk „moja pozycja” na mapach */
+.loc-btn { width: 44px; height: 44px; border-radius: 22px; border: 0; background: var(--card); color: var(--text); display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 8px rgba(0,0,0,.4); }

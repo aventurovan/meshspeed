@@ -1,4 +1,5 @@
 /* MeshSpeed — narzędzia LOS do repeatera (z każdego zaznaczonego punktu) i Zasięg LOS (z repeatera albo dowolnego punktu). */
+import { addLocate } from './maploc.js';
 import { R } from './radio.js';
 import { nodeCode } from './protocol.js';
 import { M, loadConfig, myPos } from './mapper.js';
@@ -22,6 +23,7 @@ function repeaters() {
 
 function makeMap(el, onClick) {
   const map = L.map(el, { zoomControl: false, preferCanvas: true });
+  addLocate(L, map, toast);
   L.control.zoom({ position: 'topright', zoomInTitle: 'Przybliż', zoomOutTitle: 'Oddal' }).addTo(map);
   const ctx = {};
   // przełączniki warstw: punkty repeaterów i ich nazwy

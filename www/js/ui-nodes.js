@@ -1,5 +1,7 @@
 /* MeshSpeed — Węzły: zapisane w radiu / usłyszane z advertów, ulubione, mapa węzłów; ustawienia auto-dodawania. */
-import { radio, R, setFavourite, addHeard, removeMany, setAutoAdd, autoPrune, forgetLastAdvert, removeContact } from './radio.js';
+import { radio, R, setFavourite, addHeard, removeMany, setAutoAdd, autoPrune, forgetLastAdvert, removeContact, getAdvertPath } from './radio.js';
+import { shareContact } from './ui-setup.js';
+import { addLocate } from './maploc.js';
 import { ADV_TYPE, nodeCode } from './protocol.js';
 import { API, M, loadConfig, myPos } from './mapper.js';
 import { $, esc, nf, ago, plural, store, darkTiles } from './util.js';
@@ -70,7 +72,7 @@ export function renderWezly() {
 }
 
 /* ---------- opcje kontaktu (⋯ na liście zapisanych): dane, „Zapomnij ostatni advert”, usunięcie ---------- */
-let sheets = { open: () => {}, close: () => {} }, ctKey = '';
+let sheets = { open: () => {}, close: () => {}, trace: () => {} }, ctKey = '', ctPath = null;
 export function initNodeSheets(o) { sheets = o; }
 function openContact(pk) {
   const c = R.contacts.get(pk);
@@ -80,15 +82,30 @@ function openContact(pk) {
   const rows = [['Typ', ADV_TYPE[c.type] || 'węzeł'], ['Kod', nodeCode(c.pubKey, bytes())], ['Klucz', `${c.pubKey.slice(0, 8)}…${c.pubKey.slice(-8)}`],
     ['Ostatni advert', c.lastAdvert ? `${new Date(c.lastAdvert * 1000).toLocaleString('pl-PL', { dateStyle: 'short', timeStyle: 'short' })} (${ago(c.lastAdvert * 1000)})` : 'brak (zapomniany)'], ['Trasa', pathTxt(c)]];
   $('ctRows').innerHTML = rows.map(([k, v]) => `<div class="r"><span class="k">${k}</span><span class="v">${esc(v)}</span></div>`).join('');
-  $('ctActs').innerHTML = `<button class="row-btn" data-ct="forget"${c.lastAdvert ? '' : ' disabled'}>Zapomnij ostatni advert</button><button class="row-btn danger" data-ct="del">Usuń z kontaktów radia</button>`;
+  ctPath = null;
+  $('ctActs').innerHTML = `<button class="row-btn" data-ct="share">Udostępnij kontakt (kod QR)</button><button class="row-btn" data-ct="advmap" id="ctAdvMap" hidden>Pokaż trasę advertu na mapie</button><button class="row-btn" data-ct="forget"${c.lastAdvert ? '' : ' disabled'}>Zapomnij ostatni advert</button><button class="row-btn danger" data-ct="del">Usuń z kontaktów radia</button>`;
   $('ctHint').textContent = 'Zapomnij ostatni advert: użyj, gdy pozycja, nazwa albo trasa tego kontaktu przestały się aktualizować (np. po resecie zegara w jego radiu). Radio przyjmie wtedy jego następny advert.';
   sheets.open('sheetContact');
+  loadAdvertPath(pk);
+}
+/* trasa ostatniego advertu: radio pamięta ją tylko dla ostatnio słyszanych węzłów */
+async function loadAdvertPath(pk) {
+  if (!R.connected) return;
+  let p = null;
+  try { p = await getAdvertPath(pk); } catch { p = null; }
+  if (ctKey !== pk || $('sheetContact').hidden) return;
+  ctPath = p;
+  const txt = !p ? 'radio jej nie pamięta' : !p.codes.length ? 'bezpośrednio (0 hopów)' : p.codes.map((x) => x.toUpperCase()).join(' → ');
+  $('ctRows').insertAdjacentHTML('beforeend', `<div class="r"><span class="k">Trasa advertu${p && p.ts ? `<small>${ago(p.ts * 1000)}</small>` : ''}</span><span class="v">${esc(txt)}</span></div>`);
+  $('ctAdvMap').hidden = !(p && p.codes.length);
 }
 $('ctActs').addEventListener('click', async (e) => {
   const b = e.target.closest('[data-ct]'), c = R.contacts.get(ctKey);
   if (!b || !c) return;
   if (!R.connected) return toast('Najpierw połącz radio');
   try {
+    if (b.dataset.ct === 'share') return shareContact(c);
+    if (b.dataset.ct === 'advmap') { if (ctPath && ctPath.codes.length) { sheets.close(); sheets.trace(ctPath.codes, c.name); } return; }
     if (b.dataset.ct === 'forget') { await forgetLastAdvert(ctKey); toast('Zapomniano ostatni advert — radio przyjmie następny'); openContact(ctKey); }
     if (b.dataset.ct === 'del') { if (!confirm(`Usunąć „${c.name}” z kontaktów radia?`)) return; await removeContact(ctKey); sheets.close(); toast('Usunięto z kontaktów radia'); }
     renderWezly();
@@ -121,6 +138,7 @@ function renderMap() {
   if (!window.L) return;
   if (!map) {
     map = L.map('nodeMap', { zoomControl: false }); if (window.__MS_MOCK_BLE) window.__nodesMap = map;
+    addLocate(L, map, toast);
     darkTiles(L).addTo(map);
     layer = L.layerGroup().addTo(map);
     const me0 = myPos(); map.setView(me0 ? [me0.lat, me0.lon] : [49.8, 19.0], 10);

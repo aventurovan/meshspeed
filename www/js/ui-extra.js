@@ -1,4 +1,5 @@
 /* MeshSpeed — etap 1 cz. 2: opcje wiadomości, szybkie wiadomości, trasa na mapie, logowanie do roomu. */
+import { addLocate } from './maploc.js';
 import { C, sortedConvs, sendText, openDm, react, isBlocked, setBlocked, roomLogin, roomPassword, resend } from './chat.js';
 import { R, radio, addHeard } from './radio.js';
 import { notifyInfo } from './car.js';
@@ -6,6 +7,8 @@ import { myPos } from './mapper.js';
 import { ADV_TYPE } from './protocol.js';
 import { currentConv, currentMsgs as msgsCache, findMsg, rerenderMsgs, insertText, setOnOpen, openConversation, initChatSheets } from './ui-chat.js';
 import { initNodeSheets } from './ui-nodes.js';
+import { initSetupSheets } from './ui-setup.js';
+import { initKanalySheets } from './ui-kanaly.js';
 import { $, esc, nf, plural, store, distBearing, fmtDist, ago } from './util.js';
 import { darkTiles } from './util.js';
 
@@ -13,11 +16,13 @@ let go = () => {}, toast = (m) => alert(m);
 export function initExtraUi(navigate, toastFn) { go = navigate; toast = toastFn; }
 
 /* ---------- arkusze ---------- */
-const SHEETS = ['sheetNewChat', 'sheetContact', 'sheetPair', 'sheetWifi', 'sheetDmFind', 'sheetMsg', 'sheetQuick', 'sheetPick', 'sheetWidgets', 'sheetDump', 'sheetSf8'];
+const SHEETS = ['sheetSetup', 'sheetQr', 'sheetShareCfg', 'sheetChannel', 'sheetNewChat', 'sheetContact', 'sheetPair', 'sheetWifi', 'sheetDmFind', 'sheetMsg', 'sheetQuick', 'sheetPick', 'sheetWidgets', 'sheetDump', 'sheetSf8'];
 export function openSheet(id) { SHEETS.forEach((s) => { $(s).hidden = s !== id; }); $('sheetBg').hidden = false; }
 export function closeSheets() { SHEETS.forEach((s) => { $(s).hidden = true; }); $('sheetBg').hidden = true; $('sheetAdvert').hidden = true; }
 initChatSheets({ open: openSheet, close: closeSheets });
-initNodeSheets({ open: openSheet, close: closeSheets });
+initNodeSheets({ open: openSheet, close: closeSheets, trace: (path, name) => showTrace({ path, from: name, mine: false }, { kind: 'ch' }) });
+initSetupSheets({ open: openSheet, close: closeSheets });
+initKanalySheets({ open: openSheet, close: closeSheets });
 $('sheetBg').addEventListener('click', closeSheets);
 
 /* ---------- opcje wiadomości ---------- */
@@ -371,6 +376,7 @@ function showTrace(m, conv) {
   if (!window.L) { $('traceMap').innerHTML = '<p class="empty pad">Mapa niedostępna.</p>'; return; }
   if (!map) {
     map = L.map('traceMap', { zoomControl: false, attributionControl: true });
+  addLocate(L, map, toast);
     darkTiles(L).addTo(map);
   }
   if (layer) layer.remove();

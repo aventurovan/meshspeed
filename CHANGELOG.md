@@ -1,5 +1,20 @@
 # MeshSpeed — historia zmian
 
+### 0.25.0 — konfiguracja z kodu QR
+- Konfiguracja sieci jednym kodem: plik `setup/sf6.json` na stronie (kanały Public, #test, #bot, #sf6 i preset SF6), strona
+  meshcoresouth.pl/meshspeed/setup/ z kodem QR i przyciskiem „Otwórz w MeshSpeed”. Aplikacja pokazuje listę zmian i zapisuje
+  dopiero po potwierdzeniu; tylko dodaje brakujące kanały, nie zmienia nazwy węzła ani PIN-u. Bez radia zapamiętuje
+  konfigurację i wraca do niej po połączeniu.
+- Kanały w radiu → „Konfiguracja MeshCore Południe”, „Udostępnij moją konfigurację” (kod QR z wybranymi kanałami,
+  kanały prywatne domyślnie odznaczone) i „Dodaj z linku”.
+- Linki i kody QR w formacie oficjalnej aplikacji: `meshcore://channel/add…` i `meshcore://contact/add…` — dodawanie
+  z linku oraz udostępnianie kanału, kontaktu i własnego kontaktu. Android otwiera takie linki w MeshSpeed.
+- Opcje kanału („⋯”): udostępnianie, kopiowanie klucza, automatyczne kasowanie wiadomości starszych niż 7 / 30 / 90 dni.
+- Okno kontaktu: trasa ostatniego advertu (z podglądem na mapie), udostępnianie kontaktu.
+- Przycisk „moja pozycja” na mapie węzłów, w narzędziach LOS / Zasięg i na mapie trasy wiadomości.
+- Firmware 1.17 i starszy: wiadomości z pustych miejsc na kanały nie tworzą już rozmowy „Kanał N”.
+- Dodawanie kilku kanałów naraz jest szybsze (jeden odczyt listy zamiast dwóch na każdy kanał).
+
 ### 0.24.0
 - Czaty: filtry „Nieprzeczytane” (z licznikiem) i „Ulubione”; przycisk „Nowa rozmowa” z wyszukiwaniem kontaktu albo kanału.
 - Rozmowa: przy strzałce „wstecz” licznik innych rozmów z nieprzeczytanymi wiadomościami (bez wyciszonych).

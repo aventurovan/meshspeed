@@ -235,6 +235,31 @@ export async function setFavourite(pk, on) {
   if (r[0] !== RESP.OK) throw new Error('radio odrzuciło zmianę');
   c.flags = f[34]; c.raw[34] = f[34]; changed();
 }
+/* Trasa, którą przyszedł ostatni advert kontaktu (radio pamięta kilkanaście ostatnich): {ts, codes[]} albo null. */
+export async function getAdvertPath(pk) {
+  const b = await ask(Uint8Array.of(42, 0, ...keyB(pk)), [22, RESP.ERR], 3000);
+  if (b[0] !== 22 || b.length < 6) return null;
+  const ts = new DataView(b.buffer, b.byteOffset).getUint32(1, true), pl = b[5];
+  if (pl === 0xff) return { ts, codes: [] };
+  const hs = (pl >> 6) + 1, hops = pl & 63, codes = [];
+  for (let i = 0; i < hops && 6 + (i + 1) * hs <= b.length; i++) codes.push(Array.from(b.subarray(6 + i * hs, 6 + (i + 1) * hs), (x) => x.toString(16).padStart(2, '0')).join(''));
+  return { ts, codes };
+}
+/* Dodanie kontaktu z linku / kodu QR (klucz publiczny, nazwa, typ) — trasa flood, bez pozycji. */
+export async function addContactManual(pk, name, type = 1) {
+  pk = String(pk || '').toLowerCase();
+  if (!/^[0-9a-f]{64}$/.test(pk)) throw new Error('klucz publiczny musi mieć 64 znaki szesnastkowe');
+  if (R.contacts.has(pk)) return R.contacts.get(pk);
+  if (R.self && R.self.pubKey === pk) throw new Error('to jest Twój własny kontakt');
+  const f = new Uint8Array(1 + 32 + 3 + 64 + 32 + 12);
+  f[0] = 9; f.set(keyB(pk), 1); f[33] = type >= 1 && type <= 4 ? type : 1; f[34] = 0; f[35] = 0xff;
+  f.set(new TextEncoder().encode(name || '').subarray(0, 31), 100);
+  const r = await ask(f, [RESP.OK, RESP.ERR], 4000);
+  if (r[0] !== RESP.OK) throw new Error(r[1] === 3 ? 'pamięć kontaktów radia jest pełna' : 'radio odrzuciło dodanie');
+  const c = parseContact(Uint8Array.of(3, ...f.subarray(1)));
+  c.raw = Uint8Array.of(3, ...f.subarray(1)); R.contacts.set(pk, c); R.heardAdv.delete(pk); R.contactsCount = R.contacts.size; changed();
+  return c;
+}
 /* Zapomnij ostatni advert: zeruje w radiu czas ostatniego advertu kontaktu. Radio odrzuca adverty „starsze” od zapamiętanego,
  * więc po resecie zegara u tej osoby jej nowe adverty (pozycja, nazwa, trasa) nie są przyjmowane, dopóki tego nie wyzerujemy. */
 export async function forgetLastAdvert(pk) {
