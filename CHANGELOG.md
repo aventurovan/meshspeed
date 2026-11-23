@@ -1,5 +1,13 @@
 # MeshSpeed — historia zmian
 
+### 0.24.0
+- Czaty: filtry „Nieprzeczytane” (z licznikiem) i „Ulubione”; przycisk „Nowa rozmowa” z wyszukiwaniem kontaktu albo kanału.
+- Rozmowa: przy strzałce „wstecz” licznik innych rozmów z nieprzeczytanymi wiadomościami (bez wyciszonych).
+- Ustawienia → Czaty: wyłącznik podglądu wiadomości na liście i wyłącznik otwierania rozmowy na najstarszej nieprzeczytanej.
+- Opcje wiadomości: „Kopiuj trasę odwrotną” (gdy wiadomość ma trasę).
+- Węzły: „⋯” przy zapisanym kontakcie — dane kontaktu, „Zapomnij ostatni advert”, usunięcie z kontaktów radia.
+- Ustawienia radia: „Wyłącz radio” i strefa czasowa zegara radia (firmware MeshCore 1.18+).
+
 ### 0.23.4
 - Opcje wiadomości po przytrzymaniu: okno nie reaguje, dopóki nie puścisz palca, i nie zaznacza się w nim tekst.
 - Krótka wibracja („klik”) przy otwarciu opcji — na iPhonie przez Taptic Engine, na Androidzie systemowa.

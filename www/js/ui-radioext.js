@@ -1,5 +1,5 @@
 /* MeshSpeed — pozostałe ustawienia radia: lokalizacja i telemetria, połączenie i bezpieczeństwo, informacje. */
-import { R, setOther, setGpsEnabled, setLatLon, setPin, syncTime, rebootRadio, factoryReset } from './radio.js';
+import { R, setOther, setGpsEnabled, setLatLon, setPin, syncTime, rebootRadio, factoryReset, powerOff, getTz, setTz } from './radio.js';
 import { ble, disconnect } from './ble.js';
 import { parseCoords } from './los.js';
 import { $, esc, nf, uptime } from './util.js';
@@ -53,6 +53,12 @@ document.addEventListener('click', async (e) => {
   }
   if (id === 'upTime') { if (!need()) return; try { await syncTime(); toast('Czas radia ustawiony z telefonu'); } catch (err) { toast(err.message); } }
   if (id === 'upReboot') { if (!need()) return; if (!confirm('Uruchomić radio ponownie? Połączenie zostanie na chwilę przerwane.')) return; try { await rebootRadio(); toast('Radio uruchamia się ponownie…'); } catch (err) { toast(err.message); } }
+  if (id === 'upOff') {
+    if (!need()) return;
+    if (!confirm('Wyłączyć radio? Włączysz je potem przyciskiem na urządzeniu.')) return;
+    try { await powerOff(); toast('Radio się wyłącza'); setTimeout(() => disconnect(), 1200); } catch (err) { toast(err.message); }
+  }
+  if (id === 'upTzPhone') { const h = Math.round(-new Date().getTimezoneOffset() / 60); try { await setTz(h); toast(`Strefa radia: UTC${h >= 0 ? '+' : ''}${h}`); renderTz(); } catch (err) { toast(err.message); } }
   if (id === 'upFactory') {
     if (!need()) return;
     if (!confirm('Przywrócić ustawienia fabryczne radia? Usunie to wszystkie kontakty, kanały i ustawienia w radiu.')) return;
@@ -62,15 +68,28 @@ document.addEventListener('click', async (e) => {
   if (id === 'uiCopyKey') { if (!R.self) return; try { await navigator.clipboard.writeText(R.self.pubKey); toast('Skopiowano klucz publiczny'); } catch { toast(R.self.pubKey); } }
 });
 document.addEventListener('change', async (e) => {
+  if (e.target.id === 'upTzSel' && need()) { try { await setTz(+e.target.value); toast('Strefa czasowa zapisana w radiu'); } catch (err) { toast(err.message); renderTz(); } return; }
   if (e.target.id !== 'upAcks' || !need()) return;
   try { await setOther({ advertLoc: R.self.advertLocPolicy || 0, telemetry: { base: R.self.telemetryModes & 3, loc: (R.self.telemetryModes >> 2) & 3, env: (R.self.telemetryModes >> 4) & 3 }, multiAcks: +e.target.value }); toast('Zapisano w radiu'); }
   catch (err) { toast(err.message); }
 });
+/* strefa czasowa zegara radia — tylko gdy radio jest połączone i firmware (1.18+) zna to ustawienie */
+async function renderTz() {
+  const box = $('upTz'), lab = $('upTzLabel');
+  let tz = null;
+  if (R.connected) { try { tz = await getTz(); } catch { tz = null; } }
+  box.hidden = lab.hidden = tz == null;
+  if (tz == null) return;
+  const opts = Array.from({ length: 27 }, (_, i) => i - 12).map((h) => [h, `UTC${h >= 0 ? '+' : ''}${h}`]);
+  box.innerHTML = row('Strefa czasowa', 'godzina pokazywana na ekranie radia', sel('upTzSel', opts, tz))
+    + '<button class="row-btn" id="upTzPhone">Ustaw strefę z telefonu</button>';
+}
 export function renderUstPol() {
   const d = R.dev, s = R.self;
   $('upBle').innerHTML = row('Połączenie', ble.state === 'on' ? `${ble.device && ble.device.tcp ? 'WiFi' : 'Bluetooth'} · ${esc((ble.device && ble.device.name) || '')}` : 'rozłączone', '')
     + row('PIN parowania', d && d.pin ? `obecny: ${d.pin}` : 'domyślny z firmware', '')
     + `<div class="r" style="gap:8px"><input class="search" id="upPin" inputmode="numeric" maxlength="6" style="flex:1;min-width:0" placeholder="nowy PIN (6 cyfr) albo puste = domyślny"><button class="btn" id="upPinSet">Zapisz</button></div>`;
+  renderTz();
   $('upMsg').innerHTML = row('Dodatkowe potwierdzenia (ACK)', 'więcej kopii potwierdzenia = pewniejsze „Doręczono”, więcej ruchu', sel('upAcks', [[0, 'brak'], [1, '1'], [2, '2']], s ? s.multiAcks || 0 : 0, !s));
 }
 

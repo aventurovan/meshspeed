@@ -4,7 +4,8 @@ import { R, radio, addHeard } from './radio.js';
 import { notifyInfo } from './car.js';
 import { myPos } from './mapper.js';
 import { ADV_TYPE } from './protocol.js';
-import { currentConv, currentMsgs as msgsCache, findMsg, rerenderMsgs, insertText, setOnOpen, openConversation } from './ui-chat.js';
+import { currentConv, currentMsgs as msgsCache, findMsg, rerenderMsgs, insertText, setOnOpen, openConversation, initChatSheets } from './ui-chat.js';
+import { initNodeSheets } from './ui-nodes.js';
 import { $, esc, nf, plural, store, distBearing, fmtDist, ago } from './util.js';
 import { darkTiles } from './util.js';
 
@@ -12,9 +13,11 @@ let go = () => {}, toast = (m) => alert(m);
 export function initExtraUi(navigate, toastFn) { go = navigate; toast = toastFn; }
 
 /* ---------- arkusze ---------- */
-const SHEETS = ['sheetPair', 'sheetWifi', 'sheetDmFind', 'sheetMsg', 'sheetQuick', 'sheetPick', 'sheetWidgets', 'sheetDump', 'sheetSf8'];
-function openSheet(id) { SHEETS.forEach((s) => { $(s).hidden = s !== id; }); $('sheetBg').hidden = false; }
+const SHEETS = ['sheetNewChat', 'sheetContact', 'sheetPair', 'sheetWifi', 'sheetDmFind', 'sheetMsg', 'sheetQuick', 'sheetPick', 'sheetWidgets', 'sheetDump', 'sheetSf8'];
+export function openSheet(id) { SHEETS.forEach((s) => { $(s).hidden = s !== id; }); $('sheetBg').hidden = false; }
 export function closeSheets() { SHEETS.forEach((s) => { $(s).hidden = true; }); $('sheetBg').hidden = true; $('sheetAdvert').hidden = true; }
+initChatSheets({ open: openSheet, close: closeSheets });
+initNodeSheets({ open: openSheet, close: closeSheets });
 $('sheetBg').addEventListener('click', closeSheets);
 
 /* ---------- opcje wiadomości ---------- */
@@ -106,6 +109,7 @@ function openMsgSheet(m) {
   }
   if (m.mine && (m.status === 'failed' || (m.status === 'sent' && !m.rx && Date.now() - m.ts > 15000))) acts.push(['resend', 'Wyślij ponownie']);
   acts.push(['copy', 'Kopiuj'], ['forward', 'Przekaż dalej']);
+  if (m.path && m.path.length) acts.push(['revpath', 'Kopiuj trasę odwrotną']);
   if (!m.mine) acts.push(['block', blk ? 'Odblokuj nadawcę' : 'Zablokuj nadawcę']);
   $('smActions').innerHTML = acts.map(([k, l]) => `<button class="row-btn${k === 'block' && !blk ? ' warn' : ''}"${k === 'resend' ? ' style="color:var(--accent);font-weight:600"' : ''} data-act="${k}">${esc(l)}</button>`).join('');
   openSheet('sheetMsg');
@@ -128,6 +132,7 @@ $('smActions').addEventListener('click', async (e) => {
   if (act === 'resend') { try { await resend(currentConv(), m); rerenderMsgs(); } catch (err) { toast('Nie wysłano: ' + err.message); } }
   if (act === 'copy') { try { await navigator.clipboard.writeText(m.text); toast('Skopiowano'); } catch { toast('Nie udało się skopiować'); } }
   if (act === 'forward') openPicker(m);
+  if (act === 'revpath') { const t = [...m.path].reverse().map((x) => x.toLowerCase()).join(','); try { await navigator.clipboard.writeText(t); toast('Skopiowano: ' + t); } catch { toast(t); } }
   if (act === 'block') { const on = !isBlocked(m.from); setBlocked(m.from, on); rerenderMsgs(); toast(on ? `Zablokowano: ${m.from}` : `Odblokowano: ${m.from}`); }
 });
 

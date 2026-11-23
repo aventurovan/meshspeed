@@ -65,7 +65,12 @@ const mentions = (t) => {
 };
 
 /* ---------- lista rozmów ---------- */
-const FILTERS = [['all', 'Wszystkie'], ['ch', 'Kanały'], ['dm', 'Prywatne'], ['room', 'Roomy']];
+const FILTERS = [['all', 'Wszystkie'], ['unread', 'Nieprzeczytane'], ['fav', 'Ulubione'], ['ch', 'Kanały'], ['dm', 'Prywatne'], ['room', 'Roomy']];
+/* ustawienia listy i rozmowy: podgląd ostatniej wiadomości na liście, otwieranie rozmowy na najstarszej nieprzeczytanej */
+const OPT_DEF = { preview: true, oldest: true };
+export const chatOpts = () => ({ ...OPT_DEF, ...store.get('chatOpts', {}) });
+const isFav = (c) => { const k = c.pubKey && R.contacts.get(c.pubKey); return !!(k && (k.flags & 1)); };
+const inFilter = (c) => filter === 'all' || (filter === 'unread' ? c.unread > 0 : filter === 'fav' ? isFav(c) : c.kind === filter);
 let filter = 'all';
 $('chatChips').innerHTML = FILTERS.map(([k, l]) => `<button data-f="${k}">${l}</button>`).join('');
 $('chatChips').addEventListener('click', (e) => { const b = e.target.closest('[data-f]'); if (b) { filter = b.dataset.f; renderCzaty(); } });
@@ -77,15 +82,18 @@ function avatar(c) {
 }
 function convRow(c) {
   const showFrom = c.lastFrom && (c.kind !== 'dm' || c.lastFrom === 'Ty');
-  const last = c.lastText ? `${showFrom ? esc(c.lastFrom) + ': ' : ''}${esc(c.lastText)}` : '<i>brak wiadomości</i>';
+  const last = !c.lastText ? '<i>brak wiadomości</i>' : !chatOpts().preview ? (c.unread ? 'nowa wiadomość' : '')
+    : `${showFrom ? esc(c.lastFrom) + ': ' : ''}${esc(c.lastText)}`;
   return `<button class="conv" data-conv="${esc(c.key)}">${avatar(c)}<span class="c-mid">
     <span class="c-top"><span class="c-name">${esc(c.title || c.key)}${c.muted ? ' <span class="muted-ic" title="wyciszona" aria-label="wyciszona">🔕</span>' : ''}</span><span class="c-time">${shortTime(c.lastTs)}</span></span>
     <span class="c-bot"><span class="c-last">${last}</span>${c.unread ? `<span class="badge${c.muted ? ' dim' : ''}">${c.unread}</span>` : ''}</span></span></button>`;
 }
 export function renderCzaty() {
   for (const b of $('chatChips').children) b.classList.toggle('on', b.dataset.f === filter);
-  const list = sortedConvs().filter((c) => filter === 'all' || c.kind === filter);
-  $('convList').innerHTML = list.length ? list.map(convRow).join('') : `<p class="empty pad">${R.connected ? 'Brak rozmów w tej grupie.' : 'Połącz radio, żeby pobrać kanały i wiadomości.'}</p>`;
+  const all = sortedConvs(), nUn = all.filter((c) => c.unread > 0).length;
+  for (const b of $('chatChips').children) if (b.dataset.f === 'unread') b.textContent = nUn ? `Nieprzeczytane ${nUn}` : 'Nieprzeczytane';
+  const list = all.filter(inFilter);
+  $('convList').innerHTML = list.length ? list.map(convRow).join('') : `<p class="empty pad">${filter === 'unread' ? 'Wszystko przeczytane.' : filter === 'fav' ? 'Brak rozmów z ulubionymi kontaktami. Ulubione oznaczasz gwiazdką w Węzłach.' : R.connected ? 'Brak rozmów w tej grupie.' : 'Połącz radio, żeby pobrać kanały i wiadomości.'}</p>`;
 }
 export function renderPulpitChats() {
   const list = sortedConvs().filter((c) => c.lastTs).slice(0, 3);
@@ -116,11 +124,20 @@ export async function openConversation(key) {
     for (let i = msgs.length - 1; i >= 0; i--) if (!msgs[i].mine && ++n === unread) { unreadFrom = msgs[i].id; break; }
     if (unreadFrom == null) { const first = msgs.find((m) => !m.mine); if (first) unreadFrom = first.id; } // więcej nieprzeczytanych niż w historii
   }
-  renderMsgs(true, unread);
+  renderMsgs(true, chatOpts().oldest ? unread : 0);
+  renderBackBadge();
   updateCount();
   onOpenHook(conv);
 }
 export function leaveConversation() { closeConv(); conv = null; }
+/* licznik przy „wstecz”: w ilu innych (niewyciszonych) rozmowach czekają nieprzeczytane wiadomości */
+function renderBackBadge() {
+  const el = $('convBackN');
+  const n = conv ? sortedConvs().filter((c) => c.key !== conv.key && c.unread > 0 && !c.muted).length : 0;
+  el.hidden = !n; el.textContent = n > 99 ? '99+' : String(n);
+  el.parentElement.setAttribute('aria-label', n ? `Wróć, nieprzeczytane rozmowy: ${n}` : 'Wróć');
+}
+chat.on('convs', renderBackBadge);
 export const currentConv = () => conv;
 export const findMsg = (id) => msgs.find((m) => String(m.id) === String(id));
 export const currentMsgs = () => msgs;
@@ -188,7 +205,16 @@ document.addEventListener('click', (e) => {
 
 /* ---------- Ustawienia → Czaty ---------- */
 const META_ROWS = [['hops', 'Liczba hopów', 'np. 3 hopy albo „bezpośrednio”'], ['trace', 'Trasa (trace)', 'kody repeaterów, którymi przyszła'], ['rx', 'Ile razy odebrano', 'kopie tej samej wiadomości'], ['snr', 'SNR', 'jakość sygnału ostatniego hopu']];
+const OPT_ROWS = [['preview', 'Podgląd wiadomości na liście', 'ostatnia wiadomość pod nazwą rozmowy na liście czatów'], ['oldest', 'Otwieraj na najstarszej nieprzeczytanej', 'wyłączone: rozmowa otwiera się na najnowszej wiadomości']];
+$('chatOpts').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-opt]');
+  if (!b) return;
+  const o = chatOpts(); o[b.dataset.opt] = !o[b.dataset.opt]; store.set('chatOpts', o);
+  renderUstCzaty();
+});
 export function renderUstCzaty() {
+  const o = chatOpts();
+  $('chatOpts').innerHTML = OPT_ROWS.map(([k, t, d]) => `<div class="r"><span class="k">${t}<small>${d}</small></span><button class="switch" role="switch" aria-label="${t}" aria-checked="${o[k]}" data-opt="${k}"><i></i></button></div>`).join('');
   const cfg = metaCfg();
   $('metaToggles').innerHTML = META_ROWS.map(([k, t, s]) => `<div class="r"><span class="k">${t}<small>${s}</small></span><button class="switch" role="switch" aria-label="${t}" aria-checked="${cfg[k]}" data-meta="${k}"></button></div>`).join('');
   $('metaPreview').innerHTML = metaHtml({ ts: Date.now(), hops: 3, path: ['e40d', 'a3f1', '7c02'], rx: 3, snr: 4.5 }, cfg);
@@ -240,4 +266,29 @@ document.getElementById('convMute').addEventListener('click', async () => {
   renderMuteBtn();
   const t = document.getElementById('toast');
   if (t) { t.textContent = on ? 'Wyciszono — bez powiadomień z tej rozmowy' : 'Powiadomienia włączone'; t.hidden = false; setTimeout(() => { t.hidden = true; }, 2200); }
+});
+
+/* ---------- Nowa rozmowa: kanały z radia i kontakty (companiony, roomy), z wyszukiwaniem ---------- */
+let sheetApi = { open: () => {}, close: () => {} };
+export function initChatSheets(o) { sheetApi = o; }
+function renderNewChat() {
+  const q = $('ncSearch').value.trim().toLowerCase();
+  const chs = [...C.channels.values()].filter((c) => c.dupOf == null && c.name.toLowerCase().includes(q)).map((c) => [`ch|${c.key}`, c.name, 'kanał']);
+  const cts = [...R.contacts.values()].filter((c) => (!c.type || c.type === 1 || c.type === 3) && (c.name || '').toLowerCase().includes(q))
+    .sort((a, b) => ((b.flags & 1) - (a.flags & 1)) || (a.name || '').localeCompare(b.name || '', 'pl'))
+    .map((c) => [`dm|${c.pubKey}`, `${c.flags & 1 ? '★ ' : ''}${c.name || 'bez nazwy'}`, c.type === 3 ? 'room' : 'kontakt']);
+  const list = [...chs, ...cts].slice(0, 200);
+  $('ncList').innerHTML = list.length ? list.map(([k, n, t]) => `<button class="row-btn" data-nc="${esc(k)}"><span>${esc(n)}</span><small>${t}</small></button>`).join('')
+    : `<p class="empty">${R.contacts.size || C.channels.size ? 'Nic nie pasuje do wyszukiwania.' : 'Połącz radio, żeby pobrać kontakty i kanały.'}</p>`;
+}
+$('newChatBtn').addEventListener('click', () => { $('ncSearch').value = ''; renderNewChat(); sheetApi.open('sheetNewChat'); });
+$('ncSearch').addEventListener('input', renderNewChat);
+$('ncList').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-nc]');
+  if (!b) return;
+  const [kind, id] = [b.dataset.nc.slice(0, 2), b.dataset.nc.slice(3)];
+  sheetApi.close();
+  if (kind === 'ch') { if (C.convs.has(id)) openConversation(id); return; }
+  const c = R.contacts.get(id);
+  if (c) openConversation(openDm(c).key);
 });

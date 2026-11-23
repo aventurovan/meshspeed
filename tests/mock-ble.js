@@ -45,6 +45,10 @@
       const c = new TextDecoder().decode(b.slice(1)); let r = 'Unknown command';
       if (window.__NO_WIFI) r = 'Unknown command';
       else if (c === 'get wifi.ssid') r = '> ' + (W.ssid || '(not set)');
+      else if (c === 'ver') r = 'v1.18.0 (Build: test)';
+      else if (c === 'get tz.offset') r = '> ' + (window.__tz ?? 0);
+      else if (c.startsWith('set tz.offset ')) { const v = parseInt(c.slice(14), 10); if (v < -12 || v > 14) r = 'Error, must be from -12 to +14'; else { window.__tz = v; r = 'OK'; } }
+      else if (c === 'poweroff') { window.__off = true; (window.__cli = window.__cli || []).push(c); return; }
       else if (c === 'get wifi.pwd') r = '> ' + W.pwd;
       else if (c === 'get wifi.enabled') r = '> ' + W.enabled;
       else if (c === 'get wifi.status') r = W.connected ? '> connected' : '> disconnected';

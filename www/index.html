@@ -7,7 +7,7 @@
 <meta name="color-scheme" content="dark">
 <title>MeshSpeed</title>
 <link rel="stylesheet" href="vendor/leaflet.css">
-<link rel="stylesheet" href="css/app.css?v=0.23.4">
+<link rel="stylesheet" href="css/app.css?v=0.24.0">
 </head>
 <body>
 <div id="app">
@@ -106,7 +106,9 @@
       <span class="label">WIADOMOŚCI</span><div class="card rows" id="upMsg"></div>
       <span class="label">RADIO</span><div class="card rows">
         <button class="row-btn" id="upTime">Ustaw czas radia z telefonu</button>
-        <button class="row-btn" id="upReboot">Uruchom radio ponownie</button></div>
+        <button class="row-btn" id="upReboot">Uruchom radio ponownie</button>
+        <button class="row-btn" id="upOff">Wyłącz radio</button></div>
+      <span class="label" id="upTzLabel" hidden>ZEGAR RADIA</span><div class="card rows" id="upTz" hidden></div>
       <span class="label">STREFA ZAGROŻENIA</span><div class="card rows">
         <button class="row-btn danger" id="upFactory">Przywróć ustawienia fabryczne radia</button></div>
       <p class="muted small">Przywrócenie ustawień fabrycznych usuwa z radia wszystkie kontakty, kanały, wiadomości i ustawienia. Historia czatu w telefonie zostaje.</p></div>
@@ -195,11 +197,12 @@
       <div class="chips" id="chatChips"></div>
     </div>
     <div class="scroll"><div class="conv-list" id="convList"></div></div>
+    <button class="fab" id="newChatBtn" aria-label="Nowa rozmowa"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M12 8v5M9.5 10.5h5"/></svg></button>
   </section>
 
   <!-- ===== Rozmowa ===== -->
   <section class="screen" id="scr-rozmowa" hidden>
-    <header class="bar"><button class="back" data-go="back" aria-label="Wróć"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><div class="bar-t" style="flex:1"><h1 id="convTitle"></h1><span id="convSub" class="sub"></span></div><button class="icon-btn" id="convMute" aria-label="Wycisz powiadomienia" aria-pressed="false"></button><button class="icon-btn" id="convDel" aria-label="Usuń rozmowę"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button></header>
+    <header class="bar"><button class="back" data-go="back" aria-label="Wróć"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span class="back-n" id="convBackN" hidden></span></button><div class="bar-t" style="flex:1"><h1 id="convTitle"></h1><span id="convSub" class="sub"></span></div><button class="icon-btn" id="convMute" aria-label="Wycisz powiadomienia" aria-pressed="false"></button><button class="icon-btn" id="convDel" aria-label="Usuń rozmowę"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button></header>
     <div class="room-login" id="roomLogin" hidden>
       <span>Room wymaga zalogowania, żeby dostać wiadomości.</span>
       <div class="rl-row"><label for="roomPass" class="sr">Hasło roomu</label><input id="roomPass" type="password" placeholder="Hasło (puste = gość)"><button class="btn primary" id="roomLoginBtn">Zaloguj</button></div>
@@ -288,6 +291,8 @@
       <div class="card"><div class="msg"><span class="who">Jacek</span><div class="bubble">Ktoś słyszy z okolic Skrzycznego?</div><div class="meta" id="metaPreview"></div></div></div>
       <span class="label">POKAZUJ POD WIADOMOŚCIĄ</span>
       <div class="card rows" id="metaToggles"></div>
+      <span class="label">LISTA I ROZMOWA</span>
+      <div class="card rows" id="chatOpts"></div>
       <span class="label" id="notifLabel" hidden>POWIADOMIENIA (TELEFON I ANDROID AUTO)</span>
       <div class="card rows" id="notifRows" hidden><div class="r"><span class="k">Powiadamiaj o<small>Android Auto czyta je i pozwala odpowiedzieć głosem</small></span><select id="notifMode" aria-label="Powiadamiaj o"><option value="all">wszystkich wiadomościach</option><option value="dm">prywatnych i wzmiankach</option><option value="off">niczym</option></select></div><div class="r" id="bgRow" hidden><span class="k">Praca w tle<small id="bgState">sprawdzam…</small></span><button class="btn" id="bgFix">Zezwól</button></div></div>
       <span class="label">HISTORIA</span>
@@ -516,6 +521,19 @@
   <button class="btn primary big" id="sdGo">Zrzuć i wyślij teraz</button>
   <button class="btn" id="sdLater">Później</button>
 </div>
+<div class="sheet" id="sheetNewChat" hidden role="dialog" aria-label="Nowa rozmowa">
+  <div class="handle"></div>
+  <h2>Nowa rozmowa</h2>
+  <label for="ncSearch" class="sr">Szukaj kontaktu lub kanału</label><input id="ncSearch" class="search" placeholder="Szukaj kontaktu lub kanału" autocomplete="off">
+  <div class="pick-list" id="ncList"></div>
+</div>
+<div class="sheet" id="sheetContact" hidden role="dialog" aria-label="Kontakt">
+  <div class="handle"></div>
+  <h2 id="ctName"></h2>
+  <div class="card rows" id="ctRows"></div>
+  <div class="card rows" id="ctActs"></div>
+  <p class="muted small" id="ctHint"></p>
+</div>
 <div class="sheet" id="sheetPair" hidden role="dialog" aria-label="Problem z połączeniem">
   <div class="handle"></div>
   <h2 id="prTitle">Radio nie odpowiada poprawnie</h2>
@@ -568,6 +586,6 @@
 <script src="vendor/capacitor-core.js"></script>
 <script src="vendor/bluetooth-le.js"></script>
 <script src="vendor/leaflet.js"></script>
-<script type="module" src="js/app.js?v=0.23.4"></script>
+<script type="module" src="js/app.js?v=0.24.0"></script>
 </body>
 </html>

@@ -1,5 +1,5 @@
 /* MeshSpeed — Węzły: zapisane w radiu / usłyszane z advertów, ulubione, mapa węzłów; ustawienia auto-dodawania. */
-import { radio, R, setFavourite, addHeard, removeMany, setAutoAdd, autoPrune } from './radio.js';
+import { radio, R, setFavourite, addHeard, removeMany, setAutoAdd, autoPrune, forgetLastAdvert, removeContact } from './radio.js';
 import { ADV_TYPE, nodeCode } from './protocol.js';
 import { API, M, loadConfig, myPos } from './mapper.js';
 import { $, esc, nf, ago, plural, store, darkTiles } from './util.js';
@@ -30,7 +30,7 @@ function savedRow(c) {
   return `<div class="node${c.type === 2 || c.type === 3 ? ' click' : ''}"${c.type === 2 || c.type === 3 ? ` data-rp="${c.pubKey}"` : ''}>
     <button class="fav${fav ? ' on' : ''}" data-fav="${c.pubKey}" aria-label="${fav ? 'Usuń z ulubionych' : 'Dodaj do ulubionych'}">${fav ? '★' : '☆'}</button>
     <span class="code">${nodeCode(c.pubKey, bytes())}</span><span class="n-mid"><span class="n-name">${esc(c.name || 'bez nazwy')}</span>
-    <span class="n-sub">${esc(ADV_TYPE[c.type] || 'węzeł')} · advert ${c.lastAdvert ? ago(c.lastAdvert * 1000) : '—'} · ${pathTxt(c)}${heard ? ` · <span style="color:var(--good)">w zasięgu, SNR ${nf(heard.snr, 1)}</span>` : ''}</span></span>${act}</div>`;
+    <span class="n-sub">${esc(ADV_TYPE[c.type] || 'węzeł')} · advert ${c.lastAdvert ? ago(c.lastAdvert * 1000) : '—'} · ${pathTxt(c)}${heard ? ` · <span style="color:var(--good)">w zasięgu, SNR ${nf(heard.snr, 1)}</span>` : ''}</span></span>${act}<button class="n-more" data-cm="${c.pubKey}" aria-label="Opcje kontaktu">⋯</button></div>`;
 }
 const srvRep = (k) => M.reps.get(k.slice(0, 16));
 const heardName = (h) => h.name || (srvRep(h.pubKey) && srvRep(h.pubKey).name) || null;
@@ -69,7 +69,35 @@ export function renderWezly() {
     + rest.slice(0, 300).map(savedRow).join('') + (rest.length > 300 ? `<p class="empty">… i ${rest.length - 300} więcej — zawęź wyszukiwanie.</p>` : '');
 }
 
+/* ---------- opcje kontaktu (⋯ na liście zapisanych): dane, „Zapomnij ostatni advert”, usunięcie ---------- */
+let sheets = { open: () => {}, close: () => {} }, ctKey = '';
+export function initNodeSheets(o) { sheets = o; }
+function openContact(pk) {
+  const c = R.contacts.get(pk);
+  if (!c) return;
+  ctKey = pk;
+  $('ctName').textContent = c.name || 'bez nazwy';
+  const rows = [['Typ', ADV_TYPE[c.type] || 'węzeł'], ['Kod', nodeCode(c.pubKey, bytes())], ['Klucz', `${c.pubKey.slice(0, 8)}…${c.pubKey.slice(-8)}`],
+    ['Ostatni advert', c.lastAdvert ? `${new Date(c.lastAdvert * 1000).toLocaleString('pl-PL', { dateStyle: 'short', timeStyle: 'short' })} (${ago(c.lastAdvert * 1000)})` : 'brak (zapomniany)'], ['Trasa', pathTxt(c)]];
+  $('ctRows').innerHTML = rows.map(([k, v]) => `<div class="r"><span class="k">${k}</span><span class="v">${esc(v)}</span></div>`).join('');
+  $('ctActs').innerHTML = `<button class="row-btn" data-ct="forget"${c.lastAdvert ? '' : ' disabled'}>Zapomnij ostatni advert</button><button class="row-btn danger" data-ct="del">Usuń z kontaktów radia</button>`;
+  $('ctHint').textContent = 'Zapomnij ostatni advert: użyj, gdy pozycja, nazwa albo trasa tego kontaktu przestały się aktualizować (np. po resecie zegara w jego radiu). Radio przyjmie wtedy jego następny advert.';
+  sheets.open('sheetContact');
+}
+$('ctActs').addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-ct]'), c = R.contacts.get(ctKey);
+  if (!b || !c) return;
+  if (!R.connected) return toast('Najpierw połącz radio');
+  try {
+    if (b.dataset.ct === 'forget') { await forgetLastAdvert(ctKey); toast('Zapomniano ostatni advert — radio przyjmie następny'); openContact(ctKey); }
+    if (b.dataset.ct === 'del') { if (!confirm(`Usunąć „${c.name}” z kontaktów radia?`)) return; await removeContact(ctKey); sheets.close(); toast('Usunięto z kontaktów radia'); }
+    renderWezly();
+  } catch (err) { toast(err.message); }
+});
+
 document.addEventListener('click', async (e) => {
+  const cm = e.target.closest('[data-cm]');
+  if (cm) { e.stopPropagation(); openContact(cm.dataset.cm); return; }
   const f = e.target.closest('[data-fav]');
   if (f) {
     e.stopPropagation();

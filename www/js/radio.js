@@ -235,6 +235,16 @@ export async function setFavourite(pk, on) {
   if (r[0] !== RESP.OK) throw new Error('radio odrzuciło zmianę');
   c.flags = f[34]; c.raw[34] = f[34]; changed();
 }
+/* Zapomnij ostatni advert: zeruje w radiu czas ostatniego advertu kontaktu. Radio odrzuca adverty „starsze” od zapamiętanego,
+ * więc po resecie zegara u tej osoby jej nowe adverty (pozycja, nazwa, trasa) nie są przyjmowane, dopóki tego nie wyzerujemy. */
+export async function forgetLastAdvert(pk) {
+  const c = R.contacts.get(pk);
+  if (!c || !c.raw || c.raw.length < 136) throw new Error('brak kontaktu w radiu');
+  const f = c.raw.slice(); f[0] = 9; f.fill(0, 132, 136);
+  const r = await ask(f, [RESP.OK, RESP.ERR], 4000);
+  if (r[0] !== RESP.OK) throw new Error('radio odrzuciło zmianę');
+  c.raw.fill(0, 132, 136); c.lastAdvert = 0; changed();
+}
 export async function addHeard(pk) {
   const h = R.heardAdv.get(pk);
   if (!h) throw new Error('nie ma takiego węzła');
@@ -362,6 +372,21 @@ export async function cli(command) {
   return td.decode(b.subarray(1)).replace(/\0+$/, '').trim();
 }
 const cliVal = (t) => t.replace(/^>\s*/, '');
+/* wyłączenie radia (firmware 1.18+): radio gaśnie i nie odpowiada, więc najpierw sprawdzamy, czy zna polecenia tekstowe */
+export async function powerOff() {
+  await cli('ver');
+  await send(Uint8Array.of(66, ...new TextEncoder().encode('poweroff')));
+}
+/* strefa czasowa zegara na ekranie radia (godziny względem UTC, -12…+14); null — firmware bez tego ustawienia */
+export async function getTz() {
+  const t = await cli('get tz.offset');
+  const v = parseInt(cliVal(t), 10);
+  return /unknown command/i.test(t) || Number.isNaN(v) ? null : v;
+}
+export async function setTz(h) {
+  const t = await cli('set tz.offset ' + h);
+  if (!/^(> )?ok/i.test(t)) throw new Error(/unknown command/i.test(t) ? 'to radio nie ma tego ustawienia' : t);
+}
 /* stan WiFi radia; null — to radio (albo firmware) nie ma WiFi */
 export async function wifiInfo() {
   const ssid = await cli('get wifi.ssid');

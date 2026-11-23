@@ -457,3 +457,14 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .sheet { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 .sheet input, .sheet textarea { -webkit-user-select: text; user-select: text; }
 .sheet.held { pointer-events: none; }
+
+/* Czaty: przycisk nowej rozmowy, licznik innych nieprzeczytanych rozmów przy „wstecz” */
+#scr-czaty { position: relative; }
+.fab { position: absolute; right: 16px; bottom: 16px; width: 56px; height: 56px; border-radius: 28px; border: 0; background: var(--accent); color: var(--on-accent); display: flex; align-items: center; justify-content: center; box-shadow: 0 6px 18px rgba(0,0,0,.45); z-index: 3; }
+#convList { padding-bottom: 84px; }
+.back { position: relative; }
+.back-n { position: absolute; top: 4px; right: 0; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--accent); color: var(--on-accent); font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+#ncList { max-height: 50vh; overflow-y: auto; }
+#ncList .row-btn { display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%; text-align: left; }
+#ncList .row-btn small { color: var(--muted); }
+.node .n-more { flex: none; width: 36px; height: 44px; border: 0; background: none; color: var(--muted); font-size: 20px; line-height: 1; }
