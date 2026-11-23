@@ -27,7 +27,7 @@ import { initSignal, renderSignal } from './signal.js';
 import { initWyglad, renderWyglad, wallName } from './ui-wyglad.js';
 import { initWifiUi, renderPairWifi, renderUstWifi, wifiShort } from './ui-wifi.js';
 
-export const VERSION = '0.28.1';
+export const VERSION = '0.29.0';
 
 /* ---------- ikony (jedna ścieżka SVG każda) ---------- */
 const I = {

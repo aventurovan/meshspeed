@@ -603,3 +603,15 @@ select option { background: #1b1f26; color: var(--text); }
 .row-btn { overflow-wrap: anywhere; white-space: normal; height: auto; padding-top: 10px; padding-bottom: 10px; line-height: 1.3; }
 .rows .r .v { min-width: 0; overflow-wrap: anywhere; } .rows .r .k { min-width: 0; overflow-wrap: anywhere; }
 .bar-t { flex: 1; } .det b { overflow-wrap: anywhere; } .btn { overflow-wrap: anywhere; }
+
+/* ---- 0.29: Narzędzia w grupach, Obserwator z animacją ---- */
+.tool-groups { display: flex; flex-direction: column; gap: 8px; }
+.tool-group { padding: 0; overflow: hidden; }
+.tool-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 58px; padding: 8px 12px; border: 0; border-bottom: 1px solid var(--line); background: none; text-align: left; }
+.tool-row:last-child { border-bottom: 0; } .tool-row:active { background: rgba(255, 255, 255, .06); }
+.tr-mid { flex: 1; min-width: 0; } .tr-mid b { display: block; font-size: 15px; font-weight: 600; } .tr-mid small { display: block; font-size: 12px; color: var(--muted); }
+.tic { width: 38px; height: 38px; border-radius: 12px; flex: none; display: flex; align-items: center; justify-content: center; color: var(--tc); background: linear-gradient(140deg, color-mix(in srgb, var(--tc) 34%, transparent), color-mix(in srgb, var(--tc) 13%, transparent)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), inset 0 0 0 1px color-mix(in srgb, var(--tc) 34%, transparent); }
+.tic-o { --tc: #FF9F43; } .tic-b { --tc: #6CB6FF; } .tic-g { --tc: #6FD3A4; } .tic-y { --tc: #F2C27A; } .tic-p { --tc: #C9A2FF; }
+.tool-row .chev { color: var(--muted); font-size: 20px; }
+.ob-node { background: none; border: 0; color: var(--text); font: 600 10.5px 'IBM Plex Sans', sans-serif; box-shadow: none; padding: 0 4px; text-shadow: 0 0 3px #0D0F12, 0 0 3px #0D0F12, 0 0 3px #0D0F12; }
+.ob-node::before { display: none; }

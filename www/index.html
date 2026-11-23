@@ -7,7 +7,7 @@
 <meta name="color-scheme" content="dark">
 <title>MeshSpeed</title>
 <link rel="stylesheet" href="vendor/leaflet.css">
-<link rel="stylesheet" href="css/app.css?v=0.28.1">
+<link rel="stylesheet" href="css/app.css?v=0.29.0">
 </head>
 <body>
 <div id="app">
@@ -345,7 +345,8 @@
     <div class="scroll pad">
       <div class="row-head"><h1 class="h1">Narzędzia</h1><button class="icon-btn" data-go="ustnarz" aria-label="Ustawienia narzędzi"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button></div>
       <section class="card stat6" id="toolStats" aria-label="Stan radia"></section>
-      <div class="grid2" id="toolTiles"></div>
+      <div class="tool-groups" id="toolTiles"></div>
+      <span class="label">LOGI</span>
       <section class="card" aria-label="Log odbioru na żywo">
         <div class="row-head"><span class="label">LOG ODBIORU NA ŻYWO</span><button class="link" data-go="widmo">Pełny widok</button></div>
         <div class="rxlog" id="toolRx"></div>
@@ -443,7 +444,7 @@
       <div class="ob-legend" aria-hidden="true"><span><i style="background:#6CB6FF"></i>advert</span><span><i style="background:#FF9F43"></i>kanał</span><span><i style="background:#6FD3A4"></i>prywatna</span><span><i style="background:#B4BBC4"></i>inne</span></div></div>
     <section class="tool-panel scroll" id="obPanel"><button class="tp-toggle" data-tp="obPanel" aria-expanded="true"><span class="tp-grip"></span><span class="tp-lbl">Schowaj panel</span></button>
       <div id="obList" class="ob-list"></div>
-      <p class="muted small">Widać tylko pakiety, które usłyszało Twoje radio. Linia łączy repeatery z trasy pakietu, jeśli znamy ich pozycję z advertów.</p>
+      <p class="muted small">Na mapie są wszystkie znane repeatery, a pakiety usłyszane przez Twoje radio biegną po niej jako animacja. Dotknij pakiet na liście, żeby zobaczyć jego trasę na stałe.</p>
     </section>
   </section>
   <section class="screen" id="scr-los" hidden>
@@ -680,6 +681,6 @@
 <script src="vendor/bluetooth-le.js"></script>
 <script src="vendor/leaflet.js"></script>
 <script src="vendor/qrcode.js"></script>
-<script type="module" src="js/app.js?v=0.28.1"></script>
+<script type="module" src="js/app.js?v=0.29.0"></script>
 </body>
 </html>

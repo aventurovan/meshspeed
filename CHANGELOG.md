@@ -1,5 +1,11 @@
 # MeshSpeed — historia zmian
 
+### 0.29.0 — Narzędzia w grupach, Obserwator z animacją
+- Narzędzia: lista w grupach z kolorowymi ikonami — Sieć na żywo, Moje urządzenia, Zasięg i teren, na końcu Logi.
+- Obserwator: mapa od razu pokazuje wszystkie znane repeatery (kontakty radia i lista z serwera mapy), a pakiety
+  usłyszane przez radio biegną po niej jako animacja (punkt i gasnący ślad). Stałą trasę widać tylko dla pakietu
+  wybranego z listy. Kody z trasy dopasowywane są także do repeaterów z serwera.
+
 ### 0.28.1 — dźwięk i wibracja przy wiadomości
 - Nowa wiadomość w niewyciszonej rozmowie (spoza archiwum) daje krótki dźwięk i wibrację, gdy aplikacja jest na ekranie.
   W tle sygnał daje powiadomienie telefonu; na iPhonie powiadomienie ma teraz domyślny dźwięk systemu.
