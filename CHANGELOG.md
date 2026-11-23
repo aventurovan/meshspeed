@@ -1,5 +1,9 @@
 # MeshSpeed — historia zmian
 
+### 0.23.4
+- Opcje wiadomości po przytrzymaniu: okno nie reaguje, dopóki nie puścisz palca, i nie zaznacza się w nim tekst.
+- Krótka wibracja („klik”) przy otwarciu opcji — na iPhonie przez Taptic Engine, na Androidzie systemowa.
+
 ### 0.23.3 — praca w tle na Androidzie
 - Android: aplikacja nie pozwala już systemowi uśpić swojej części odbierającej wiadomości, gdy nie jest na ekranie —
   powiadomienia o nowych wiadomościach mają przychodzić także w tle, a nie dopiero po otwarciu aplikacji.

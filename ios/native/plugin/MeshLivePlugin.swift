@@ -14,6 +14,7 @@ public class MeshLivePlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "update", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "end", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "openUrl", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "haptic", returnType: CAPPluginReturnPromise),
     ]
 
     private var lastReload = Date.distantPast
@@ -27,6 +28,16 @@ public class MeshLivePlugin: CAPPlugin, CAPBridgedPlugin {
         reloadWidgets()
         if #available(iOS 16.2, *), let s = MeshSnap.decode(data) {
             DispatchQueue.main.async { self.live(s) }
+        }
+        call.resolve()
+    }
+
+    /// krótki „klik” Taptic Engine (przytrzymanie wiadomości)
+    @objc func haptic(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            let g = UIImpactFeedbackGenerator(style: .medium)
+            g.prepare()
+            g.impactOccurred()
         }
         call.resolve()
     }

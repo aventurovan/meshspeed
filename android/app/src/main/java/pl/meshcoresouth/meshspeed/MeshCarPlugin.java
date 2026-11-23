@@ -106,6 +106,17 @@ public class MeshCarPlugin extends Plugin {
         call.resolve();
     }
 
+    /** Krótka wibracja „klik” (przytrzymanie wiadomości) — systemowa, bez dodatkowych uprawnień. */
+    @PluginMethod public void haptic(PluginCall call) {
+        getActivity().runOnUiThread(() -> {
+            try {
+                android.view.View v = getBridge().getWebView();
+                v.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS, android.view.HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING);
+            } catch (Throwable ignored) { /* brak wibracji */ }
+        });
+        call.resolve();
+    }
+
     /** stan dla widżetów, stałego powiadomienia i kafelków */
     @PluginMethod public void widgets(PluginCall call) {
         try { WidgetState.set(getContext(), new JSONObject(call.getData().toString())); } catch (Exception ignored) {}

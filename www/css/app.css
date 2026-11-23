@@ -452,3 +452,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 /* przytrzymanie wiadomości otwiera opcje — bez systemowego zaznaczania tekstu i podglądu linku */
 #msgList .msg { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 #msgList .bubble a.link { -webkit-touch-callout: none; -webkit-user-drag: none; }
+
+/* okna opcji: bez zaznaczania tekstu; .held = palec jeszcze przytrzymany po otwarciu */
+.sheet { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.sheet input, .sheet textarea { -webkit-user-select: text; user-select: text; }
+.sheet.held { pointer-events: none; }

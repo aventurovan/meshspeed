@@ -45,8 +45,23 @@ function msgMenuFor(el) {
   const m = el && findMsg(el.dataset.mid);
   if (!m) return;
   holdFired = Date.now();
-  try { if (navigator.vibrate) navigator.vibrate(12); } catch { /* brak wibracji */ }
+  haptic();
+  try { const sel = window.getSelection && window.getSelection(); if (sel) sel.removeAllRanges(); } catch { /* nic */ }
   openMsgSheet(m);
+  // palec jeszcze leży na ekranie: okno nie reaguje, dopóki go nie puścisz (bez zaznaczania tekstu i przypadkowych dotknięć)
+  const sh = $('sheetMsg');
+  sh.classList.add('held');
+  const free = () => { setTimeout(() => sh.classList.remove('held'), 250); for (const ev of ['pointerup', 'pointercancel', 'touchend', 'touchcancel']) window.removeEventListener(ev, free, true); clearTimeout(ft); };
+  for (const ev of ['pointerup', 'pointercancel', 'touchend', 'touchcancel']) window.addEventListener(ev, free, true);
+  const ft = setTimeout(free, 1500);
+}
+/* krótki „klik” pod palcem: w aplikacji przez wtyczkę (iPhone: Taptic Engine, Android: wibracja systemowa), w przeglądarce navigator.vibrate */
+function haptic() {
+  try {
+    const Cap = window.Capacitor;
+    if (Cap && Cap.isNativePlatform && Cap.isNativePlatform()) { Cap.registerPlugin(Cap.getPlatform() === 'ios' ? 'MeshLive' : 'MeshCar').haptic().catch(() => {}); return; }
+    if (navigator.vibrate) navigator.vibrate(12);
+  } catch { /* brak wibracji */ }
 }
 $('msgList').addEventListener('pointerdown', (e) => {
   holdCancel();
