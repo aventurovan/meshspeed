@@ -7,7 +7,7 @@
 <meta name="color-scheme" content="dark">
 <title>MeshSpeed</title>
 <link rel="stylesheet" href="vendor/leaflet.css">
-<link rel="stylesheet" href="css/app.css?v=0.30.0">
+<link rel="stylesheet" href="css/app.css?v=0.31.0">
 </head>
 <body>
 <div id="app">
@@ -295,9 +295,8 @@
   <section class="screen" id="scr-oradiu" hidden>
     <header class="bar"><button class="back" data-go="back" aria-label="Wróć"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><div class="bar-t"><h1 id="orName">Radio</h1><span class="sub" id="orSub"></span></div></header>
     <div class="scroll pad">
-      <div class="card rings" aria-label="Wskaźniki"><div class="ring" id="orRingBatt"></div><div class="ring" id="orRingContacts"></div><div class="ring" id="orRingNear"></div></div>
-      <span class="label">NA ŻYWO</span>
-      <section class="card stat6" id="orLive" aria-label="Stan radia na żywo"></section>
+      <section class="or-batt" id="orBatt" aria-label="Bateria"></section>
+      <section class="card or-live" id="orLive" aria-label="Stan radia na żywo"></section>
       <div class="or-quick" id="orQuick"><button class="or-q acc" data-oq="advert"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10v4h3l5 4V6L7 10zM16 9a4 4 0 0 1 0 6"/></svg>Advert</button><button class="or-q " data-oq="reboot"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 3-6.2M4 4v4h4"/></svg>Restart</button><button class="or-q bad" data-oq="off"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v8M7 7a7 7 0 1 0 10 0"/></svg>Wyłącz</button><button class="or-q " data-oq="edit"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>Zmień</button></div>
       <span class="label">RADIO</span><div class="card rows" id="orRadio"></div>
       <span class="label">URZĄDZENIE</span><div class="card rows" id="orDev"></div>
@@ -695,6 +694,6 @@
 <script src="vendor/bluetooth-le.js"></script>
 <script src="vendor/leaflet.js"></script>
 <script src="vendor/qrcode.js"></script>
-<script type="module" src="js/app.js?v=0.30.0"></script>
+<script type="module" src="js/app.js?v=0.31.0"></script>
 </body>
 </html>

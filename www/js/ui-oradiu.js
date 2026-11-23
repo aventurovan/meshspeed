@@ -17,9 +17,20 @@ const clockTxt = () => {
   return [t, d <= 5 ? 'zgodny z telefonem' : `${clock.diff > 0 ? 'spieszy' : 'spóźnia'} się o ${d < 120 ? d + ' s' : Math.round(d / 60) + ' min'}`];
 };
 
-function ring(el, { label, val, sub, pct, color }) {
-  const c = 2 * Math.PI * 32;
-  el.innerHTML = `<div class="dial"><svg width="80" height="80" viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="32" fill="none" stroke="rgba(255,255,255,.13)" stroke-width="7"/><circle cx="40" cy="40" r="32" fill="none" stroke="${color}" stroke-width="7" stroke-linecap="round" stroke-dasharray="${(c * Math.max(0, Math.min(1, pct))).toFixed(0)} ${c.toFixed(0)}" transform="rotate(-90 40 40)"/></svg><span>${val}</span></div><span class="t">${label}</span><span class="s">${sub}</span>`;
+const IC = {
+  batt: 'M3 8h15v8H3zM21 11v2', contacts: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 20a8 8 0 0 1 16 0', ch: 'M4 9h16M4 15h16M9 4l-2 16M17 4l-2 16',
+  near: 'M5 12a7 7 0 0 1 14 0M8 12a4 4 0 0 1 8 0M12 12v8', noise: 'M4 12h3l2-6 4 12 2-6h5', pkts: 'M4 18V8M10 18V5M16 18v-7M21 18H3',
+  air: 'M2.5 9a14 14 0 0 1 19 0M5.5 12.5a9.5 9.5 0 0 1 13 0M8.5 16a5 5 0 0 1 7 0M12 19.5h.01', up: 'M12 7v5l3 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z',
+};
+const ico = (k, c) => `<span class="tic tic-${c}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${IC[k]}"/></svg></span>`;
+const bar = (pct, c) => `<span class="or-bar"><i class="bg-${c}" style="width:${Math.max(0, Math.min(100, pct)).toFixed(0)}%"></i></span>`;
+const line = (k, c, label, val, unit, vis) => `<div class="or-line">${ico(k, c)}<span class="or-mid"><span>${label}</span>${vis}</span><b>${esc(val)}${unit ? `<small>${unit}</small>` : ''}</b></div>`;
+/* mały wykres ruchu: liczba pakietów w 10 jednominutowych przedziałach */
+function spark() {
+  const now = Date.now(), bins = new Array(10).fill(0);
+  for (const p of R.rxLog) { const k = Math.floor((now - p.ts) / 60000); if (k >= 0 && k < 10) bins[9 - k]++; }
+  const max = Math.max(1, ...bins);
+  return `<svg class="or-spark" viewBox="0 0 120 26" preserveAspectRatio="none" aria-hidden="true"><path d="${bins.map((v, i) => `${i ? 'L' : 'M'}${(i * 120 / 9).toFixed(1)} ${(23 - (v / max) * 20).toFixed(1)}`).join(' ')}" fill="none" stroke="var(--blue)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 }
 
 export function renderORadiu() {
@@ -28,17 +39,19 @@ export function renderORadiu() {
   $('orSub').textContent = `${(d && d.model) || 'MeshCore'} · ${on ? 'połączono przez ' + (dev.tcp ? 'WiFi' : 'Bluetooth') : 'rozłączono'}`;
   $('orSub').style.color = on ? 'var(--good)' : '';
   const pct = battPct(R.battMv), max = (d && d.maxContacts) || 0, n = R.contacts.size;
-  ring($('orRingBatt'), { label: 'Bateria', val: pct == null ? '—' : pct + '%', sub: R.battMv ? nf(R.battMv / 1000, 2) + ' V' : '', pct: (pct || 0) / 100, color: 'var(--good)' });
-  ring($('orRingContacts'), { label: 'Kontakty', val: String(n), sub: max ? `z ${max} miejsc` : '', pct: max ? n / max : 0, color: 'var(--accent)' });
-  ring($('orRingNear'), { label: 'W zasięgu', val: on ? String(nearCount()) : '—', sub: 'słyszane bezpośrednio', pct: on ? Math.min(1, nearCount() / 10) : 0, color: 'var(--blue)' });
-  const air = airtimePct(), p = R.pkts;
-  const live = [['Szum', R.noise != null ? minus(R.noise) + ' dBm' : '—'], ['Pakiety/min', on ? String(packetsPerMin()) : '—'], ['Eter', air == null ? '—' : nf(air, 0) + '%'],
-    ['Działa', R.uptime ? uptime(R.uptime) : '—'], ['Odebrane', p ? p.recv.toLocaleString('pl-PL') : '—'], ['Wysłane', p ? p.sent.toLocaleString('pl-PL') : '—']];
-  $('orLive').innerHTML = live.map(([k, v]) => `<div><span>${k}</span><b>${esc(v)}</b></div>`).join('');
+  $('orBatt').innerHTML = `<div class="or-batt-top">${ico('batt', 'g')}<span class="or-mid"><small>Bateria</small><b class="or-big">${pct == null ? '—' : pct}<small>%</small></b></span><b class="or-volt">${R.battMv ? nf(R.battMv / 1000, 2) + ' V' : ''}</b></div>${bar(pct || 0, 'g')}`;
+  const air = airtimePct(), p = R.pkts, chs = [...C.channels.values()].filter((c) => c.dupOf == null).length, maxCh = (d && d.maxChannels) || 0;
+  const noisePct = R.noise != null ? ((R.noise + 130) / 50) * 100 : 0; // −130 … −80 dBm
+  $('orLive').innerHTML = line('contacts', 'o', 'Kontakty', String(n), max ? `/ ${max}` : '', bar(max ? (n / max) * 100 : 0, 'o'))
+    + line('ch', 'p', 'Kanały', String(chs), maxCh ? `/ ${maxCh}` : '', bar(maxCh ? (chs / maxCh) * 100 : 0, 'p'))
+    + line('near', 'b', 'W zasięgu teraz', on ? String(nearCount()) : '—', '', '<small>słyszane bezpośrednio</small>')
+    + line('noise', 'g', 'Szum tła', R.noise != null ? minus(R.noise) : '—', R.noise != null ? 'dBm' : '', bar(noisePct, 'g'))
+    + line('pkts', 'b', 'Pakiety', on ? String(packetsPerMin()) : '—', '/min', spark())
+    + line('air', 'y', 'Zajętość eteru', air == null ? '—' : nf(air, 0), air == null ? '' : '%', bar(air || 0, 'y'))
+    + line('up', 'p', 'Czas pracy', R.uptime ? uptime(R.uptime) : '—', '', `<small>${p ? `odebrane ${p.recv.toLocaleString('pl-PL')} · wysłane ${p.sent.toLocaleString('pl-PL')}` : 'od ostatniego restartu'}</small>`);
   for (const b of $('orQuick').children) b.disabled = !on && b.dataset.oq !== 'edit';
   $('orRadio').innerHTML = s ? row('Preset', o.preset(s) === 'SF6' ? 'SF6 — MeshCore Płd.' : o.preset(s)) + row('Częstotliwość', nf(s.freqKhz / 1000, 3) + ' MHz') + row('Pasmo · SF · CR', `${nf(s.bwHz / 1000, 1)} kHz · ${s.sf} · 4/${s.cr}`)
     + row('Moc nadawania', `${s.txPower} dBm`, s.txMax ? `maks. ${s.txMax} dBm` : '') + row('Hash ścieżki', d && d.pathBytes ? `${d.pathBytes} ${d.pathBytes === 1 ? 'bajt' : 'bajty'}` : '—') : '<p class="empty">Połącz radio, żeby zobaczyć parametry.</p>';
-  const chs = [...C.channels.values()].filter((c) => c.dupOf == null).length;
   $('orDev').innerHTML = row('Model', (d && d.model) || '—') + row('Firmware', (d && d.version) || '—', (d && d.build) || '')
     + row('Klucz publiczny', s && s.pubKey ? `${s.pubKey.slice(0, 8)}…${s.pubKey.slice(-8)}` : '—') + row('Kontakty', max ? `${n} z ${max}` : String(n)) + row('Kanały', d && d.maxChannels ? `${chs} z ${d.maxChannels}` : String(chs));
   const w = store.get('wifiLast', null);
@@ -47,7 +60,7 @@ export function renderORadiu() {
   const [ct, cs] = clockTxt(), bad = clock && Math.abs(clock.diff) > 5;
   $('orTime').innerHTML = row('Pozycja', s && s.hasPos ? `${nf(Math.abs(s.lat), 4)} ${s.lat >= 0 ? 'N' : 'S'} · ${nf(Math.abs(s.lon), 4)} ${s.lon >= 0 ? 'E' : 'W'}` : 'brak', o.loc())
     + `<div class="r"><span class="k">Zegar radia<small id="orClockS" style="${bad ? 'color:var(--bad)' : clock ? 'color:var(--good)' : ''}">${cs || (on ? 'sprawdzam…' : '')}</small></span><span class="v" id="orClockV">${ct}</span>${bad ? '<button class="mini-btn acc" id="orClockFix">Ustaw</button>' : ''}</div>`
-    + (tz != null ? row('Strefa czasowa', `UTC${tz >= 0 ? '+' : '−'}${Math.abs(tz)}`) : '');
+    + `<button class="srow" data-go="ustpol"><span class="sn">Strefa czasowa (UTC)</span><span class="sv">${tz != null ? `UTC${tz >= 0 ? '+' : '−'}${Math.abs(tz)}` : on ? 'ustaw' : ''}</span><span class="chev" aria-hidden="true">›</span></button>`;
   $('orLinks').innerHTML = link('radio', 'Nazwa i radio', s ? o.preset(s) : '') + link('ustlok', 'Lokalizacja i udostępnianie', o.loc()) + link('ustpol', 'Połączenie i bezpieczeństwo', dev.tcp ? 'WiFi' : 'Bluetooth') + link('ustwifi', 'WiFi radia', w && w.ip ? w.ip : '');
 }
 

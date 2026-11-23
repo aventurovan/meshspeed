@@ -28,7 +28,7 @@ import { initORadiu, openORadiu } from './ui-oradiu.js';
 import { initWyglad, renderWyglad, wallName } from './ui-wyglad.js';
 import { initWifiUi, renderPairWifi, renderUstWifi, wifiShort } from './ui-wifi.js';
 
-export const VERSION = '0.30.0';
+export const VERSION = '0.31.0';
 
 /* ---------- ikony (jedna ścieżka SVG każda) ---------- */
 const I = {
@@ -309,7 +309,7 @@ function renderSettings() {
     + (ANDROID ? `<div class="r"><span class="k">Najnowsza na serwerze<small>${U.checked ? 'sprawdzono ' + new Date(U.checked).toLocaleString('pl-PL') : U.error || 'jeszcze nie sprawdzano'}</small></span><span class="v" style="color:${hasUpdate() ? 'var(--good)' : 'var(--muted)'}">${U.latest || '—'}</span></div>
       ${hasUpdate() ? '<button class="row-btn" data-upd-get style="color:var(--accent);font-weight:600">Pobierz nową wersję ' + U.latest + '</button>' : ''}
       <button class="row-btn" id="updCheck">Sprawdź aktualizację</button><button class="row-btn" data-upd-page>Strona z wersjami APK</button>`
-      : '<div class="r"><span class="k">Aktualizacje<small>iOS: nowy plik IPA przez Signulous · strona: zawsze najnowsza</small></span></div>');
+      : '');
   $('aaShort').textContent = aaSummary();
   $('ulShort').textContent = locShort();
 }

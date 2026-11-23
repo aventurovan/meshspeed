@@ -78,10 +78,14 @@ async function renderTz() {
   const box = $('upTz'), lab = $('upTzLabel');
   let tz = null;
   if (R.connected) { try { tz = await getTz(); } catch { tz = null; } }
-  box.hidden = lab.hidden = tz == null;
-  if (tz == null) return;
+  box.hidden = lab.hidden = false;
+  if (tz == null) {
+    box.innerHTML = row('Strefa czasowa (UTC)', R.connected ? 'to radio nie podało strefy — ustawienie wymaga firmware 1.18 lub nowszego' : 'połącz radio, żeby ustawić', '')
+      + (R.connected ? '<button class="row-btn" id="upTzPhone">Spróbuj ustawić strefę z telefonu</button>' : '');
+    return;
+  }
   const opts = Array.from({ length: 27 }, (_, i) => i - 12).map((h) => [h, `UTC${h >= 0 ? '+' : ''}${h}`]);
-  box.innerHTML = row('Strefa czasowa', 'godzina pokazywana na ekranie radia', sel('upTzSel', opts, tz))
+  box.innerHTML = row('Strefa czasowa (UTC)', 'godzina pokazywana na ekranie radia', sel('upTzSel', opts, tz))
     + '<button class="row-btn" id="upTzPhone">Ustaw strefę z telefonu</button>';
 }
 export function renderUstPol() {
@@ -100,7 +104,7 @@ export function renderUstInfo() {
     ['Nazwa', s && s.name], ['Urządzenie', d && d.model], ['Firmware', d && `${d.version || '?'}${d.build ? ' · ' + d.build : ''}`],
     ['Klucz publiczny', s && `${s.pubKey.slice(0, 8)}…${s.pubKey.slice(-8)}`],
     ['Pamięć', st && st.totalKb ? `${st.usedKb} kB z ${st.totalKb} kB (${Math.round(100 * st.usedKb / st.totalKb)}%)` : null],
-    ['Możliwości', d && `${d.maxContacts} kontaktów · ${d.maxChannels} kanałów · moc maks. ${s ? s.txMax : '?'} dBm`],
+    ['Kontakty (maks.)', d && d.maxContacts ? String(d.maxContacts) : null], ['Kanały (maks.)', d && d.maxChannels ? String(d.maxChannels) : null], ['Moc nadawania (maks.)', s && s.txMax ? `${s.txMax} dBm` : null],
     ['Czas pracy', R.uptime != null ? uptime(R.uptime) : null], ['Bateria', R.battMv ? nf(R.battMv / 1000, 2) + ' V' : null],
   ];
   $('uiRows').innerHTML = rows.map(([k, v]) => `<div class="r"><span class="k">${k}</span><span class="v">${esc(v || '—')}</span></div>`).join('');

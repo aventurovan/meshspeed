@@ -1,5 +1,14 @@
 # MeshSpeed — historia zmian
 
+### 0.31.0 — „O radiu” w nowym układzie
+- „O radiu”: duża karta baterii z paskiem naładowania i jedno okno z kolorowymi ikonami i paskami — kontakty, kanały,
+  w zasięgu, szum tła, pakiety na minutę z wykresem z ostatnich 10 minut, zajętość eteru, czas pracy.
+- Strefa czasowa (UTC): wiersz w „O radiu” prowadzi do ustawienia; ustawienie w „Połączenie i bezpieczeństwo” jest
+  teraz zawsze widoczne (gdy radio nie poda strefy — z wyjaśnieniem i próbą ustawienia z telefonu).
+- Informacje o radiu: „Możliwości” rozbite na osobne wiersze (kontakty, kanały, moc maks.); długie wartości w wierszach
+  nie rozjeżdżają układu.
+- O aplikacji: usunięta informacja o aktualizacji IPA.
+
 ### 0.30.0 — strona „O radiu”, zegar repeatera
 - Nowa strona „O radiu” (dotknij pierścienie na Pulpicie): stan na żywo (szum, pakiety/min, eter, czas działania,
   pakiety odebrane i wysłane), szybkie akcje (Advert, Restart, Wyłącz, Zmień), parametry radia, urządzenie, połączenie,

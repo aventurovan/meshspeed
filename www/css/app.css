@@ -623,3 +623,19 @@ select option { background: #1b1f26; color: var(--text); }
 .rings.click { cursor: pointer; }
 .rp-clock { display: flex; flex-direction: column; gap: 8px; } .rp-clock .banner { margin: 0; }
 #orLive b { font-size: 14px; white-space: normal; overflow: visible; }
+/* ---- 0.31 ---- */
+.rows .r .k { flex: 1 1 40%; overflow-wrap: break-word; } .rows .r .v { flex: 0 1 auto; max-width: 62%; min-width: 0; overflow-wrap: break-word; }
+.or-batt { border-radius: 20px; padding: 16px; display: flex; flex-direction: column; gap: 10px; background: linear-gradient(140deg, rgba(111, 211, 164, .26), rgba(111, 211, 164, .08)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), inset 0 0 0 1px rgba(111, 211, 164, .25); }
+.or-batt-top { display: flex; align-items: flex-end; gap: 10px; }
+.or-batt .or-mid small { font-size: 12px; color: var(--muted); } .or-big { font: 600 30px var(--mono); line-height: 1.1; } .or-big small { font-size: 16px; color: var(--muted); }
+.or-volt { font: 500 15px var(--mono); }
+.or-batt .or-bar { height: 10px; border-radius: 5px; } .or-batt .or-bar i { border-radius: 5px; }
+.or-live { padding: 4px 14px; }
+.or-line { display: flex; align-items: center; gap: 12px; min-height: 54px; padding: 7px 0; border-bottom: 1px solid var(--line); }
+.or-line:last-child { border-bottom: 0; }
+.or-mid { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; font-size: 13px; } .or-mid small { font-size: 11px; color: var(--muted); }
+.or-line > b { font: 600 16px var(--mono); text-align: right; flex: none; } .or-line > b small { font: 500 11px 'IBM Plex Sans', sans-serif; color: var(--muted); margin-left: 3px; }
+.or-bar { display: block; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, .13); overflow: hidden; } .or-bar i { display: block; height: 100%; border-radius: 3px; }
+.bg-g { background: var(--good); } .bg-o { background: var(--accent); } .bg-b { background: var(--blue); } .bg-y { background: #F2C27A; } .bg-p { background: #C9A2FF; }
+.or-spark { width: 100%; height: 22px; display: block; }
+#orTime .srow { border-bottom: 0; padding-left: 14px; }
