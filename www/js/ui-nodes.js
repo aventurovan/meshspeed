@@ -1,6 +1,6 @@
 /* MeshSpeed — Węzły: zapisane w radiu / usłyszane z advertów, ulubione, mapa węzłów; ustawienia auto-dodawania. */
 import { radio, R, setFavourite, addHeard, removeMany, setAutoAdd, autoPrune, forgetLastAdvert, removeContact, getAdvertPath, discoverPath, savePath } from './radio.js';
-import { sess, telemetry } from './repeater.js';
+import { sess, telemetry, rpt } from './repeater.js';
 import { shareContact } from './ui-setup.js';
 import { addLocate } from './maploc.js';
 import { ADV_TYPE, nodeCode } from './protocol.js';
@@ -104,9 +104,10 @@ function renderCtTel(pk) {
   el.hidden = !s.telemetry;
   if (!s.telemetry) return;
   const at = new Date(s.telemetryAt);
-  el.innerHTML = `<div class="row-head"><span class="label">TELEMETRIA · ZAPISANA ${at.toLocaleString('pl-PL', { dateStyle: 'short', timeStyle: 'short' }).toUpperCase()}</span><span class="small muted">${ago(s.telemetryAt)}</span></div>
+  el.innerHTML = `<div class="row-head"><span class="label">TELEMETRIA · ZAPISANA ${at.toLocaleString('pl-PL', { dateStyle: 'short', timeStyle: 'short' }).toUpperCase()}</span><span class="small muted">${s.telemetryAuto ? 'przysłana sama · ' : ''}${ago(s.telemetryAt)}</span></div>
     <div class="card rows">${s.telemetry.length ? s.telemetry.map((x) => `<div class="r"><span class="k">${esc(x.name)}${x.ch > 1 ? ` <small>kanał ${x.ch}</small>` : ''}</span><span class="v">${esc(typeof x.value === 'number' ? nf(x.value, x.value % 1 ? 2 : 0) : x.value)} ${esc(x.unit)}</span></div>`).join('') : '<p class="empty">Kontakt nie udostępnił żadnych danych.</p>'}</div>`;
 }
+rpt.on('autotel', (k) => { if (k === ctKey && !$('sheetContact').hidden) renderCtTel(k); });
 /* „Znajdź trasę”: trasa do kontaktu i powrotna, z nazwami znanych repeaterów */
 let rtRes = null;
 const hopName = (code) => { const l = [...R.contacts.values()].filter((c) => c.pubKey.startsWith(code)); const r = l.filter((c) => c.type === 2); return (r[0] || l[0] || {}).name || 'nieznany repeater'; };

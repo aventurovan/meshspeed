@@ -28,6 +28,7 @@
   const queue = []; let air = 0;
   // test: n wiadomości na kanale 0 (Public) czekających w radiu
   window.__queueChannelIdx = (idx, text) => { queue.push([17, 18, 0, 0, idx, 2, 0, ...le32(Math.floor(Date.now() / 1000)), ...new TextEncoder().encode(text)]); emit && emit(Uint8Array.from([0x83])); };
+  window.__emit = (arr) => emit && emit(Uint8Array.from(arr));
   window.__queuePublic = (n, from = 'Nocny') => { for (let i = 1; i <= n; i++) queue.push([17, 18, 0, 0, 0, 2, 0, ...le32(Math.floor(Date.now() / 1000) - 3600 + i), ...new TextEncoder().encode(`${from}: wiadomość ${i}`)]); emit && emit(Uint8Array.from([0x83])); };
   const now = () => Math.floor(Date.now() / 1000);
   function contactFrame(code, c) {
@@ -89,6 +90,8 @@
       case 6: out([0]); break;
       case 20: out([12, ...le16(3905), ...le32(336), ...le32(2048)]); break;
       case 56: if (b[1] === 0) out([24, 0, ...le16(3905), ...le32(55680), 0, 0, 0]); else if (b[1] === 1) { air += 3; out([24, 1, ...le16((-119 + Math.round(Math.random() * 3)) & 0xffff), -104 & 255, 14, ...le32(120 + air), ...le32(900 + air * 2)]); } else if (b[1] === 2) out([24, 2, ...le32(18204), ...le32(9731), ...new Array(20).fill(0)]); else out([1, 6]); break;
+      case 64: { const r = window.__region; if (!r) out([28]); else { const f = new Uint8Array(48); f[0] = 28; f.set(new TextEncoder().encode(r), 1); out([...f]); } break; }
+      case 63: if (b.length >= 48) { const raw = b.slice(1, 32), e = raw.indexOf(0); window.__region = new TextDecoder().decode(raw.slice(0, e < 0 ? 31 : e)); window.__regionKey = [...b.slice(32, 48)].map((x) => x.toString(16).padStart(2, '0')).join(''); } else window.__region = null; out([0]); break;
       case 5: out([9, ...le32(now() + (window.__clockSkew || 0))]); break;
       case 40: out([21, ...enc.encode('gps:1,gps_interval:0')]); break;
       case 4: out([2, ...le32(contacts.length)]); contacts.forEach((c, i) => setTimeout(() => emit && emit(Uint8Array.from(contactFrame(3, c))), 20 + i)); setTimeout(() => emit && emit(Uint8Array.from([4, ...le32(now())])), 40 + contacts.length); break;

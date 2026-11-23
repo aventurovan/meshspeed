@@ -48,7 +48,7 @@ try:
             pg.click('[data-ct=route]'); pg.wait_for_selector('#rtBody .hops', timeout=20000); audit(pg, f'{W} znajdź trasę'); pg.evaluate("document.getElementById('sheetBg').click()")
             pg.click('[data-t=heard]'); pg.wait_for_timeout(200); audit(pg, f'{W} usłyszane'); pg.click('[data-t=saved]')
             pg.click('#tabs [data-go=narzedzia]'); pg.wait_for_timeout(300); audit(pg, f'{W} narzędzia')
-            for t in ['discovery', 'trace', 'obserwator', 'los', 'zasieg', 'repeatery']:
+            for t in ['konsola', 'kopia', 'discovery', 'trace', 'obserwator', 'los', 'zasieg', 'repeatery']:
                 pg.click('#tabs [data-go=narzedzia]'); pg.click(f'[data-tool={t}]'); pg.wait_for_timeout(1500); audit(pg, f'{W} {t}')
             pg.fill('#rlSearch', 'Skrzy'); pg.click('#rlAdd [data-rp] >> nth=0'); pg.wait_for_timeout(300)
             pg.fill('#rpPass', 'admin'); pg.click('#rpLoginBtn'); pg.wait_for_timeout(2500)

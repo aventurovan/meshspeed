@@ -7,7 +7,7 @@
 <meta name="color-scheme" content="dark">
 <title>MeshSpeed</title>
 <link rel="stylesheet" href="vendor/leaflet.css">
-<link rel="stylesheet" href="css/app.css?v=0.31.0">
+<link rel="stylesheet" href="css/app.css?v=0.32.0">
 </head>
 <body>
 <div id="app">
@@ -292,11 +292,46 @@
   </section>
 
   <!-- ===== Ustawienia → Czaty ===== -->
+  <section class="screen" id="scr-konsola" hidden>
+    <header class="bar"><button class="back" data-go="back" aria-label="Wróć"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><div class="bar-t"><h1>Konsola radia</h1><span class="sub">polecenia tekstowe do połączonego radia</span></div></header>
+    <div class="scroll pad">
+      <section class="cli" aria-label="Konsola radia">
+        <div class="cli-out" id="ksOut"></div>
+        <div class="cli-in"><label for="ksCmd" class="sr">Polecenie</label><input id="ksCmd" placeholder="polecenie, np. ver" autocapitalize="off" autocorrect="off" spellcheck="false"><button class="btn primary" id="ksBtn">Wyślij</button></div>
+        <div class="cli-quick" id="ksQuick"></div>
+      </section>
+      <p class="muted small">Polecenia trafiają do radia połączonego z telefonem (nie przez sieć). Wymaga firmware MeshCore 1.18 lub nowszego. Konsolę repeatera znajdziesz w Moich repeaterach.</p>
+    </div>
+  </section>
+  <section class="screen" id="scr-kopia" hidden>
+    <header class="bar"><button class="back" data-go="back" aria-label="Wróć"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><div class="bar-t"><h1>Kopia konfiguracji</h1><span class="sub">kanały, kontakty, radio, ustawienia</span></div></header>
+    <div class="scroll pad">
+      <span class="label">ZAPIS</span>
+      <div class="card" style="display:flex;flex-direction:column;gap:10px">
+        <p class="banner" style="margin:0"><b>Uwaga:</b> kopia zawiera klucze kanałów prywatnych. Trzymaj plik tylko u siebie.</p>
+        <button class="btn primary" id="bkExport">Zapisz kopię do pliku</button>
+      </div>
+      <span class="label">ODCZYT</span>
+      <div class="card" style="display:flex;flex-direction:column;gap:10px">
+        <button class="btn" id="bkFileBtn">Wybierz plik kopii</button><input type="file" id="bkFile" accept=".json,application/json" hidden>
+        <label for="bkText" class="muted small">albo wklej treść kopii:</label>
+        <textarea id="bkText" class="bk-text" rows="4" spellcheck="false" autocapitalize="off"></textarea>
+        <button class="btn" id="bkPaste">Odczytaj wklejoną kopię</button>
+      </div>
+      <div id="bkIn" hidden style="display:flex;flex-direction:column;gap:10px">
+        <span class="label">CO PRZYWRÓCIĆ</span>
+        <div class="card rows" id="bkInInfo"></div>
+        <button class="btn primary" id="bkGo">Przywróć zaznaczone</button>
+        <p class="muted small">Przywracanie tylko dodaje to, czego brakuje: nie usuwa kanałów ani kontaktów i nie zmienia nazwy radia ani PIN-u.</p>
+      </div>
+    </div>
+  </section>
   <section class="screen" id="scr-oradiu" hidden>
     <header class="bar"><button class="back" data-go="back" aria-label="Wróć"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><div class="bar-t"><h1 id="orName">Radio</h1><span class="sub" id="orSub"></span></div></header>
     <div class="scroll pad">
       <section class="or-batt" id="orBatt" aria-label="Bateria"></section>
       <section class="card or-live" id="orLive" aria-label="Stan radia na żywo"></section>
+      <section class="card or-traffic" id="orTraffic" aria-label="Pakiety odebrane i wysłane"></section>
       <div class="or-quick" id="orQuick"><button class="or-q acc" data-oq="advert"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10v4h3l5 4V6L7 10zM16 9a4 4 0 0 1 0 6"/></svg>Advert</button><button class="or-q " data-oq="reboot"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 3-6.2M4 4v4h4"/></svg>Restart</button><button class="or-q bad" data-oq="off"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v8M7 7a7 7 0 1 0 10 0"/></svg>Wyłącz</button><button class="or-q " data-oq="edit"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>Zmień</button></div>
       <span class="label">RADIO</span><div class="card rows" id="orRadio"></div>
       <span class="label">URZĄDZENIE</span><div class="card rows" id="orDev"></div>
@@ -633,6 +668,15 @@
   <div class="card rows" id="ctActs"></div>
   <p class="muted small" id="ctHint"></p>
 </div>
+<div class="sheet" id="sheetRegion" hidden role="dialog" aria-label="Region">
+  <div class="handle"></div>
+  <h2>Region</h2>
+  <p class="muted small">Region ogranicza, jak daleko rozchodzą się Twoje wiadomości i adverty wysyłane floodem: przekazują je tylko repeatery, które obsługują ten region. Bez regionu pakiety idą jak dotąd.</p>
+  <div class="card rows"><div class="r"><span class="k">Ustawiony w radiu</span><span class="v" id="rgNow"></span></div></div>
+  <label for="rgName" class="sr">Nazwa regionu</label><input id="rgName" class="search" placeholder="#nazwa-regionu" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="30">
+  <div class="grid2"><button class="btn" id="rgClear">Bez regionu</button><button class="btn primary" id="rgSave">Zapisz region</button></div>
+  <p class="muted small">Nazwa musi być taka sama jak w repeaterach Twojej sieci (np. #pl-slaskie). Zły region = wiadomości nie wyjdą poza najbliższe repeatery.</p>
+</div>
 <div class="sheet" id="sheetRoute" hidden role="dialog" aria-label="Znajdź trasę">
   <div class="handle"></div>
   <h2>Znajdź trasę</h2>
@@ -694,6 +738,6 @@
 <script src="vendor/bluetooth-le.js"></script>
 <script src="vendor/leaflet.js"></script>
 <script src="vendor/qrcode.js"></script>
-<script type="module" src="js/app.js?v=0.31.0"></script>
+<script type="module" src="js/app.js?v=0.32.0"></script>
 </body>
 </html>

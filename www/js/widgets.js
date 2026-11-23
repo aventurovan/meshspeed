@@ -63,7 +63,7 @@ function push(force = false) {
     lastSent = j; lastAt = Date.now();
     s.ts = Date.now();
     if (Car) Car.widgets(s).catch(() => {});
-    if (Live) Live.update(s).catch(() => {});
+    if (Live) { Live.update(s).catch(() => {}); if (Live.badge) Live.badge({ count: s.unread || 0 }).catch(() => {}); }
   }, wait);
 }
 

@@ -1,5 +1,19 @@
 # MeshSpeed — historia zmian
 
+### 0.32.0 — etap 3: region, konsola radia, kopia konfiguracji, iPhone
+- Region (zasięg floodu): „O radiu” → Radio → Region pokazuje region ustawiony w radiu i pozwala go zmienić albo
+  wyczyścić (klucz regionu liczony z nazwy, jak w repeaterach).
+- Narzędzia → Konsola radia: polecenia tekstowe do połączonego radia (firmware 1.18+), z listą szybkich poleceń.
+- Narzędzia → Kopia konfiguracji: zapis do pliku (kanały z kluczami — z ostrzeżeniem, kontakty, parametry radia,
+  region, strefa, ustawienia aplikacji) i odczyt z pliku albo wklejonej treści. Przywracanie tylko dodaje brakujące
+  rzeczy; kanały i parametry radia przechodzą przez ekran potwierdzenia z listą zmian.
+- Dwie aplikacje na jednym radiu: aplikacja rozpoznaje odpowiedzi, o które nie pytała (np. druga aplikacja przez WiFi),
+  i pokazuje ostrzeżenie — także w „O radiu” → Połączenie.
+- iPhone: w powiadomieniu o wiadomości przyciski „Odpowiedz” (z polem tekstowym) i „Przeczytane”; licznik
+  nieprzeczytanych na ikonie aplikacji.
+- Telemetria samoczynna: odczyt, który kontakt przysłał sam (bez pytania), zapisuje się i pokazuje w oknie kontaktu.
+- „O radiu”: osobna karta „Odebrane / Wysłane”.
+
 ### 0.31.0 — „O radiu” w nowym układzie
 - „O radiu”: duża karta baterii z paskiem naładowania i jedno okno z kolorowymi ikonami i paskami — kontakty, kanały,
   w zasięgu, szum tła, pakiety na minutę z wykresem z ostatnich 10 minut, zajętość eteru, czas pracy.

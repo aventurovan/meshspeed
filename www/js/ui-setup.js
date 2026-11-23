@@ -122,6 +122,7 @@ function plan(cfg) {
   });
   return { rows, toAdd: rows.filter((r) => r.state === 'add'), radio: cfg.radio, radioDiff: radioDiffers(cfg.radio) };
 }
+export const applyConfig = (cfg) => openSetup(cfg);
 function openSetup(cfg, one = false) {
   pending = cfg; single = one; wantRadio = true;
   store.set('setupPending', null);

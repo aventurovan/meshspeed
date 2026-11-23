@@ -16,7 +16,7 @@ let go = () => {}, toast = (m) => alert(m);
 export function initExtraUi(navigate, toastFn) { go = navigate; toast = toastFn; }
 
 /* ---------- arkusze ---------- */
-const SHEETS = ['sheetConv', 'sheetRoute', 'sheetSetup', 'sheetQr', 'sheetShareCfg', 'sheetChannel', 'sheetNewChat', 'sheetContact', 'sheetPair', 'sheetWifi', 'sheetDmFind', 'sheetMsg', 'sheetQuick', 'sheetPick', 'sheetWidgets', 'sheetDump', 'sheetSf8'];
+const SHEETS = ['sheetRegion', 'sheetConv', 'sheetRoute', 'sheetSetup', 'sheetQr', 'sheetShareCfg', 'sheetChannel', 'sheetNewChat', 'sheetContact', 'sheetPair', 'sheetWifi', 'sheetDmFind', 'sheetMsg', 'sheetQuick', 'sheetPick', 'sheetWidgets', 'sheetDump', 'sheetSf8'];
 export function openSheet(id) { SHEETS.forEach((s) => { $(s).hidden = s !== id; }); $('sheetBg').hidden = false; }
 export function closeSheets() { SHEETS.forEach((s) => { $(s).hidden = true; }); $('sheetBg').hidden = true; $('sheetAdvert').hidden = true; }
 initChatSheets({ open: openSheet, close: closeSheets });

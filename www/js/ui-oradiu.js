@@ -4,7 +4,7 @@ import { radio, R, nearCount, packetsPerMin, airtimePct, pollRadioFull, getRadio
 import { C } from './chat.js';
 import { $, esc, nf, uptime, battPct, store } from './util.js';
 
-let o = { go: () => {}, toast: () => {}, current: () => '', advert: () => {}, preset: () => '', loc: () => '' };
+let o = { go: () => {}, toast: () => {}, current: () => '', advert: () => {}, preset: () => '', loc: () => '', region: () => '', loadRegion: async () => null };
 let clock = null, tz = null, since = 0, tick = 0;
 radio.on('ready', () => { since = Date.now(); clock = null; tz = null; });
 const minus = (v) => String(v).replace('-', '−');
@@ -48,14 +48,18 @@ export function renderORadiu() {
     + line('noise', 'g', 'Szum tła', R.noise != null ? minus(R.noise) : '—', R.noise != null ? 'dBm' : '', bar(noisePct, 'g'))
     + line('pkts', 'b', 'Pakiety', on ? String(packetsPerMin()) : '—', '/min', spark())
     + line('air', 'y', 'Zajętość eteru', air == null ? '—' : nf(air, 0), air == null ? '' : '%', bar(air || 0, 'y'))
-    + line('up', 'p', 'Czas pracy', R.uptime ? uptime(R.uptime) : '—', '', `<small>${p ? `odebrane ${p.recv.toLocaleString('pl-PL')} · wysłane ${p.sent.toLocaleString('pl-PL')}` : 'od ostatniego restartu'}</small>`);
+    + line('up', 'p', 'Czas pracy', R.uptime ? uptime(R.uptime) : '—', '', '<small>od ostatniego restartu</small>');
+  const arrow = (d, c) => `<span class="tic tic-${c}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg></span>`;
+  $('orTraffic').innerHTML = `${arrow('M12 4v14M6 12l6 6 6-6', 'g')}<span class="or-tv"><small>Odebrane</small><b>${p ? p.recv.toLocaleString('pl-PL') : '—'}</b></span><span class="grow"></span>${arrow('M12 20V6M6 12l6-6 6 6', 'o')}<span class="or-tv"><small>Wysłane</small><b>${p ? p.sent.toLocaleString('pl-PL') : '—'}</b></span>`;
   for (const b of $('orQuick').children) b.disabled = !on && b.dataset.oq !== 'edit';
   $('orRadio').innerHTML = s ? row('Preset', o.preset(s) === 'SF6' ? 'SF6 — MeshCore Płd.' : o.preset(s)) + row('Częstotliwość', nf(s.freqKhz / 1000, 3) + ' MHz') + row('Pasmo · SF · CR', `${nf(s.bwHz / 1000, 1)} kHz · ${s.sf} · 4/${s.cr}`)
-    + row('Moc nadawania', `${s.txPower} dBm`, s.txMax ? `maks. ${s.txMax} dBm` : '') + row('Hash ścieżki', d && d.pathBytes ? `${d.pathBytes} ${d.pathBytes === 1 ? 'bajt' : 'bajty'}` : '—') : '<p class="empty">Połącz radio, żeby zobaczyć parametry.</p>';
+    + row('Moc nadawania', `${s.txPower} dBm`, s.txMax ? `maks. ${s.txMax} dBm` : '') + row('Hash ścieżki', d && d.pathBytes ? `${d.pathBytes} ${d.pathBytes === 1 ? 'bajt' : 'bajty'}` : '—')
+    + `<button class="srow" data-region><span class="sn">Region</span><span class="sv">${esc(o.region() || (on ? 'sprawdź' : ''))}</span><span class="chev" aria-hidden="true">›</span></button>` : '<p class="empty">Połącz radio, żeby zobaczyć parametry.</p>';
   $('orDev').innerHTML = row('Model', (d && d.model) || '—') + row('Firmware', (d && d.version) || '—', (d && d.build) || '')
     + row('Klucz publiczny', s && s.pubKey ? `${s.pubKey.slice(0, 8)}…${s.pubKey.slice(-8)}` : '—') + row('Kontakty', max ? `${n} z ${max}` : String(n)) + row('Kanały', d && d.maxChannels ? `${chs} z ${d.maxChannels}` : String(chs));
   const w = store.get('wifiLast', null);
   $('orConn').innerHTML = row('Rodzaj', on ? (dev.tcp ? 'WiFi' : 'Bluetooth') : 'brak połączenia') + (dev.tcp && dev.host ? row('Adres', `${dev.host}:${dev.port || 5000}`) : '')
+    + (R.otherApp && Date.now() - R.otherApp < 600000 ? '<p class="banner" style="margin:10px 14px"><b>Inna aplikacja też rozmawia z tym radiem.</b> Radio wysyła odpowiedzi do wszystkich połączonych aplikacji, więc dane mogą się mieszać. Zostaw połączoną tylko jedną.</p>' : '')
     + (w && w.ip ? row('WiFi radia', `${w.ssid ? w.ssid + ' · ' : ''}${w.ip}`) : '') + (on && since ? row('Połączono', new Date(since).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' })) : '');
   const [ct, cs] = clockTxt(), bad = clock && Math.abs(clock.diff) > 5;
   $('orTime').innerHTML = row('Pozycja', s && s.hasPos ? `${nf(Math.abs(s.lat), 4)} ${s.lat >= 0 ? 'N' : 'S'} · ${nf(Math.abs(s.lon), 4)} ${s.lon >= 0 ? 'E' : 'W'}` : 'brak', o.loc())
@@ -69,6 +73,7 @@ async function load() {
   await pollRadioFull().catch(() => {});
   try { const c = await getRadioTime(); clock = { ...c, at: Date.now() }; } catch { /* starsze radio */ }
   if (tz == null) { try { tz = await getTz(); } catch { tz = null; } }
+  if (!o.region()) { try { await o.loadRegion(); } catch { /* starsze radio */ } }
   if (o.current() === 'oradiu') renderORadiu();
 }
 export function openORadiu() {

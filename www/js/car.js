@@ -101,7 +101,7 @@ async function notifyFor(m) {
   if (!conv) return;
   if (LN) { // iOS: jedno powiadomienie na rozmowę (nowsze zastępuje starsze)
     const body = conv.kind === 'ch' ? `${m.from}: ${m.text}` : m.text;
-    LN.schedule({ notifications: [{ id: convId(m.conv), title: conv.title || 'MeshSpeed', body, threadIdentifier: m.conv, sound: 'default', extra: { conv: m.conv } }] }).catch(() => {});
+    LN.schedule({ notifications: [{ id: convId(m.conv), title: conv.title || 'MeshSpeed', body, threadIdentifier: m.conv, sound: 'default', actionTypeId: 'MSG', extra: { conv: m.conv } }] }).catch(() => {});
     return;
   }
   if (!Car) return;
@@ -124,7 +124,19 @@ if (LN) {
     notifyFor(m);
   });
   chat.on('convs', () => { const k = openConvKey(); if (k) LN.removeDeliveredNotifications({ notifications: [{ id: convId(k), title: '', body: '' }] }).catch(() => {}); });
-  LN.addListener('localNotificationActionPerformed', (e) => { const k = e && e.notification && e.notification.extra && e.notification.extra.conv; if (k) openConversation(k); });
+  // przyciski w powiadomieniu: „Odpowiedz” (pole tekstowe) i „Przeczytane” — bez otwierania aplikacji
+  LN.registerActionTypes({ types: [{ id: 'MSG', actions: [{ id: 'reply', title: 'Odpowiedz', input: true, inputButtonTitle: 'Wyślij', inputPlaceholder: 'Wiadomość' }, { id: 'read', title: 'Przeczytane' }] }] }).catch(() => {});
+  LN.addListener('localNotificationActionPerformed', async (e) => {
+    const k = e && e.notification && e.notification.extra && e.notification.extra.conv; if (!k) return;
+    const conv = C.convs.get(k);
+    if (e.actionId === 'reply' && conv) {
+      const text = String(e.inputValue || '').trim();
+      if (text) { try { await sendText(conv, text); await markRead(k); } catch (err) { notifyInfo(k, 'Nie wysłano odpowiedzi', (err && err.message) || 'radio rozłączone'); } }
+      return;
+    }
+    if (e.actionId === 'read') { await markRead(k); return; }
+    openConversation(k);
+  });
   ble.on('state', (s) => { if (s === 'on' && !store.get('lnAsked', false)) { store.set('lnAsked', true); LN.requestPermissions().catch(() => {}); } });
 }
 const seen = new Set();

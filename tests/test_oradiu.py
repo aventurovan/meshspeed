@@ -15,7 +15,7 @@ try:
         pg.evaluate('window.__clockSkew = -300')
         pg.click('#ringBatt'); pg.wait_for_timeout(2500)
         ok('pierścienie otwierają „O radiu”', pg.is_visible('#scr-oradiu'), pg.inner_text('#orSub'))
-        ok('na żywo: Czas pracy, odebrane/wysłane', 'Czas pracy' in pg.inner_text('#orLive') and 'odebrane 18' in pg.inner_text('#orLive') and '%' in pg.inner_text('#orBatt'), pg.inner_text('#orLive').replace('\n', ' ')[:160])
+        ok('na żywo: Czas pracy, odebrane/wysłane', 'Czas pracy' in pg.inner_text('#orLive') and '18' in pg.inner_text('#orTraffic') and '%' in pg.inner_text('#orBatt'), pg.inner_text('#orLive').replace('\n', ' ')[:160])
         t = pg.inner_text('#orTime').replace('\n', ' ')
         ok('zegar radia: różnica 5 min i przycisk Ustaw', 'spóźnia się o 5 min' in t and pg.is_visible('#orClockFix'), t)
         pg.screenshot(path=S + 'o1.png', full_page=False); pg.evaluate("document.querySelector('#scr-oradiu .scroll').scrollTo(0, 9999)"); pg.wait_for_timeout(200); pg.screenshot(path=S + 'o2.png')

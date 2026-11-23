@@ -57,9 +57,20 @@ export function ask(bytes, codes, ms, extra) {
   return p;
 }
 
+/* Druga aplikacja na tym samym radiu (np. jedna przez Bluetooth, druga przez WiFi): radio wysyła odpowiedzi na wszystkie
+ * połączenia, więc trafiają do nas odpowiedzi, o które nie pytaliśmy. Liczymy takie „bezpańskie” odpowiedzi i ostrzegamy. */
+const REPLY_ONLY = new Set([0, 1, 2, 4, 6, 9, 24, 28, 29]);
+let stray = [];
+function noteStray() {
+  const now = Date.now();
+  stray.push(now); stray = stray.filter((t) => now - t < 60000);
+  if (stray.length >= 5 && (!R.otherApp || now - R.otherApp > 600000)) { R.otherApp = now; radio.emit('otherapp'); changed(); }
+}
 /* ---------- ramki z radia ---------- */
 ble.on('frame', (b) => {
-  for (const w of waiters.slice()) if (w.pred(b)) { clearTimeout(w.t); waiters.splice(waiters.indexOf(w), 1); w.res(b); }
+  let matched = false;
+  for (const w of waiters.slice()) if (w.pred(b)) { matched = true; clearTimeout(w.t); waiters.splice(waiters.indexOf(w), 1); w.res(b); }
+  if (!matched && REPLY_ONLY.has(b[0]) && R.connected) noteStray();
   switch (b[0]) {
     case RESP.SELF_INFO: {
       const s = parseSelfInfo(b);
@@ -388,6 +399,27 @@ export async function setLatLon(lat, lon) {
   await okOrThrow(b, 'pozycję'); await quiet(() => ask(cmd.appStart(), [RESP.SELF_INFO], 3000));
 }
 export async function setPin(pin) { await okOrThrow(Uint8Array.of(37, ...u32le(pin)), 'PIN'); if (R.dev) R.dev.pin = pin; changed(); }
+/* Region = domyślny zasięg floodu (CMD 64 odczyt → 28, CMD 63 zapis: nazwa 31 B + klucz 16 B; klucz regionu
+ * publicznego to pierwsze 16 bajtów SHA-256 z nazwy, tak jak w repeaterach). null = bez regionu. */
+export async function getRegion() {
+  const b = await ask(Uint8Array.of(64), [28, RESP.ERR], 3000);
+  if (b[0] !== 28) throw new Error('to radio nie obsługuje regionów (potrzebny nowszy firmware)');
+  if (b.length < 1 + 31 + 16) return null;
+  const raw = b.subarray(1, 32), end = raw.indexOf(0);
+  return { name: new TextDecoder().decode(raw.subarray(0, end < 0 ? 31 : end)) };
+}
+export async function setRegion(name) {
+  name = String(name || '').trim();
+  if (!name) { const r = await ask(Uint8Array.of(63), [RESP.OK, RESP.ERR], 3000); if (r[0] !== RESP.OK) throw new Error('radio nie wyczyściło regionu'); return null; }
+  if (!name.startsWith('#')) name = '#' + name;
+  const nb = new TextEncoder().encode(name);
+  if (nb.length > 30 || /\s/.test(name)) throw new Error('nazwa regionu: do 30 znaków, bez spacji');
+  const key = new Uint8Array(await crypto.subtle.digest('SHA-256', nb)).subarray(0, 16);
+  const f = new Uint8Array(1 + 31 + 16); f[0] = 63; f.set(nb, 1); f.set(key, 32);
+  const r = await ask(f, [RESP.OK, RESP.ERR], 3000);
+  if (r[0] !== RESP.OK) throw new Error('radio nie zapisało regionu');
+  return { name };
+}
 /* zegar radia (CMD 5 → odpowiedź 9 z czasem epoch); zwraca różnicę względem telefonu w sekundach */
 export async function getRadioTime() {
   const t0 = Date.now();

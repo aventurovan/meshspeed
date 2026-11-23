@@ -6,7 +6,7 @@ import { $, esc, nf, ago, uptime, battPct, distBearing, fmtDist, store, plural }
 import { chat } from './chat.js';
 import { initChatUi, renderCzaty, renderUstCzaty, renderPulpitChats, leaveConversation } from './ui-chat.js';
 import { initNodesUi, renderWezly, renderUstWezly, aaSummary, showNodesMap } from './ui-nodes.js';
-import { initExtraUi, closeSheets } from './ui-extra.js';
+import { initExtraUi, closeSheets, openSheet as openAnySheet } from './ui-extra.js';
 import { initToolsUi, renderNarzedzia, renderDiscovery, renderTrace, renderWidmo, renderUstNarz } from './ui-tools.js';
 import { initRepeaterUi, renderRepeatery, renderRepeater } from './ui-repeater.js';
 import { initMapperUi, renderMapper, leaveMapper } from './ui-mapper.js';
@@ -25,10 +25,11 @@ import { openConversation } from './ui-chat.js';
 import { initObserwator, renderObserwator } from './ui-obserwator.js';
 import { initSignal, renderSignal } from './signal.js';
 import { initORadiu, openORadiu } from './ui-oradiu.js';
+import { initRadioMore, openKonsola, regionShort, loadRegion } from './ui-radiomore.js';
 import { initWyglad, renderWyglad, wallName } from './ui-wyglad.js';
 import { initWifiUi, renderPairWifi, renderUstWifi, wifiShort } from './ui-wifi.js';
 
-export const VERSION = '0.31.0';
+export const VERSION = '0.32.0';
 
 /* ---------- ikony (jedna ścieżka SVG każda) ---------- */
 const I = {
@@ -78,6 +79,7 @@ function show(name, push = true) {
   if (name === 'kanaly') renderKanaly();
   if (name === 'wyglad') renderWyglad();
   if (name === 'oradiu') openORadiu();
+  if (name === 'konsola') openKonsola();
   if (name === 'ustwezly') renderUstWezly();
   if (name === 'ustnarz') renderUstNarz();
   if (name === 'narzedzia') renderNarzedzia();
@@ -104,7 +106,9 @@ initToolsUi({ go: show, toast: (m) => toast(m), openAdvert: () => openSheet(), c
 initRepeaterUi({ go: show, toast: (m) => toast(m), current: () => current });
 initWyglad({ toast: (m) => toast(m) });
 initSignal();
-initORadiu({ go: show, toast: (m) => toast(m), current: () => current, advert: () => openSheet(), preset: (x) => presetName(x), loc: () => locShort() });
+initRadioMore({ go: show, toast: (m) => toast(m), current: () => current, open: openAnySheet, close: closeSheets });
+radio.on('otherapp', () => toast('Z tym radiem rozmawia też inna aplikacja — odpowiedzi mogą się mieszać'));
+initORadiu({ go: show, toast: (m) => toast(m), current: () => current, advert: () => openSheet(), preset: (x) => presetName(x), loc: () => locShort(), region: () => regionShort(), loadRegion: () => loadRegion() });
 initWidgets({ go: show, toast: (m) => toast(m) });
 initPairUi({ toast: (m) => toast(m), openSheet: (id) => { $('sheetBg').hidden = false; $(id).hidden = false; }, closeSheets: () => { closeSheets(); $('sheetBg').hidden = true; $('sheetPair').hidden = true; } });
 initSetupUi({ toast: (m) => toast(m), openConv: (k) => openConversation(k) });

@@ -24,7 +24,7 @@ const CACHE = store.get('rptCache', {}); // ostatnie odczyty zapamiętane na tel
 export const sess = (pk) => S.get(pk) || S.set(pk, { cli: [], ...(CACHE[pk] || {}) }).get(pk);
 function persist(pk) {
   const s = sess(pk);
-  CACHE[pk] = { status: s.status, statusAt: s.statusAt, prevUptime: s.prevUptime, fail: s.fail, failAt: s.failAt, telemetry: s.telemetry, telemetryAt: s.telemetryAt, neighbours: s.neighbours };
+  CACHE[pk] = { status: s.status, statusAt: s.statusAt, prevUptime: s.prevUptime, fail: s.fail, failAt: s.failAt, telemetry: s.telemetry, telemetryAt: s.telemetryAt, telemetryAuto: s.telemetryAuto, neighbours: s.neighbours };
   store.set('rptCache', CACHE);
 }
 
@@ -102,9 +102,22 @@ export function parseLpp(b) {
   }
   return out;
 }
+/* telemetria samoczynna: ramka 0x8B, o którą nikt nie pytał (kontakt wysyła odczyty sam albo zapytała inna aplikacja) */
+let telWaiting = 0;
+ble.on('frame', (b) => {
+  if (b[0] !== 0x8b || b.length < 9 || telWaiting > 0) return;
+  const pre = hex(b.subarray(2, 8)), pk = [...R.contacts.keys()].find((k) => k.startsWith(pre));
+  if (!pk) return;
+  const s = sess(pk); s.telemetry = parseLpp(b.subarray(8)); s.telemetryAt = Date.now(); s.telemetryAuto = true; persist(pk);
+  rpt.emit('change', pk); rpt.emit('autotel', pk);
+});
 export async function telemetry(pk) {
+  telWaiting++;
+  try { return await telemetryAsk(pk); } finally { setTimeout(() => { telWaiting--; }, 300); }
+}
+async function telemetryAsk(pk) {
   const b = await request(Uint8Array.of(39, 0, 0, 0, ...keyBytes(pk)), 0x8b, byPrefix(pk));
-  const s = sess(pk); s.telemetry = parseLpp(b.subarray(8)); s.telemetryAt = Date.now(); persist(pk);
+  const s = sess(pk); s.telemetry = parseLpp(b.subarray(8)); s.telemetryAt = Date.now(); s.telemetryAuto = false; persist(pk);
   rpt.emit('change', pk);
   return s.telemetry;
 }

@@ -1,3 +1,4 @@
+import UserNotifications
 import Foundation
 import UIKit
 import Capacitor
@@ -15,6 +16,7 @@ public class MeshLivePlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "end", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "openUrl", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "haptic", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "badge", returnType: CAPPluginReturnPromise),
     ]
 
     private var lastReload = Date.distantPast
@@ -38,6 +40,19 @@ public class MeshLivePlugin: CAPPlugin, CAPBridgedPlugin {
             let g = UIImpactFeedbackGenerator(style: .medium)
             g.prepare()
             g.impactOccurred()
+        }
+        call.resolve()
+    }
+
+    /// licznik nieprzeczytanych na ikonie aplikacji
+    @objc func badge(_ call: CAPPluginCall) {
+        let n = max(0, call.getInt("count") ?? 0)
+        DispatchQueue.main.async {
+            if #available(iOS 16.0, *) {
+                UNUserNotificationCenter.current().setBadgeCount(n) { _ in }
+            } else {
+                UIApplication.shared.applicationIconBadgeNumber = n
+            }
         }
         call.resolve()
     }
