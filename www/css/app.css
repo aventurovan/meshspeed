@@ -571,3 +571,4 @@ select option { background: #1b1f26; color: var(--text); }
 .ob-row small { display: block; font: 400 12px var(--mono); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ob-tip { background: rgba(14, 18, 22, .8); border: 0; color: var(--text); font: 600 11px 'IBM Plex Sans', sans-serif; box-shadow: none; padding: 2px 6px; }
 .ob-tip::before { display: none; }
+.sheet-bg { z-index: 2000; } .sheet { z-index: 2001; } .toast { z-index: 2010; } .upd { z-index: 2020; }
