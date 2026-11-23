@@ -63,6 +63,7 @@ export function renderRepeater() {
   $('rpRole').hidden = !s.loggedIn;
   $('rpRole').textContent = s.admin ? 'Admin' : 'Gość';
   $('rpLogin').hidden = !!s.loggedIn;
+  renderClock();
   $('rpLoginBtn').disabled = busy === 'login' || !R.connected;
   $('rpLoginBtn').textContent = busy === 'login' ? 'Loguję…' : 'Zaloguj';
   const tiles = st
@@ -98,6 +99,50 @@ function renderCli() {
   $('rpCmdBtn').disabled = !ok; $('rpCmd').disabled = !ok;
 }
 
+/* ---------- zegar repeatera: sprawdzenie po zalogowaniu jako admin, ostrzeżenie i synchronizacja ---------- */
+const CLOCK_TOL = 180; // s — odpowiedź „clock” ma dokładność do minuty, a pytanie idzie przez sieć
+const autoClock = () => store.get('rptAutoClock', false);
+function parseClock(text) { // „19:20 - 23/11/2026 UTC”
+  const m = /(\d{1,2}):(\d{2})\s*-\s*(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(text || '');
+  return m ? Date.UTC(+m[5], +m[4] - 1, +m[3], +m[1], +m[2]) / 1000 + 30 : null;
+}
+async function checkClock(key) {
+  const s = sess(key);
+  s.clock = { state: 'checking' }; if (key === pk) renderClock();
+  const sec = parseClock(await cliAsk(key, 'clock'));
+  if (sec == null) { s.clock = null; if (key === pk) renderClock(); return; }
+  const diff = Math.round(sec - Date.now() / 1000);
+  s.clock = { state: Math.abs(diff) <= CLOCK_TOL ? 'ok' : diff < 0 ? 'behind' : 'ahead', diff, at: Date.now() };
+  if (key === pk) renderClock();
+  if (s.clock.state === 'behind' && autoClock()) await syncClock(key, true);
+}
+async function syncClock(key, auto = false) {
+  const s = sess(key);
+  const r = await cliAsk(key, 'clock sync');
+  if (/^\s*>?\s*OK/i.test(r || '')) { s.clock = { state: 'ok', diff: 0, at: Date.now(), synced: true }; toast(auto ? 'Zegar repeatera był zły — zsynchronizowany automatycznie' : 'Zegar repeatera zsynchronizowany z telefonem'); }
+  else toast('Repeater: ' + String(r || 'brak odpowiedzi').replace(/^>\s*/, ''));
+  if (key === pk) renderClock();
+}
+const diffTxt = (d) => { const a = Math.abs(d); return a < 3600 ? `${Math.round(a / 60)} min` : a < 172800 ? `${Math.round(a / 3600)} h` : `${Math.round(a / 86400)} dni`; };
+function renderClock() {
+  const s = sess(pk), c = s.clock, el = $('rpClock');
+  el.hidden = !(s.loggedIn && s.admin);
+  if (el.hidden) return;
+  const auto = `<label class="check"><input type="checkbox" id="rpAutoClock"${autoClock() ? ' checked' : ''}> Synchronizuj zegar automatycznie po zalogowaniu</label>`;
+  let body = '';
+  if (!c) body = '<span class="muted small">Zegar repeatera nie był jeszcze sprawdzany.</span><button class="btn" data-rc="check">Sprawdź zegar</button>';
+  else if (c.state === 'checking') body = '<span class="muted small">Sprawdzam zegar repeatera…</span>';
+  else if (c.state === 'ok') body = `<span class="small" style="color:var(--good)">● Zegar repeatera jest dobry${c.synced ? ' (zsynchronizowany)' : ''}</span>`;
+  else if (c.state === 'behind') body = `<p class="banner"><b>Zegar repeatera spóźnia się o ${diffTxt(c.diff)}.</b> Przez zły czas inne węzły mogą odrzucać jego adverty i wiadomości. Zsynchronizować z telefonem?</p><button class="btn primary" data-rc="sync">Synchronizuj zegar</button>`;
+  else body = `<p class="banner"><b>Zegar repeatera spieszy się o ${diffTxt(c.diff)}.</b> Zegara nie da się cofnąć zdalnie. Uruchom repeater ponownie („Restart”), a po ponownym zalogowaniu zsynchronizuj zegar.</p>`;
+  el.innerHTML = `<span class="label">ZEGAR REPEATERA</span>${body}${auto}`;
+}
+$('rpClock').addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-rc]'); if (!b || !R.connected) return;
+  b.disabled = true;
+  try { if (b.dataset.rc === 'sync') await syncClock(pk); else await checkClock(pk); } catch (err) { toast(err.message); renderClock(); }
+});
+$('rpClock').addEventListener('change', (e) => { if (e.target.id === 'rpAutoClock') store.set('rptAutoClock', e.target.checked); });
 async function doLogin(auto) {
   busy = 'login'; renderRepeater();
   try {
@@ -105,6 +150,7 @@ async function doLogin(auto) {
     busy = '';
     toast(sess(pk).admin ? 'Zalogowano jako administrator' : 'Zalogowano jako gość');
     await act('status');
+    if (sess(pk).admin) checkClock(pk).catch(() => {});
   } catch (e) { busy = ''; renderRepeater(); if (!auto || e.message !== 'repeater nie odpowiedział') toast('Logowanie: ' + e.message); }
 }
 $('rpLoginBtn').addEventListener('click', () => doLogin(false));
@@ -131,7 +177,7 @@ async function act(k) {
     if (k === 'nb') await neighbours(pk);
     if (k === 'flt') await loadFilter();
     if (k === 'advert') { await cli(pk, 'advert'); toast('Wysłano polecenie advert'); }
-    if (k === 'clock') { const r = await cliAsk(pk, 'clock sync'); toast(/^\s*>?\s*OK/i.test(r || '') ? 'Zegar repeatera zsynchronizowany z telefonem' : 'Repeater: ' + String(r || 'brak odpowiedzi').replace(/^>\s*/, '')); }
+    if (k === 'clock') await syncClock(pk);
     if (k === 'name') { if (await renameRepeater()) toast('Nazwa zmieniona — repeater wysłał advert z nową nazwą'); }
     if (k === 'reboot') { await cli(pk, 'reboot'); toast('Wysłano polecenie restartu'); }
   } catch (e) { toast(e.message); }

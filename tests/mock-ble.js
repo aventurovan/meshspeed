@@ -88,7 +88,8 @@
       case 43: out([23, ...le32(0), ...le32(1000)]); break;
       case 6: out([0]); break;
       case 20: out([12, ...le16(3905), ...le32(336), ...le32(2048)]); break;
-      case 56: if (b[1] === 0) out([24, 0, ...le16(3905), ...le32(55680), 0, 0, 0]); else if (b[1] === 1) { air += 3; out([24, 1, ...le16((-119 + Math.round(Math.random() * 3)) & 0xffff), -104 & 255, 14, ...le32(120 + air), ...le32(900 + air * 2)]); } else out([1, 6]); break;
+      case 56: if (b[1] === 0) out([24, 0, ...le16(3905), ...le32(55680), 0, 0, 0]); else if (b[1] === 1) { air += 3; out([24, 1, ...le16((-119 + Math.round(Math.random() * 3)) & 0xffff), -104 & 255, 14, ...le32(120 + air), ...le32(900 + air * 2)]); } else if (b[1] === 2) out([24, 2, ...le32(18204), ...le32(9731), ...new Array(20).fill(0)]); else out([1, 6]); break;
+      case 5: out([9, ...le32(now() + (window.__clockSkew || 0))]); break;
       case 40: out([21, ...enc.encode('gps:1,gps_interval:0')]); break;
       case 4: out([2, ...le32(contacts.length)]); contacts.forEach((c, i) => setTimeout(() => emit && emit(Uint8Array.from(contactFrame(3, c))), 20 + i)); setTimeout(() => emit && emit(Uint8Array.from([4, ...le32(now())])), 40 + contacts.length); break;
       case 7: out([0]); window.__adverts = (window.__adverts || 0) + 1; break;
@@ -133,7 +134,7 @@
       case 9: case 15: case 38: case 58: case 13: case 41: case 14: case 37: out([0]); window.__set = (window.__set || []).concat([b[0]]); break;
       case 59: out([25, 0x04, 0]); break;
       case 2: if (b[1] === 1) { out([6, 0, 1, 1, 1, 1, ...le32(3000)]); const cmdTxt = new TextDecoder().decode(b.slice(13)), pre = [...b.slice(7, 13)];
-          const ans = { 'get radio': '> 869.618,62.5,6,8', ver: '> v1.17.1 (14 Aug 2026)', advert: '> OK - Advert sent', reboot: '> OK', filter: 'on; rules 0/32; chans 1/32; ratelimit advert 0h; cache 0/512; limiter 0; aborted 0', 'filter chan': '0:Public:11', 'filter key': 'keys 0/16; priv off', 'clock sync': '> OK - clock set: 19:20 - 23/11/2026 UTC' }[cmdTxt] || (cmdTxt.startsWith('set name ') ? '> OK' : '> ??: ' + cmdTxt); window.__cliLog = (window.__cliLog || []).concat([cmdTxt]);
+          const ans = { 'get radio': '> 869.618,62.5,6,8', ver: '> v1.17.1 (14 Aug 2026)', advert: '> OK - Advert sent', reboot: '> OK', filter: 'on; rules 0/32; chans 1/32; ratelimit advert 0h; cache 0/512; limiter 0; aborted 0', 'filter chan': '0:Public:11', 'filter key': 'keys 0/16; priv off', 'clock sync': '> OK - clock set: 19:20 - 23/11/2026 UTC', clock: (() => { const d = new Date(Date.now() + (window.__rptSkew || 0) * 1000); return `> ${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')} - ${d.getUTCDate()}/${d.getUTCMonth() + 1}/${d.getUTCFullYear()} UTC`; })() }[cmdTxt] || (cmdTxt.startsWith('set name ') ? '> OK' : '> ??: ' + cmdTxt); window.__cliLog = (window.__cliLog || []).concat([cmdTxt]); if (cmdTxt === 'clock sync') window.__rptSkew = 0;
           setTimeout(() => { queue.push([16, 30, 0, 0, ...pre, 0, 1, ...le32(now()), ...enc.encode(ans)]); if (!window.__noPush) emit && emit(Uint8Array.from([0x83])); }, 600); break; }
       { const ack = [0xde, 0xad, 0xbe, b[2] + 1]; out([6, 0, ...ack, ...le32(5000)]); if (b[2] >= 1 && !window.__dmNoAck) setTimeout(() => emit && emit(Uint8Array.from([0x82, ...ack, ...le32(2300)])), 400); window.__dmAttempts = b[2] + 1; window.__dmSends = (window.__dmSends || 0) + 1; break; }
       default: out([1, 1]);

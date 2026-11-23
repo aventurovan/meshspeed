@@ -24,10 +24,11 @@ import { initSetupUi, shareContact } from './ui-setup.js';
 import { openConversation } from './ui-chat.js';
 import { initObserwator, renderObserwator } from './ui-obserwator.js';
 import { initSignal, renderSignal } from './signal.js';
+import { initORadiu, openORadiu } from './ui-oradiu.js';
 import { initWyglad, renderWyglad, wallName } from './ui-wyglad.js';
 import { initWifiUi, renderPairWifi, renderUstWifi, wifiShort } from './ui-wifi.js';
 
-export const VERSION = '0.29.0';
+export const VERSION = '0.30.0';
 
 /* ---------- ikony (jedna ścieżka SVG każda) ---------- */
 const I = {
@@ -76,6 +77,7 @@ function show(name, push = true) {
   if (name === 'ustczaty') { renderUstCzaty(); renderNotifSetting(); renderSignal(); }
   if (name === 'kanaly') renderKanaly();
   if (name === 'wyglad') renderWyglad();
+  if (name === 'oradiu') openORadiu();
   if (name === 'ustwezly') renderUstWezly();
   if (name === 'ustnarz') renderUstNarz();
   if (name === 'narzedzia') renderNarzedzia();
@@ -102,6 +104,7 @@ initToolsUi({ go: show, toast: (m) => toast(m), openAdvert: () => openSheet(), c
 initRepeaterUi({ go: show, toast: (m) => toast(m), current: () => current });
 initWyglad({ toast: (m) => toast(m) });
 initSignal();
+initORadiu({ go: show, toast: (m) => toast(m), current: () => current, advert: () => openSheet(), preset: (x) => presetName(x), loc: () => locShort() });
 initWidgets({ go: show, toast: (m) => toast(m) });
 initPairUi({ toast: (m) => toast(m), openSheet: (id) => { $('sheetBg').hidden = false; $(id).hidden = false; }, closeSheets: () => { closeSheets(); $('sheetBg').hidden = true; $('sheetPair').hidden = true; } });
 initSetupUi({ toast: (m) => toast(m), openConv: (k) => openConversation(k) });

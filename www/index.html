@@ -7,7 +7,7 @@
 <meta name="color-scheme" content="dark">
 <title>MeshSpeed</title>
 <link rel="stylesheet" href="vendor/leaflet.css">
-<link rel="stylesheet" href="css/app.css?v=0.29.0">
+<link rel="stylesheet" href="css/app.css?v=0.30.0">
 </head>
 <body>
 <div id="app">
@@ -49,7 +49,7 @@
       <div class="bigconn" id="connBanner" hidden></div>
 
       <div class="dash" id="dash">
-        <section class="w" data-w="stan"><div class="card rings" aria-label="Wskaźniki">
+        <section class="w" data-w="stan"><div class="card rings click" data-go="oradiu" role="button" tabindex="0" aria-label="Wskaźniki radia — otwórz stronę o radiu">
           <div class="ring" id="ringBatt"></div>
           <div class="ring" id="ringContacts"></div>
           <div class="ring" id="ringNear"></div>
@@ -292,6 +292,20 @@
   </section>
 
   <!-- ===== Ustawienia → Czaty ===== -->
+  <section class="screen" id="scr-oradiu" hidden>
+    <header class="bar"><button class="back" data-go="back" aria-label="Wróć"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><div class="bar-t"><h1 id="orName">Radio</h1><span class="sub" id="orSub"></span></div></header>
+    <div class="scroll pad">
+      <div class="card rings" aria-label="Wskaźniki"><div class="ring" id="orRingBatt"></div><div class="ring" id="orRingContacts"></div><div class="ring" id="orRingNear"></div></div>
+      <span class="label">NA ŻYWO</span>
+      <section class="card stat6" id="orLive" aria-label="Stan radia na żywo"></section>
+      <div class="or-quick" id="orQuick"><button class="or-q acc" data-oq="advert"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10v4h3l5 4V6L7 10zM16 9a4 4 0 0 1 0 6"/></svg>Advert</button><button class="or-q " data-oq="reboot"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 3-6.2M4 4v4h4"/></svg>Restart</button><button class="or-q bad" data-oq="off"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v8M7 7a7 7 0 1 0 10 0"/></svg>Wyłącz</button><button class="or-q " data-oq="edit"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>Zmień</button></div>
+      <span class="label">RADIO</span><div class="card rows" id="orRadio"></div>
+      <span class="label">URZĄDZENIE</span><div class="card rows" id="orDev"></div>
+      <span class="label">POŁĄCZENIE</span><div class="card rows" id="orConn"></div>
+      <span class="label">POZYCJA I CZAS</span><div class="card rows" id="orTime"></div>
+      <span class="label">USTAWIENIA</span><div class="card rows sgroup" id="orLinks"></div>
+    </div>
+  </section>
   <section class="screen" id="scr-wyglad" hidden>
     <header class="bar"><button class="back" data-go="back" aria-label="Wróć"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1>Wygląd</h1></header>
     <div class="scroll pad">
@@ -420,6 +434,7 @@
         <div class="rl-row"><label for="rpPass" class="sr">Hasło repeatera</label><input id="rpPass" type="password" placeholder="Hasło (puste = gość)"><button class="btn primary" id="rpLoginBtn">Zaloguj</button></div>
         <label class="check"><input type="checkbox" id="rpRemember" checked> Zapamiętaj hasło na tym telefonie</label>
       </section>
+      <section class="card rp-clock" id="rpClock" hidden></section>
       <div class="grid3" id="rpTiles"></div>
       <div class="grid2" id="rpActs"></div>
       <section class="card" id="rpNbCard" hidden><div class="row-head"><span class="label">SĄSIEDZI (SŁYSZANI BEZPOŚREDNIO)</span><span class="label" id="rpNbAt"></span></div><div class="seg" id="rpNbSort" style="margin:8px 0 2px" aria-label="Sortowanie sąsiadów"></div><div class="rxlog" id="rpNb"></div></section>
@@ -680,6 +695,6 @@
 <script src="vendor/bluetooth-le.js"></script>
 <script src="vendor/leaflet.js"></script>
 <script src="vendor/qrcode.js"></script>
-<script type="module" src="js/app.js?v=0.29.0"></script>
+<script type="module" src="js/app.js?v=0.30.0"></script>
 </body>
 </html>

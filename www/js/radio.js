@@ -71,6 +71,7 @@ ble.on('frame', (b) => {
     case RESP.STATS: {
       const x = parseStats(b);
       if (x.type === STATS.CORE) { R.uptime = x.uptime; R.queue = x.queue; if (x.mv) { R.battMv = x.mv; R.battAt = Date.now(); } }
+      if (x.type === STATS.PACKETS) R.pkts = { recv: x.recv, sent: x.sent };
       if (x.type === STATS.RADIO) {
         R.noise = x.noise;
         R.radioStats.push({ ts: Date.now(), noise: x.noise, rssi: x.lastRssi, snr: x.lastSnr, txAir: x.txAir, rxAir: x.rxAir });
@@ -387,6 +388,20 @@ export async function setLatLon(lat, lon) {
   await okOrThrow(b, 'pozycję'); await quiet(() => ask(cmd.appStart(), [RESP.SELF_INFO], 3000));
 }
 export async function setPin(pin) { await okOrThrow(Uint8Array.of(37, ...u32le(pin)), 'PIN'); if (R.dev) R.dev.pin = pin; changed(); }
+/* zegar radia (CMD 5 → odpowiedź 9 z czasem epoch); zwraca różnicę względem telefonu w sekundach */
+export async function getRadioTime() {
+  const t0 = Date.now();
+  const b = await ask(Uint8Array.of(5), [RESP.CURR_TIME, RESP.ERR], 3000);
+  if (b[0] !== RESP.CURR_TIME || b.length < 5) throw new Error('radio nie podało czasu');
+  const sec = new DataView(b.buffer, b.byteOffset).getUint32(1, true), now = (t0 + Date.now()) / 2;
+  return { sec, diff: Math.round(sec - now / 1000) };
+}
+export async function pollRadioFull() {
+  if (!R.connected) return;
+  await quiet(() => ask(cmd.stats(STATS.CORE), [RESP.STATS, RESP.ERR], 2500));
+  await quiet(() => ask(cmd.stats(STATS.RADIO), [RESP.STATS, RESP.ERR], 2500));
+  await quiet(() => ask(cmd.stats(STATS.PACKETS), [RESP.STATS, RESP.ERR], 2500));
+}
 export async function syncTime() { await okOrThrow(cmd.setTime(), 'czas'); }
 export async function rebootRadio() { await send(Uint8Array.of(19, ...new TextEncoder().encode('reboot'))); }
 export async function factoryReset() { await send(Uint8Array.of(51, ...new TextEncoder().encode('reset'))); }

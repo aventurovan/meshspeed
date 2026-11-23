@@ -1,5 +1,14 @@
 # MeshSpeed — historia zmian
 
+### 0.30.0 — strona „O radiu”, zegar repeatera
+- Nowa strona „O radiu” (dotknij pierścienie na Pulpicie): stan na żywo (szum, pakiety/min, eter, czas działania,
+  pakiety odebrane i wysłane), szybkie akcje (Advert, Restart, Wyłącz, Zmień), parametry radia, urządzenie, połączenie,
+  pozycja i czas oraz skróty do ustawień. Zegar radia jest porównywany z telefonem; przy różnicy pojawia się „Ustaw”.
+- Narzędzia: karta stanu radia przeniesiona na stronę „O radiu”.
+- Moje repeatery: po zalogowaniu jako administrator aplikacja sprawdza zegar repeatera. Gdy różni się o ponad 3 minuty,
+  pokazuje ostrzeżenie z przyciskiem „Synchronizuj zegar” (gdy się spieszy — podpowiedź o restarcie, bo zegara nie da
+  się cofnąć zdalnie). Opcja „Synchronizuj zegar automatycznie po zalogowaniu” (domyślnie wyłączona).
+
 ### 0.29.0 — Narzędzia w grupach, Obserwator z animacją
 - Narzędzia: lista w grupach z kolorowymi ikonami — Sieć na żywo, Moje urządzenia, Zasięg i teren, na końcu Logi.
 - Obserwator: mapa od razu pokazuje wszystkie znane repeatery (kontakty radia i lista z serwera mapy), a pakiety

@@ -615,3 +615,11 @@ select option { background: #1b1f26; color: var(--text); }
 .tool-row .chev { color: var(--muted); font-size: 20px; }
 .ob-node { background: none; border: 0; color: var(--text); font: 600 10.5px 'IBM Plex Sans', sans-serif; box-shadow: none; padding: 0 4px; text-shadow: 0 0 3px #0D0F12, 0 0 3px #0D0F12, 0 0 3px #0D0F12; }
 .ob-node::before { display: none; }
+
+/* ---- 0.30: strona O radiu ---- */
+.or-quick { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.or-q { min-height: 64px; border: 0; border-radius: 16px; background: var(--glass); box-shadow: var(--edge); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; font-size: 12px; font-weight: 600; }
+.or-q.acc { color: var(--accent); } .or-q.bad { color: var(--bad); } .or-q:disabled { opacity: .45; }
+.rings.click { cursor: pointer; }
+.rp-clock { display: flex; flex-direction: column; gap: 8px; } .rp-clock .banner { margin: 0; }
+#orLive b { font-size: 14px; white-space: normal; overflow: visible; }
