@@ -22,7 +22,7 @@ try:
         t = pg.inner_text('#trResult'); print('TRACE:', t.replace('\n', ' | ')); assert 'A3F1' in t and 'Ty' in t
         pg.click(V + '[data-go=back]'); pg.click('[data-tool=widmo]'); pg.wait_for_timeout(5000); pg.screenshot(path='/tmp/g4_widmo.png')
         print('WIDMO:', pg.inner_text('#wState').replace('\n', ' | '), '/', pg.inner_text('#wStats').replace('\n', ' '))
-        pg.click(V + '[data-go=back]'); pg.click('#tabs [data-go=wezly]'); pg.click('[data-nf="2"]'); pg.click('[data-tr] >> nth=0'); pg.wait_for_timeout(300)
+        pg.click(V + '[data-go=back]'); pg.click('#tabs [data-go=wezly]'); pg.click('[data-nf="2"]'); pg.click('#nodeList [data-cm] >> nth=0'); pg.wait_for_timeout(300); pg.click('#ctMain [data-tr]'); pg.wait_for_timeout(300)
         print('Z WĘZŁÓW:', pg.inner_text('#trRouteInfo'))
         b.close()
 finally: srv.terminate()

@@ -1,5 +1,12 @@
 # MeshSpeed — historia zmian
 
+### 0.27.0 — karty węzłów, pomarańczowe szkło, skróty
+- Węzły: nowa lista z kart — pełna nazwa (bez skracania), mała gwiazdka ulubionych przy nazwie, etykiety typu, kodu,
+  trasy i SNR, czas ostatniego advertu. Dotknięcie karty: repeater otwiera ekran repeatera, kontakt i room — rozmowę.
+  Akcje pod „⋯”: Trace / Napisz / Wejdź (zależnie od typu), ulubione, Znajdź trasę, telemetria, udostępnianie, usunięcie.
+- Pomarańczowe elementy w szkle: przyciski główne, wysyłanie, liczniki wiadomości i aktywne filtry.
+- Skróty na Pulpicie: większe szklane kafelki z kolorową ikoną nad nazwą.
+
 ### 0.26.0 — nowy wygląd (szkło), archiwum, próby wysyłki, Znajdź trasę, Obserwator
 - Nowy wygląd: półprzezroczyste szkło kart, pasków i okien; okna od dołu „pływają” nad ekranem. Kolory akcentów
   i czcionki bez zmian. Ustawienia → Wygląd: tło Grafit (domyślne), Morski albo z telefonu — zdjęcie z galerii,

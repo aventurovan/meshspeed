@@ -26,7 +26,7 @@ import { initObserwator, renderObserwator } from './ui-obserwator.js';
 import { initWyglad, renderWyglad, wallName } from './ui-wyglad.js';
 import { initWifiUi, renderPairWifi, renderUstWifi, wifiShort } from './ui-wifi.js';
 
-export const VERSION = '0.26.0';
+export const VERSION = '0.27.0';
 
 /* ---------- ikony (jedna ścieżka SVG każda) ---------- */
 const I = {
@@ -190,7 +190,7 @@ async function doConnect(dev) {
 
 /* ---------- Pulpit ---------- */
 const SHORTCUTS = [['discovery', 'Discovery'], ['advert', 'Advert'], ['trace', 'Trace'], ['widmo', 'Widmo'], ['mapa', 'Mapa'], ['repeatery', 'Repeatery']];
-$('shortcuts').innerHTML = SHORTCUTS.map(([k, l]) => `<button class="tile" data-sc="${k}">${icon(I[k])}${l}</button>`).join('');
+$('shortcuts').innerHTML = SHORTCUTS.map(([k, l]) => `<button class="tile sc-tile sc-${k}" data-sc="${k}">${icon(I[k])}<span>${l}</span></button>`).join('');
 $('shortcuts').addEventListener('click', (e) => {
   const b = e.target.closest('[data-sc]');
   if (!b) return;

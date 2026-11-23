@@ -25,7 +25,7 @@ try:
         pg.reload(); pg.wait_for_timeout(5000)
         pg.click('[data-sc=repeatery]'); pg.click('#rlList [data-rp] >> nth=0'); pg.wait_for_timeout(2500)
         print('AUTO-LOGIN:', pg.inner_text('#rpRole'), '|', pg.inner_text('#rpTiles')[:60].replace('\n', ' '))
-        pg.click('#tabs [data-go=wezly]'); pg.click('[data-nf="2"]'); pg.click('[data-tr] >> nth=0'); pg.wait_for_timeout(300); print('TRACE Z WĘZŁÓW OK:', pg.is_visible('#scr-trace'))
+        pg.click('#tabs [data-go=wezly]'); pg.click('[data-nf="2"]'); pg.click('#nodeList [data-cm] >> nth=0'); pg.wait_for_timeout(300); pg.click('#ctMain [data-tr]'); pg.wait_for_timeout(300); print('TRACE Z WĘZŁÓW OK:', pg.is_visible('#scr-trace'))
         b.close()
 finally: srv.terminate()
 print('BŁĘDY:', errors)

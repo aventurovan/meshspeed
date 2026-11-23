@@ -27,13 +27,16 @@ const pathTxt = (c) => (c.outPathLen < 0 ? 'flood' : c.outPathLen === 0 ? 'bezpo
 const matches = (o, q) => !q || (o.name || '').toLowerCase().includes(q) || o.pubKey.startsWith(q);
 const typeOk = (t) => filter === 'all' || String(t) === filter;
 
+const TYPE_CLS = { 1: 'tc', 2: 'tr', 3: 'tm', 4: 'ts' };
+const STAR_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 4l2.5 5 5.5.8-4 3.9.9 5.5-4.9-2.6-4.9 2.6.9-5.5-4-3.9 5.5-.8z"/></svg>';
+/* karta węzła: pełna nazwa, etykiety (typ, kod, trasa, SNR), czas advertu; akcje pod „⋯”.
+   Dotknięcie karty: repeater → ekran repeatera, kontakt i room → rozmowa. */
 function savedRow(c) {
   const fav = (c.flags & 1) === 1, heard = R.heard.get(nodeCode(c.pubKey, bytes()));
-  const act = c.type === 1 || c.type === 3 ? `<button class="n-act" data-dm="${c.pubKey}">Napisz</button>` : c.type === 2 ? `<button class="n-act" data-tr="${nodeCode(c.pubKey, bytes())}">Trace</button>` : '';
-  return `<div class="node${c.type === 2 || c.type === 3 ? ' click' : ''}"${c.type === 2 || c.type === 3 ? ` data-rp="${c.pubKey}"` : ''}>
-    <button class="fav${fav ? ' on' : ''}" data-fav="${c.pubKey}" aria-label="${fav ? 'Usuń z ulubionych' : 'Dodaj do ulubionych'}">${fav ? '★' : '☆'}</button>
-    <span class="code">${nodeCode(c.pubKey, bytes())}</span><span class="n-mid"><span class="n-name">${esc(c.name || 'bez nazwy')}</span>
-    <span class="n-sub">${esc(ADV_TYPE[c.type] || 'węzeł')} · advert ${c.lastAdvert ? ago(c.lastAdvert * 1000) : '—'} · ${pathTxt(c)}${heard ? ` · <span style="color:var(--good)">w zasięgu, SNR ${nf(heard.snr, 1)}</span>` : ''}</span></span>${act}<button class="n-more" data-cm="${c.pubKey}" aria-label="Opcje kontaktu">⋯</button></div>`;
+  const tap = c.type === 2 ? ` data-rp="${c.pubKey}"` : c.type === 1 || c.type === 3 || !c.type ? ` data-dm="${c.pubKey}"` : '';
+  return `<div class="node ncard${tap ? ' click' : ''}"${tap}>
+    <div class="nc-top"><span class="n-name">${esc(c.name || 'bez nazwy')}${fav ? ` <button class="nc-fav" data-fav="${c.pubKey}" aria-label="Usuń z ulubionych">${STAR_SVG}</button>` : ''}</span><button class="n-more" data-cm="${c.pubKey}" aria-label="Opcje węzła">⋯</button></div>
+    <div class="nc-tags"><span class="tag ${TYPE_CLS[c.type] || ''}">${esc(ADV_TYPE[c.type] || 'węzeł')}</span><span class="tag mono">${nodeCode(c.pubKey, bytes())}</span><span class="tag">${pathTxt(c)}</span>${heard ? `<span class="tag good">SNR ${nf(heard.snr, 1)}</span>` : ''}<span class="grow"></span><small>${c.lastAdvert ? ago(c.lastAdvert * 1000) : 'brak advertu'}</small></div></div>`;
 }
 const srvRep = (k) => M.reps.get(k.slice(0, 16));
 const heardName = (h) => h.name || (srvRep(h.pubKey) && srvRep(h.pubKey).name) || null;
@@ -85,7 +88,12 @@ function openContact(pk) {
   $('ctRows').innerHTML = rows.map(([k, v]) => `<div class="r"><span class="k">${k}</span><span class="v">${esc(v)}</span></div>`).join('');
   ctPath = null;
   renderCtTel(pk);
-  $('ctActs').innerHTML = `<button class="row-btn" data-ct="tel">Odśwież telemetrię z sieci</button><button class="row-btn" data-ct="route">Znajdź trasę</button><button class="row-btn" data-ct="share">Udostępnij kontakt (kod QR)</button><button class="row-btn" data-ct="advmap" id="ctAdvMap" hidden>Pokaż trasę advertu na mapie</button><button class="row-btn" data-ct="forget"${c.lastAdvert ? '' : ' disabled'}>Zapomnij ostatni advert</button><button class="row-btn danger" data-ct="del">Usuń z kontaktów radia</button>`;
+  const fav = (c.flags & 1) === 1;
+  $('ctMain').innerHTML = c.type === 2 ? `<button class="btn primary" data-tr="${nodeCode(c.pubKey, bytes())}">Trace</button>`
+    : c.type === 3 ? `<div class="grid2"><button class="btn primary" data-dm="${c.pubKey}">Wejdź</button><button class="btn" data-rp="${c.pubKey}">Zarządzaj</button></div>`
+      : c.type === 1 || !c.type ? `<button class="btn primary" data-dm="${c.pubKey}">Napisz</button>` : '';
+  $('ctActs').innerHTML = `<button class="row-btn" data-ct="fav">${fav ? 'Usuń z ulubionych' : 'Dodaj do ulubionych'}</button>`
+    + `<button class="row-btn" data-ct="tel">Odśwież telemetrię z sieci</button><button class="row-btn" data-ct="route">Znajdź trasę</button><button class="row-btn" data-ct="share">Udostępnij kontakt (kod QR)</button><button class="row-btn" data-ct="advmap" id="ctAdvMap" hidden>Pokaż trasę advertu na mapie</button><button class="row-btn" data-ct="forget"${c.lastAdvert ? '' : ' disabled'}>Zapomnij ostatni advert</button><button class="row-btn danger" data-ct="del">Usuń z kontaktów radia</button>`;
   $('ctHint').textContent = 'Zapomnij ostatni advert: użyj, gdy pozycja, nazwa albo trasa tego kontaktu przestały się aktualizować (np. po resecie zegara w jego radiu). Radio przyjmie wtedy jego następny advert.';
   sheets.open('sheetContact');
   loadAdvertPath(pk);
@@ -152,6 +160,7 @@ $('ctActs').addEventListener('click', async (e) => {
   if (!R.connected) return toast('Najpierw połącz radio');
   try {
     if (b.dataset.ct === 'share') return shareContact(c);
+    if (b.dataset.ct === 'fav') { await setFavourite(ctKey, !(c.flags & 1)); toast(c.flags & 1 ? 'Dodano do ulubionych' : 'Usunięto z ulubionych'); openContact(ctKey); renderWezly(); return; }
     if (b.dataset.ct === 'route') return findRoute(ctKey);
     if (b.dataset.ct === 'tel') { b.disabled = true; b.textContent = 'Pytam kontakt (do 30 s)…'; try { await telemetry(ctKey); toast('Telemetria odświeżona'); } catch (err) { toast(String(err.message).replace('repeater', 'kontakt')); } if (!$('sheetContact').hidden) { renderCtTel(ctKey); b.disabled = false; b.textContent = 'Odśwież telemetrię z sieci'; } return; }
     if (b.dataset.ct === 'advmap') { if (ctPath && ctPath.codes.length) { sheets.close(); sheets.trace(ctPath.codes, c.name); } return; }
