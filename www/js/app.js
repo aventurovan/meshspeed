@@ -23,10 +23,11 @@ import { initPairUi, pairErrorHelp } from './ui-pair.js';
 import { initSetupUi, shareContact } from './ui-setup.js';
 import { openConversation } from './ui-chat.js';
 import { initObserwator, renderObserwator } from './ui-obserwator.js';
+import { initSignal, renderSignal } from './signal.js';
 import { initWyglad, renderWyglad, wallName } from './ui-wyglad.js';
 import { initWifiUi, renderPairWifi, renderUstWifi, wifiShort } from './ui-wifi.js';
 
-export const VERSION = '0.28.0';
+export const VERSION = '0.28.1';
 
 /* ---------- ikony (jedna ścieżka SVG każda) ---------- */
 const I = {
@@ -72,7 +73,7 @@ function show(name, push = true) {
   if (name === 'bateria') renderBateria();
   if (name === 'czaty') renderCzaty();
   if (name === 'wezly') renderWezly();
-  if (name === 'ustczaty') { renderUstCzaty(); renderNotifSetting(); }
+  if (name === 'ustczaty') { renderUstCzaty(); renderNotifSetting(); renderSignal(); }
   if (name === 'kanaly') renderKanaly();
   if (name === 'wyglad') renderWyglad();
   if (name === 'ustwezly') renderUstWezly();
@@ -100,6 +101,7 @@ initExtraUi(show, (m) => toast(m));
 initToolsUi({ go: show, toast: (m) => toast(m), openAdvert: () => openSheet(), current: () => current });
 initRepeaterUi({ go: show, toast: (m) => toast(m), current: () => current });
 initWyglad({ toast: (m) => toast(m) });
+initSignal();
 initWidgets({ go: show, toast: (m) => toast(m) });
 initPairUi({ toast: (m) => toast(m), openSheet: (id) => { $('sheetBg').hidden = false; $(id).hidden = false; }, closeSheets: () => { closeSheets(); $('sheetBg').hidden = true; $('sheetPair').hidden = true; } });
 initSetupUi({ toast: (m) => toast(m), openConv: (k) => openConversation(k) });

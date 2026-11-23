@@ -1,5 +1,10 @@
 # MeshSpeed — historia zmian
 
+### 0.28.1 — dźwięk i wibracja przy wiadomości
+- Nowa wiadomość w niewyciszonej rozmowie (spoza archiwum) daje krótki dźwięk i wibrację, gdy aplikacja jest na ekranie.
+  W tle sygnał daje powiadomienie telefonu; na iPhonie powiadomienie ma teraz domyślny dźwięk systemu.
+  Ustawienia → Czaty → „Dźwięk i wibracja”: osobne przełączniki.
+
 ### 0.28.0 — widżety w nowym stylu, nazwa i zegar repeatera, poprawki ramek
 - Widżety systemowe w stylu aplikacji. Android: półprzezroczyste tło (60%), przez które widać tapetę, przycisk Discovery
   i liczniki w pomarańczowym szkle. iPhone: grafitowe tło z gradientem, liczniki w pomarańczowym szkle; pierścienie, logo

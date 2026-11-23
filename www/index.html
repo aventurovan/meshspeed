@@ -7,7 +7,7 @@
 <meta name="color-scheme" content="dark">
 <title>MeshSpeed</title>
 <link rel="stylesheet" href="vendor/leaflet.css">
-<link rel="stylesheet" href="css/app.css?v=0.28.0">
+<link rel="stylesheet" href="css/app.css?v=0.28.1">
 </head>
 <body>
 <div id="app">
@@ -321,6 +321,9 @@
       <span class="label">WYSYŁKA</span>
       <div class="card rows" id="sendOpts"></div>
       <p class="muted small">Każda dodatkowa próba zajmuje pasmo wszystkim w okolicy. „Anuluj” przy wiadomości przerywa kolejne próby; próby już nadanej przez radio nie da się cofnąć.</p>
+      <span class="label">DŹWIĘK I WIBRACJA</span>
+      <div class="card rows" id="signalOpts"></div>
+      <p class="muted small">Sygnał gra, gdy aplikacja jest na ekranie. W tle dźwięk i wibrację daje powiadomienie telefonu (ustawienia powiadomień systemu). Wyciszone rozmowy i archiwum są ciche.</p>
       <span class="label">LISTA I ROZMOWA</span>
       <div class="card rows" id="chatOpts"></div>
       <span class="label" id="notifLabel" hidden>POWIADOMIENIA (TELEFON I ANDROID AUTO)</span>
@@ -677,6 +680,6 @@
 <script src="vendor/bluetooth-le.js"></script>
 <script src="vendor/leaflet.js"></script>
 <script src="vendor/qrcode.js"></script>
-<script type="module" src="js/app.js?v=0.28.0"></script>
+<script type="module" src="js/app.js?v=0.28.1"></script>
 </body>
 </html>

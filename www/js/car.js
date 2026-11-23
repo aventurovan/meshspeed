@@ -101,7 +101,7 @@ async function notifyFor(m) {
   if (!conv) return;
   if (LN) { // iOS: jedno powiadomienie na rozmowę (nowsze zastępuje starsze)
     const body = conv.kind === 'ch' ? `${m.from}: ${m.text}` : m.text;
-    LN.schedule({ notifications: [{ id: convId(m.conv), title: conv.title || 'MeshSpeed', body, threadIdentifier: m.conv, extra: { conv: m.conv } }] }).catch(() => {});
+    LN.schedule({ notifications: [{ id: convId(m.conv), title: conv.title || 'MeshSpeed', body, threadIdentifier: m.conv, sound: 'default', extra: { conv: m.conv } }] }).catch(() => {});
     return;
   }
   if (!Car) return;
