@@ -23,8 +23,8 @@ const cut = (s, n) => { s = String(s || '').replace(/\s+/g, ' ').trim(); return 
 export function widgetState() {
   const convs = sortedConvs();
   let unread = 0;
-  for (const c of convs) if (!c.muted) unread += c.unread || 0;
-  const lastIn = convs.find((c) => !c.muted && c.lastText && c.lastFrom !== 'Ty');
+  for (const c of convs) if (!c.muted && !c.archived) unread += c.unread || 0;
+  const lastIn = convs.find((c) => !c.muted && !c.archived && c.lastText && c.lastFrom !== 'Ty');
   const la = R.lastAdvert;
   const mv = R.battMv;
   return {
@@ -42,7 +42,7 @@ export function widgetState() {
     adv: la ? `${la.name || la.code}${la.snr != null ? ` · ${String(la.snr.toFixed(1)).replace('.', ',')} dB` : ''}` : '',
     advTs: la ? la.ts : 0,
     discovery: !!D.running,
-    convs: convs.slice(0, 4).map((c) => ({
+    convs: convs.filter((c) => !c.archived).slice(0, 4).map((c) => ({
       key: c.key, title: cut(c.title || '', 28), kind: c.kind,
       text: cut(c.lastText ? (c.kind === 'ch' && c.lastFrom ? `${c.lastFrom}: ` : '') + c.lastText : '', 60),
       time: hhmm(c.lastTs), unread: c.muted ? 0 : c.unread || 0,

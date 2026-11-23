@@ -359,6 +359,12 @@ export async function setMuted(key, on) {
 }
 
 /* usunięcie rozmowy: kanał — z radia i z telefonu; prywatna / room — historia z telefonu */
+/* archiwum: rozmowa znika z listy Czaty i nie wysyła powiadomień; wiadomości dalej się zapisują, kanał zostaje w radiu */
+export async function setArchived(key, on) {
+  const c = C.convs.get(key);
+  if (!c) return;
+  c.archived = !!on; await db.putConv(c); chat.emit('convs');
+}
 export async function deleteConversation(key) {
   const c = C.convs.get(key);
   if (!c) return;
@@ -392,6 +398,17 @@ export async function sendText(conv, text) {
   return deliver(conv, m);
 }
 
+/* ustawienia wysyłki: liczba prób wiadomości prywatnej (1–5), ostatnia próba floodem, jedno ponowienie na kanale bez powtórzenia */
+export const sendOpts = () => { const o = { tries: 3, lastFlood: true, chRetry: false, ...store.get('sendOpts', {}) }; o.tries = Math.max(1, Math.min(5, o.tries | 0 || 3)); return o; };
+const waiting = new Map(); // id wiadomości → kod ACK, na który czeka trwająca próba
+/* „Anuluj”: przerywa czekanie i kolejne próby; próby już nadanej przez radio nie da się cofnąć */
+export function cancelSend(m) {
+  if (!m || (m.status !== 'sending' && m.status !== 'retry')) return false;
+  m.cancel = true;
+  const w = acks.get(waiting.get(m.id));
+  if (w) { acks.delete(waiting.get(m.id)); w.res(null); }
+  return true;
+}
 /* wysyłka (także ponowna) istniejącej wiadomości */
 async function deliver(conv, m) {
   const text = m.text, ts = m.sentTs;
@@ -403,26 +420,48 @@ async function deliver(conv, m) {
     try {
       const r = await ask(Uint8Array.of(3, 0, conv.idx, ...tsb, ...enc.encode(text)), [RESP.OK, RESP.ERR], 4000);
       m.status = r[0] === RESP.OK ? 'sent' : 'failed';
-      if (ch && m.status === 'sent') pendingEcho.push({ hash: ch.hash, at: Date.now(), msg: m });
+      if (ch && m.status === 'sent') {
+        pendingEcho.push({ hash: ch.hash, at: Date.now(), msg: m });
+        // nikt nie powtórzył przez 10 s → jedna powtórka tej samej ramki (repeatery, które ją już słyszały, pominą duplikat)
+        if (sendOpts().chRetry && !m.retried) setTimeout(async () => {
+          if (m.status !== 'sent' || m.rx || !R.connected || C.channels.get(conv.idx) !== ch) return;
+          m.retried = true;
+          try { const r2 = await ask(Uint8Array.of(3, 0, conv.idx, ...tsb, ...enc.encode(text)), [RESP.OK, RESP.ERR], 4000); if (r2[0] === RESP.OK) pendingEcho.push({ hash: ch.hash, at: Date.now(), msg: m }); } catch { /* zostaje „wysłano” */ }
+          saveSoon(m);
+        }, 10000);
+      }
     } catch { m.status = 'failed'; }
     saveSoon(m);
     return m;
   }
 
-  // wiadomość prywatna: do 3 prób, każda czeka na potwierdzenie odbiorcy
+  // wiadomość prywatna: kilka prób (ustawienie), każda czeka na potwierdzenie odbiorcy
   const prefix = conv.pubKey.slice(0, 12).match(/../g).map((x) => parseInt(x, 16));
-  for (let attempt = 0; attempt < 3; attempt++) {
+  const o = sendOpts(), N = o.tries;
+  m.tries = N; m.cancel = false;
+  for (let attempt = 0; attempt < N; attempt++) {
+    if (m.cancel) break;
     m.attempt = attempt + 1; m.status = 'sending'; saveSoon(m);
+    // ostatnia próba floodem: kasujemy zapisaną trasę, radio wyśle do wszystkich repeaterów i samo ustali nową
+    if (o.lastFlood && N > 1 && attempt === N - 1 && m.flood === false) {
+      try { await ask(Uint8Array.of(13, ...conv.pubKey.match(/../g).map((x) => parseInt(x, 16))), [RESP.OK, RESP.ERR], 3000); const c = R.contacts.get(conv.pubKey); if (c) c.outPathLen = -1; } catch { /* starsze radio */ }
+      if (m.cancel) break;
+    }
     let r;
-    try { r = await ask(Uint8Array.of(2, 0, attempt, ...tsb, ...prefix, ...enc.encode(text)), [RESP.SENT, RESP.ERR], 5000); }
+    try { r = await ask(Uint8Array.of(2, 0, Math.min(attempt, 3), ...tsb, ...prefix, ...enc.encode(text)), [RESP.SENT, RESP.ERR], 5000); }
     catch { continue; }
     if (r[0] !== RESP.SENT) { m.status = 'failed'; break; }
     const ack = hex(r.subarray(2, 6)), wait = Math.max(8000, Math.min(40000, new DataView(r.buffer, r.byteOffset).getUint32(6, true) * 1.3));
     m.flood = r[1] === 1;
-    const got = await new Promise((res) => { acks.set(ack, { res }); setTimeout(() => { if (acks.delete(ack)) res(null); }, wait); });
+    waiting.set(m.id, ack);
+    const got = await new Promise((res) => { const w = { res }; acks.set(ack, w); setTimeout(() => { if (acks.get(ack) === w) { acks.delete(ack); res(null); } }, wait); });
+    waiting.delete(m.id);
     if (got != null) { m.status = 'delivered'; m.rtt = got; break; }
-    m.status = attempt < 2 ? 'retry' : 'failed';
+    if (m.cancel) break;
+    m.status = attempt < N - 1 ? 'retry' : 'failed';
   }
+  if (m.cancel && m.status !== 'delivered') m.status = 'cancelled';
+  m.cancel = false;
   saveSoon(m);
   return m;
 }

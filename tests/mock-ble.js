@@ -123,6 +123,8 @@
         setTimeout(() => emit && emit(Uint8Array.from([0x87, 0, ...k.slice(0, 6), ...st])), 700); break; }
       case 39: { const k = [...b.slice(4, 36)]; out([6, 0, 5, 6, 7, 8, ...le32(3000)]);
         setTimeout(() => emit && emit(Uint8Array.from([0x8b, 0, ...k.slice(0, 6), 1, 116, 0x01, 0x9c, 2, 103, 0x00, 0xd7, 2, 104, 0x82])), 700); break; }
+      case 52: { const k = [...b.slice(2, 34)]; out([6, 1, 4, 4, 4, 4, ...le32(3000)]); window.__disc = (window.__disc || 0) + 1;
+        if (!window.__noPath) setTimeout(() => emit && emit(Uint8Array.from([0x8d, 0, ...k.slice(0, 6), (1 << 6) | 2, 0xa3, 0xf1, 0x7c, 0x02, (1 << 6) | 3, 0x7c, 0x02, 0x19, 0xbe, 0xa3, 0xf1])), 600); break; }
       case 50: { const tag = [9, 9, 9, (b[36] + 1) & 255]; out([6, 0, ...tag, ...le32(3000)]);
         const off = b[36] | (b[37] << 8), total = 20, n = Math.max(0, Math.min(14, total - off));
         const e = (c, ago, snr) => [...c.k.slice(0, 4), ...le32(ago), snr & 255];
@@ -133,7 +135,7 @@
       case 2: if (b[1] === 1) { out([6, 0, 1, 1, 1, 1, ...le32(3000)]); const cmdTxt = new TextDecoder().decode(b.slice(13)), pre = [...b.slice(7, 13)];
           const ans = { 'get radio': '> 869.618,62.5,6,8', ver: '> v1.17.1 (14 Aug 2026)', advert: '> OK - Advert sent', reboot: '> OK', filter: 'on; rules 0/32; chans 1/32; ratelimit advert 0h; cache 0/512; limiter 0; aborted 0', 'filter chan': '0:Public:11', 'filter key': 'keys 0/16; priv off' }[cmdTxt] || '> ??: ' + cmdTxt;
           setTimeout(() => { queue.push([16, 30, 0, 0, ...pre, 0, 1, ...le32(now()), ...enc.encode(ans)]); if (!window.__noPush) emit && emit(Uint8Array.from([0x83])); }, 600); break; }
-      { const ack = [0xde, 0xad, 0xbe, b[2] + 1]; out([6, 0, ...ack, ...le32(5000)]); if (b[2] >= 1) setTimeout(() => emit && emit(Uint8Array.from([0x82, ...ack, ...le32(2300)])), 400); window.__dmAttempts = b[2] + 1; break; }
+      { const ack = [0xde, 0xad, 0xbe, b[2] + 1]; out([6, 0, ...ack, ...le32(5000)]); if (b[2] >= 1 && !window.__dmNoAck) setTimeout(() => emit && emit(Uint8Array.from([0x82, ...ack, ...le32(2300)])), 400); window.__dmAttempts = b[2] + 1; window.__dmSends = (window.__dmSends || 0) + 1; break; }
       default: out([1, 1]);
     }
   }

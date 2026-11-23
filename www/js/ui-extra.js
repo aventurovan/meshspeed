@@ -16,7 +16,7 @@ let go = () => {}, toast = (m) => alert(m);
 export function initExtraUi(navigate, toastFn) { go = navigate; toast = toastFn; }
 
 /* ---------- arkusze ---------- */
-const SHEETS = ['sheetSetup', 'sheetQr', 'sheetShareCfg', 'sheetChannel', 'sheetNewChat', 'sheetContact', 'sheetPair', 'sheetWifi', 'sheetDmFind', 'sheetMsg', 'sheetQuick', 'sheetPick', 'sheetWidgets', 'sheetDump', 'sheetSf8'];
+const SHEETS = ['sheetConv', 'sheetRoute', 'sheetSetup', 'sheetQr', 'sheetShareCfg', 'sheetChannel', 'sheetNewChat', 'sheetContact', 'sheetPair', 'sheetWifi', 'sheetDmFind', 'sheetMsg', 'sheetQuick', 'sheetPick', 'sheetWidgets', 'sheetDump', 'sheetSf8'];
 export function openSheet(id) { SHEETS.forEach((s) => { $(s).hidden = s !== id; }); $('sheetBg').hidden = false; }
 export function closeSheets() { SHEETS.forEach((s) => { $(s).hidden = true; }); $('sheetBg').hidden = true; $('sheetAdvert').hidden = true; }
 initChatSheets({ open: openSheet, close: closeSheets });
@@ -101,7 +101,7 @@ function openMsgSheet(m) {
   $('smReacts').innerHTML = m.mine ? '' : REACTS.map((r) => `<button data-react="${r}" aria-label="Reakcja ${r}">${r}</button>`).join('');
   const hops = m.direct ? 'trasa stała' : m.hops == null ? '—' : m.hops === 0 ? 'bezp.' : String(m.hops);
   const det = m.mine
-    ? [['Wysłano', tm(m.ts)], ['Stan', { sending: 'wysyłam', retry: 'ponawiam', sent: 'wysłano', heard: 'powtórzone', delivered: 'doręczono', failed: 'nie doręczono' }[m.status] || '—'],
+    ? [['Wysłano', tm(m.ts)], ['Stan', { sending: 'wysyłam', retry: 'ponawiam', cancelled: 'anulowano', sent: 'wysłano', heard: 'powtórzone', delivered: 'doręczono', failed: 'nie doręczono' }[m.status] || '—'],
       [conv.kind === 'ch' ? 'Powtórzenia' : 'Próby', conv.kind === 'ch' ? '×' + (m.rx || 0) : String(m.attempt || 1)]]
     : [['Przeskoki', hops], ['SNR', m.snr != null ? nf(m.snr, 1) + ' dB' : '—'], ['Hash ścieżki', m.hs ? `${m.hs} ${plural(m.hs, 'bajt', 'bajty', 'bajtów')}` : '—'],
       ['Odebrano', '×' + (m.rx || 1)], ['Wysłano', m.sentTs ? tm(m.sentTs * 1000) : '—'], ['Dotarło', tm(m.ts)]];
@@ -112,7 +112,7 @@ function openMsgSheet(m) {
     acts.push(['mention', `Wspomnij (@${m.from})`]);
     if (conv.kind !== 'dm') acts.push(['dm', 'Napisz prywatnie']);
   }
-  if (m.mine && (m.status === 'failed' || (m.status === 'sent' && !m.rx && Date.now() - m.ts > 15000))) acts.push(['resend', 'Wyślij ponownie']);
+  if (m.mine && (m.status === 'failed' || m.status === 'cancelled' || (m.status === 'sent' && !m.rx && Date.now() - m.ts > 15000))) acts.push(['resend', 'Wyślij ponownie']);
   acts.push(['copy', 'Kopiuj'], ['forward', 'Przekaż dalej']);
   if (m.path && m.path.length) acts.push(['revpath', 'Kopiuj trasę odwrotną']);
   if (!m.mine) acts.push(['block', blk ? 'Odblokuj nadawcę' : 'Zablokuj nadawcę']);

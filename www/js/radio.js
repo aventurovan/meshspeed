@@ -245,6 +245,35 @@ export async function getAdvertPath(pk) {
   for (let i = 0; i < hops && 6 + (i + 1) * hs <= b.length; i++) codes.push(Array.from(b.subarray(6 + i * hs, 6 + (i + 1) * hs), (x) => x.toString(16).padStart(2, '0')).join(''));
   return { ts, codes };
 }
+/* „Znajdź trasę”: zapytanie floodem do kontaktu (CMD 52); odpowiedź 0x8D niesie trasę do kontaktu i trasę powrotną */
+const readPath = (b, at) => {
+  const pl = b[at]; if (pl === undefined || pl === 0xff) return { pl: 0xff, codes: [], bytes: new Uint8Array(0), next: at + 1 };
+  const hs = (pl >> 6) + 1, hops = pl & 63, codes = [];
+  for (let i = 0; i < hops && at + 1 + (i + 1) * hs <= b.length; i++) codes.push(Array.from(b.subarray(at + 1 + i * hs, at + 1 + (i + 1) * hs), (x) => x.toString(16).padStart(2, '0')).join(''));
+  return { pl, codes, bytes: b.slice(at + 1, at + 1 + hops * hs), next: at + 1 + hops * hs };
+};
+export async function discoverPath(pk) {
+  if (!R.connected) throw new Error('radio rozłączone');
+  const t0 = Date.now();
+  const r = await ask(Uint8Array.of(52, 0, ...keyB(pk)), [RESP.SENT, RESP.ERR], 5000);
+  if (r[0] !== RESP.SENT) throw new Error(r[1] === 2 ? 'radio nie zna tego kontaktu' : 'radio odrzuciło polecenie');
+  const est = new DataView(r.buffer, r.byteOffset).getUint32(6, true);
+  let b;
+  try { b = await waitFrame((x) => x[0] === 0x8d && Array.from(x.subarray(2, 8), (v) => v.toString(16).padStart(2, '0')).join('') === pk.slice(0, 12), Math.max(10000, Math.min(30000, est * 2 + 4000))); }
+  catch { throw new Error('kontakt nie odpowiedział — jest poza zasięgiem albo wyłączony'); }
+  const out = readPath(b, 8), back = readPath(b, out.next);
+  return { ms: Date.now() - t0, out, back };
+}
+/* zapisanie znalezionej trasy w kontakcie radia (CMD 9 z tą samą ramką kontaktu i nową trasą) */
+export async function savePath(pk, path) {
+  const c = R.contacts.get(pk);
+  if (!c || !c.raw || c.raw.length < 136) throw new Error('brak kontaktu w radiu');
+  if (path.bytes.length > 64) throw new Error('trasa jest za długa');
+  const f = c.raw.slice(); f[0] = 9; f[35] = path.pl; f.fill(0, 36, 100); f.set(path.bytes, 36);
+  const r = await ask(f, [RESP.OK, RESP.ERR], 4000);
+  if (r[0] !== RESP.OK) throw new Error('radio nie zapisało trasy');
+  c.raw = Uint8Array.of(3, ...f.subarray(1)); c.outPathLen = path.pl === 0xff ? -1 : path.pl; changed();
+}
 /* Dodanie kontaktu z linku / kodu QR (klucz publiczny, nazwa, typ) — trasa flood, bez pozycji. */
 export async function addContactManual(pk, name, type = 1) {
   pk = String(pk || '').toLowerCase();

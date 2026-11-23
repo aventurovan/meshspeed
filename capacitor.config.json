@@ -2,14 +2,14 @@
   "appId": "pl.meshcoresouth.meshspeed",
   "appName": "MeshSpeed",
   "webDir": "www",
-  "backgroundColor": "#111A16",
+  "backgroundColor": "#0D0F12",
   "android": {
     "allowMixedContent": false,
-    "backgroundColor": "#111A16",
+    "backgroundColor": "#0D0F12",
     "useLegacyBridge": true
   },
   "ios": {
-    "backgroundColor": "#111A16",
+    "backgroundColor": "#0D0F12",
     "contentInset": "never"
   },
   "plugins": {

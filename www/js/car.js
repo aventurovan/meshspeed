@@ -90,7 +90,7 @@ function wantNotify(m) {
   if (m.mine) return null;
   const mode = store.get('notifMode', 'all');
   const conv = C.convs.get(m.conv);
-  if (!conv || mode === 'off' || conv.muted) return null; // wyciszona rozmowa — bez powiadomień
+  if (!conv || mode === 'off' || conv.muted || conv.archived) return null; // wyciszona rozmowa — bez powiadomień
   const mention = R.self && m.text.includes('@[' + R.self.name + ']');
   if (mode === 'dm' && conv.kind === 'ch' && !mention) return null;
   if (!document.hidden && openConvKey() === m.conv) return null; // rozmowa jest otwarta na ekranie

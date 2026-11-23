@@ -1,5 +1,21 @@
 # MeshSpeed — historia zmian
 
+### 0.26.0 — nowy wygląd (szkło), archiwum, próby wysyłki, Znajdź trasę, Obserwator
+- Nowy wygląd: półprzezroczyste szkło kart, pasków i okien; okna od dołu „pływają” nad ekranem. Kolory akcentów
+  i czcionki bez zmian. Ustawienia → Wygląd: tło Grafit (domyślne), Morski albo z telefonu — zdjęcie z galerii,
+  a na Androidzie także tapeta telefonu; przyciemnienie tła z telefonu (domyślnie 40%).
+- Archiwum rozmów: przytrzymaj rozmowę na liście → „Przenieś do archiwum”. Rozmowa znika z Czatów i nie wysyła
+  powiadomień, wiadomości dalej się zapisują, a wiersz „Archiwum” pokazuje licznik nowych. W tym samym oknie
+  wyciszenie i usunięcie rozmowy.
+- Wiadomości prywatne: liczba prób do ustawienia (1–5, domyślnie 3), ostatnia próba floodem (kasuje zapisaną trasę),
+  licznik „Próba 2 z 3” i przycisk „Anuluj” pod wiadomością; po anulowaniu „Wyślij ponownie”.
+  Kanały: opcjonalne jedno ponowienie, gdy przez 10 s żaden repeater nie powtórzył wiadomości (domyślnie wyłączone).
+- Kontakt („⋯”): telemetria zapisana w telefonie pokazuje się od razu, „Odśwież telemetrię z sieci” pyta kontakt.
+- Kontakt → „Znajdź trasę”: trasa do kontaktu i powrotna z nazwami repeaterów, zapis trasy w radiu, podgląd na mapie.
+- Narzędzia → Obserwator: pakiety usłyszane przez Twoje radio na żywo na mapie (adverty, kanały, prywatne, inne),
+  filtr, pauza i szczegóły wybranego pakietu. Niejednoznaczny kod repeatera = linia przerywana (trasa przybliżona).
+- Poprawka: potwierdzenie doręczenia nie gubi się, gdy radio powtórzy ten sam kod ACK po anulowanej próbie.
+
 ### 0.25.0 — konfiguracja z kodu QR
 - Konfiguracja sieci jednym kodem: plik `setup/sf6.json` na stronie (kanały Public, #test, #bot, #sf6 i preset SF6), strona
   meshcoresouth.pl/meshspeed/setup/ z kodem QR i przyciskiem „Otwórz w MeshSpeed”. Aplikacja pokazuje listę zmian i zapisuje

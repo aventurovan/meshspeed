@@ -22,9 +22,11 @@ import { initWidgets } from './widgets.js';
 import { initPairUi, pairErrorHelp } from './ui-pair.js';
 import { initSetupUi, shareContact } from './ui-setup.js';
 import { openConversation } from './ui-chat.js';
+import { initObserwator, renderObserwator } from './ui-obserwator.js';
+import { initWyglad, renderWyglad, wallName } from './ui-wyglad.js';
 import { initWifiUi, renderPairWifi, renderUstWifi, wifiShort } from './ui-wifi.js';
 
-export const VERSION = '0.25.0';
+export const VERSION = '0.26.0';
 
 /* ---------- ikony (jedna ścieżka SVG każda) ---------- */
 const I = {
@@ -72,6 +74,7 @@ function show(name, push = true) {
   if (name === 'wezly') renderWezly();
   if (name === 'ustczaty') { renderUstCzaty(); renderNotifSetting(); }
   if (name === 'kanaly') renderKanaly();
+  if (name === 'wyglad') renderWyglad();
   if (name === 'ustwezly') renderUstWezly();
   if (name === 'ustnarz') renderUstNarz();
   if (name === 'narzedzia') renderNarzedzia();
@@ -82,6 +85,7 @@ function show(name, push = true) {
   if (name === 'repeater') renderRepeater();
   if (name === 'mapper') { renderMapper(); setTimeout(checkOnMapper, 600); } else leaveMapper();
   if (name === 'los') renderLos();
+  if (name === 'obserwator') renderObserwator();
   if (name === 'dostosuj') renderEdit();
   if (name === 'zrzut') renderZrzut();
   if (name === 'radio') renderRadio();
@@ -95,6 +99,7 @@ initChatUi(show);
 initExtraUi(show, (m) => toast(m));
 initToolsUi({ go: show, toast: (m) => toast(m), openAdvert: () => openSheet(), current: () => current });
 initRepeaterUi({ go: show, toast: (m) => toast(m), current: () => current });
+initWyglad({ toast: (m) => toast(m) });
 initWidgets({ go: show, toast: (m) => toast(m) });
 initPairUi({ toast: (m) => toast(m), openSheet: (id) => { $('sheetBg').hidden = false; $(id).hidden = false; }, closeSheets: () => { closeSheets(); $('sheetBg').hidden = true; $('sheetPair').hidden = true; } });
 initSetupUi({ toast: (m) => toast(m), openConv: (k) => openConversation(k) });
@@ -102,6 +107,7 @@ document.addEventListener('click', (e) => { if (e.target.id === 'uiShareMe') { i
 initWifiUi({ go: show, toast: (m) => toast(m), openSheet: (id) => { $('sheetBg').hidden = false; $(id).hidden = false; }, closeSheets: () => { closeSheets(); $('sheetBg').hidden = true; $('sheetWifi').hidden = true; } });
 initMapperUi({ toast: (m) => toast(m), current: () => current });
 initNodesUi({ toast: (m) => toast(m), current: () => current });
+initObserwator({ toast: (m) => toast(m), current: () => current });
 initLosUi({ toast: (m) => toast(m), current: () => current });
 initDash({ go: show, toast: (m) => toast(m), current: () => current });
 initTrackerUi({ toast: (m) => toast(m), current: () => current, go: show });
@@ -290,6 +296,7 @@ function renderSettings() {
   const stTxt = st === 'on' ? 'połączono' : st === 'off' ? 'rozłączono' : 'łączenie…';
   $('stConn').textContent = `${(s && s.name) || (ble.device && ble.device.name) || store.get('device', {}).name || 'brak radia'} · ${stTxt} · ${(ble.device || store.get('device', {})).tcp ? 'WiFi' : 'Bluetooth'}`;
   $('stRadio').textContent = s ? presetName(s) : '';
+  $('stWall').textContent = wallName();
   $('stBatt').textContent = R.battMv ? `${battPct(R.battMv)}%` : '';
   $('stFw').textContent = (d && d.version) || '';
   $('stRpt').textContent = String((store.get('myRpt', []) || []).length || '');

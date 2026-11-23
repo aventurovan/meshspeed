@@ -117,6 +117,28 @@ public class MeshCarPlugin extends Plugin {
         call.resolve();
     }
 
+    /** tło aplikacji = tapeta telefonu: okno i WebView przezroczyste, system rysuje tapetę pod spodem */
+    @PluginMethod public void wallpaper(PluginCall call) {
+        final boolean on = call.getBoolean("on", false);
+        getActivity().runOnUiThread(() -> {
+            try {
+                android.view.Window w = getActivity().getWindow();
+                android.view.View v = getBridge().getWebView();
+                if (on) {
+                    w.setFormat(android.graphics.PixelFormat.TRANSLUCENT);
+                    w.addFlags(android.view.WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER);
+                    w.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT));
+                    v.setBackgroundColor(android.graphics.Color.TRANSPARENT);
+                } else {
+                    w.clearFlags(android.view.WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER);
+                    w.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0xFF0D0F12));
+                    v.setBackgroundColor(0xFF0D0F12);
+                }
+            } catch (Throwable ignored) { /* zostaje zwykłe tło */ }
+        });
+        call.resolve();
+    }
+
     /** stan dla widżetów, stałego powiadomienia i kafelków */
     @PluginMethod public void widgets(PluginCall call) {
         try { WidgetState.set(getContext(), new JSONObject(call.getData().toString())); } catch (Exception ignored) {}

@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#111A16">
+<meta name="theme-color" content="#0D0F12">
 <meta name="color-scheme" content="dark">
 <title>MeshSpeed</title>
 <link rel="stylesheet" href="vendor/leaflet.css">
-<link rel="stylesheet" href="css/app.css?v=0.25.0">
+<link rel="stylesheet" href="css/app.css?v=0.26.0">
 </head>
 <body>
 <div id="app">
@@ -162,6 +162,7 @@
       </div>
       <span class="label">APLIKACJA</span>
       <div class="card rows sgroup">
+        <button class="srow" data-go="wyglad"><span class="sic" style="background:#8A94A6"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16v12H4zM4 15l4-4 4 4 3-3 5 5"/></svg></span><span class="sn">Wygląd</span><span class="sv" id="stWall">Grafit</span><span class="chev" aria-hidden="true">›</span></button>
         <button class="srow" data-go="ustczaty"><span class="sic" style="background:#3B82F6"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg></span><span class="sn">Czaty</span><span class="sv" id="stChat">hopy, trasa, odbiory</span><span class="chev" aria-hidden="true">›</span></button>
         <button class="srow" data-go="ustnarz"><span class="sic" style="background:#B04ED8"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h3l3-7 4 14 3-7h5"/></svg></span><span class="sn">Narzędzia i widmo</span><span class="sv" id="stNarz">discovery, szum</span><span class="chev" aria-hidden="true">›</span></button>
         <button class="srow" data-go="repeatery"><span class="sic" style="background:#F0954A"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v16M8 7a5 5 0 0 0 0 8M16 7a5 5 0 0 1 0 8"/></svg></span><span class="sn">Moje repeatery</span><span class="sv" id="stRpt"></span><span class="chev" aria-hidden="true">›</span></button>
@@ -291,6 +292,25 @@
   </section>
 
   <!-- ===== Ustawienia → Czaty ===== -->
+  <section class="screen" id="scr-wyglad" hidden>
+    <header class="bar"><button class="back" data-go="back" aria-label="Wróć"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1>Wygląd</h1></header>
+    <div class="scroll pad">
+      <span class="label">TŁO APLIKACJI</span>
+      <div class="walls" id="wallOpts">
+        <button class="wall-opt" data-wall="grafit"><i id="wallThG"></i>Grafit</button>
+        <button class="wall-opt" data-wall="morski"><i id="wallThM"></i>Morski</button>
+        <button class="wall-opt" data-wall="phone"><i id="wallThP"></i>Z telefonu</button>
+      </div>
+      <span class="label">TŁO Z TELEFONU</span>
+      <div class="card rows">
+        <button class="srow" id="wallPick"><span class="sn">Wybierz zdjęcie z galerii</span><span class="chev" aria-hidden="true">›</span></button>
+        <div class="r" id="wallTapRow" hidden><span class="k">Użyj tapety telefonu<small>zamiast zdjęcia; tylko Android</small></span><button class="switch" id="wallTap" role="switch" aria-checked="false" aria-label="Użyj tapety telefonu"><i></i></button></div>
+        <div class="r"><span class="k">Przyciemnienie <small id="wallDimV">40%</small></span><input class="range" type="range" id="wallDim" min="0" max="80" step="5" value="40" aria-label="Przyciemnienie tła z telefonu"></div>
+      </div>
+      <input type="file" id="wallFile" accept="image/*" hidden>
+      <p class="muted small">Szkło okien i kart jest takie samo przy każdym tle. Przyciemnienie działa na zdjęcie i tapetę, żeby tekst był czytelny. Zdjęcie zostaje tylko w tym telefonie.</p>
+    </div>
+  </section>
   <section class="screen" id="scr-ustczaty" hidden>
     <header class="bar"><button class="back" data-go="back" aria-label="Wróć"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1>Czaty</h1></header>
     <div class="scroll pad">
@@ -298,6 +318,9 @@
       <div class="card"><div class="msg"><span class="who">Jacek</span><div class="bubble">Ktoś słyszy z okolic Skrzycznego?</div><div class="meta" id="metaPreview"></div></div></div>
       <span class="label">POKAZUJ POD WIADOMOŚCIĄ</span>
       <div class="card rows" id="metaToggles"></div>
+      <span class="label">WYSYŁKA</span>
+      <div class="card rows" id="sendOpts"></div>
+      <p class="muted small">Każda dodatkowa próba zajmuje pasmo wszystkim w okolicy. „Anuluj” przy wiadomości przerywa kolejne próby; próby już nadanej przez radio nie da się cofnąć.</p>
       <span class="label">LISTA I ROZMOWA</span>
       <div class="card rows" id="chatOpts"></div>
       <span class="label" id="notifLabel" hidden>POWIADOMIENIA (TELEFON I ANDROID AUTO)</span>
@@ -410,6 +433,16 @@
   </section>
 
   <!-- ===== LOS do repeatera ===== -->
+  <section class="screen" id="scr-obserwator" hidden>
+    <header class="bar"><button class="back" data-go="back" aria-label="Wróć"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><div class="bar-t"><h1>Obserwator</h1><span class="sub" id="obSub"></span></div><button class="icon-btn" id="obPause" style="margin-left:auto" aria-label="Wstrzymaj"></button></header>
+    <div class="chips ob-chips" id="obChips"></div>
+    <div class="map-wrap"><div class="map map-full" id="obMap"></div>
+      <div class="ob-legend" aria-hidden="true"><span><i style="background:#6CB6FF"></i>advert</span><span><i style="background:#FF9F43"></i>kanał</span><span><i style="background:#6FD3A4"></i>prywatna</span><span><i style="background:#B4BBC4"></i>inne</span></div></div>
+    <section class="tool-panel scroll" id="obPanel"><button class="tp-toggle" data-tp="obPanel" aria-expanded="true"><span class="tp-grip"></span><span class="tp-lbl">Schowaj panel</span></button>
+      <div id="obList" class="ob-list"></div>
+      <p class="muted small">Widać tylko pakiety, które usłyszało Twoje radio. Linia łączy repeatery z trasy pakietu, jeśli znamy ich pozycję z advertów.</p>
+    </section>
+  </section>
   <section class="screen" id="scr-los" hidden>
     <header class="bar"><button class="back" data-go="back" aria-label="Wróć"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><div class="bar-t"><h1>LOS do repeatera</h1><span class="sub" id="losSub">wybierz repeater, potem zaznaczaj punkty na mapie</span></div></header>
     <div class="map-wrap"><div class="map map-full" id="losMap"></div></div>
@@ -562,6 +595,12 @@
   <div class="card rows" id="chRows"></div>
   <div class="card rows" id="chActs"></div>
 </div>
+<div class="sheet" id="sheetConv" hidden role="dialog" aria-label="Opcje rozmowy">
+  <div class="handle"></div>
+  <h2 id="cvName"></h2>
+  <p class="muted small" id="cvSub"></p>
+  <div class="card rows" id="cvActs"></div>
+</div>
 <div class="sheet" id="sheetNewChat" hidden role="dialog" aria-label="Nowa rozmowa">
   <div class="handle"></div>
   <h2>Nowa rozmowa</h2>
@@ -572,8 +611,17 @@
   <div class="handle"></div>
   <h2 id="ctName"></h2>
   <div class="card rows" id="ctRows"></div>
+  <div id="ctTel" hidden></div>
   <div class="card rows" id="ctActs"></div>
   <p class="muted small" id="ctHint"></p>
+</div>
+<div class="sheet" id="sheetRoute" hidden role="dialog" aria-label="Znajdź trasę">
+  <div class="handle"></div>
+  <h2>Znajdź trasę</h2>
+  <p class="muted small" id="rtSub"></p>
+  <div id="rtBody" class="rt-body"></div>
+  <div id="rtActs" class="rt-acts" hidden><button class="btn primary" id="rtSave">Zapisz trasę w radiu</button><div class="grid2"><button class="btn" id="rtMap">Pokaż na mapie</button><button class="btn" id="rtAgain">Szukaj ponownie</button></div></div>
+  <p class="muted small">Zapytanie idzie floodem przez całą sieć, więc używaj go z umiarem.</p>
 </div>
 <div class="sheet" id="sheetPair" hidden role="dialog" aria-label="Problem z połączeniem">
   <div class="handle"></div>
@@ -628,6 +676,6 @@
 <script src="vendor/bluetooth-le.js"></script>
 <script src="vendor/leaflet.js"></script>
 <script src="vendor/qrcode.js"></script>
-<script type="module" src="js/app.js?v=0.25.0"></script>
+<script type="module" src="js/app.js?v=0.26.0"></script>
 </body>
 </html>
