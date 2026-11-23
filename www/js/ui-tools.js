@@ -57,12 +57,6 @@ $('toolTiles').addEventListener('click', (e) => {
 });
 
 export function renderNarzedzia() {
-  const s = R.self, d = R.dev, pct = battPct(R.battMv);
-  const stats = [
-    ['Bateria', pct == null ? '—' : pct + '%'], ['Szum', R.noise != null ? minus(R.noise) + ' dBm' : '—'], ['Pakiety/min', R.connected ? String(packetsPerMin()) : '—'],
-    ['Radio', s ? `SF${s.sf} · ${nf(s.bwHz / 1000, 1)}` : '—'], ['Firmware', (d && d.version) || '—'], ['W zasięgu', R.connected ? String(nearCount()) : '—'],
-  ];
-  $('toolStats').innerHTML = stats.map(([k, v]) => `<div><span>${k}</span><b>${esc(v)}</b></div>`).join('');
   $('toolRx').innerHTML = rxRows(store.get('logRows', 5));
 }
 

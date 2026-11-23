@@ -10,7 +10,7 @@ try:
         pg.on('pageerror', lambda e: errors.append(str(e))); pg.on('console', lambda m: errors.append(m.text) if m.type == 'error' and 'Failed to load resource' not in m.text else None)
         pg.goto('http://localhost:8768/index.html'); pg.wait_for_selector('.dev'); pg.click('.dev >> nth=0'); pg.wait_for_timeout(5000)
         pg.click('#tabs [data-go=narzedzia]'); pg.wait_for_timeout(4500); pg.screenshot(path='/tmp/g1_narz.png')
-        print('NARZ:', pg.inner_text('#toolStats').replace('\n', ' | '))
+        print('NARZ:', pg.inner_text('#toolTiles').replace('\n', ' | ')[:120])
         pg.click('[data-tool=discovery]'); pg.click('#discBtn'); pg.wait_for_timeout(1600)
         print('LIVE:', pg.inner_text('#discList').replace('\n', ' | '))
         pg.wait_for_timeout(6000); pg.screenshot(path='/tmp/g2_disc.png')
