@@ -23,7 +23,7 @@ try:
         pg.fill('#zsCoord', '49.8652, 18.9959'); pg.click('#zsSet'); pg.select_option('#zsR', '10'); pg.click('#zsGo'); pg.wait_for_timeout(8000)
         print('ZASIĘG:', pg.inner_text('#zsOut')[:160].replace('\n', ' ')); pg.screenshot(path='/tmp/l2.png')
         pg.click('#tabs [data-go=mapper]'); pg.wait_for_timeout(1500); print('GPS źródło:', pg.input_value('#mpGps'), '| kratki:', pg.evaluate("document.querySelectorAll('.map-ico').length"), '| zoom:', pg.evaluate("document.querySelector('#mapMap').querySelector('.leaflet-pane.leaflet-me-pane') ? 'pane me OK' : 'brak'"))
-        pg.select_option('#mpGps', 'radio'); pg.wait_for_timeout(1500); print('pozycja z radia:', pg.evaluate("1"))
+        pg.click('#scr-mapper [data-go=ustmapper]'); pg.wait_for_timeout(300); pg.select_option('#mpGps', 'radio'); pg.click('#scr-ustmapper [data-go=back]'); pg.wait_for_timeout(1500); print('pozycja z radia:', pg.evaluate("1"))
         pg.click('#tabs [data-go=czaty]'); pg.click('#convList [data-conv=\"ch:11223344556677889900aabbccddeeff\"]'); pg.wait_for_timeout(300); print('MENU W CZACIE (ma być ukryte):', pg.is_visible('#tabs'))
         b.close()
 finally: srv.terminate()

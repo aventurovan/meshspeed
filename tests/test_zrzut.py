@@ -14,7 +14,7 @@ try:
         ctx.add_init_script(path='tests/mock-ble.js'); ctx.route('**/mapper/api.php*', api); ctx.route('**/tile.openstreetmap.org/**', lambda r: r.abort())
         pg = ctx.new_page(); pg.on('pageerror', lambda e: errors.append(str(e)))
         pg.goto('http://localhost:8778/index.html'); pg.wait_for_selector('.dev'); pg.click('.dev >> nth=0'); pg.wait_for_timeout(4000)
-        pg.click('#tabs [data-go=mapper]'); pg.click('#scr-mapper [data-go=zrzut]'); pg.wait_for_timeout(1500)
+        pg.click('#tabs [data-go=mapper]'); pg.click('#scr-mapper [data-go=ustmapper]'); pg.wait_for_timeout(300); pg.click('#scr-ustmapper [data-go=zrzut]'); pg.wait_for_timeout(1500)
         print('COMPANION:', pg.inner_text('#zrConn').replace('\n', ' | '))
         pg.click('#zrScan'); pg.wait_for_timeout(600); pg.click('[data-zr="AA:BB:CC:02"]'); pg.wait_for_timeout(1500)
         print('TRACKER:', pg.inner_text('#zrInfo').replace('\n', ' | ')[:260])
