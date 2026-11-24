@@ -175,7 +175,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .row-btn .v { color: var(--muted); font-size: 13px; }
 .switch { width: 52px; height: 32px; border-radius: 16px; border: 0; padding: 3px; background: #3A4A42; display: flex; flex: none; }
 .switch::after { content: ''; width: 26px; height: 26px; border-radius: 13px; background: var(--text); }
-.switch[aria-checked="true"] { background: var(--good); justify-content: flex-end; }
+.switch[aria-checked="true"] { background: linear-gradient(140deg, rgba(255, 159, 67, .95), rgba(255, 140, 40, .72)); box-shadow: var(--og-edge); justify-content: flex-end; }
 .rows .r .k small { display: block; color: var(--muted); font-size: 12px; }
 
 /* ===== etap 1 cz. 2: opcje wiadomości, szybkie wiadomości, trasa, room ===== */

@@ -1,5 +1,8 @@
 # MeshSpeed — historia zmian
 
+### 0.39.2 — pomarańczowe przełączniki
+- Włączone przełączniki są pomarańczowe (jak w makiecie), w całej aplikacji — wcześniej zielone.
+
 ### 0.39.1 — przytrzymanie wiadomości bez systemowego „Kopiuj / Sprawdź / Tłumacz”
 - iPhone: po przytrzymaniu wiadomości na oknie opcji nie wyskakuje już systemowy pasek zaznaczania tekstu.
   Zaznaczanie tekstu przytrzymaniem jest wyłączone w całej aplikacji poza polami do pisania, konsolami i dziennikami;
