@@ -12,57 +12,121 @@ Działa z każdą siecią MeshCore — mapper włącza się tylko przy presecie 
 | Platforma | Gdzie |
 |---|---|
 | Android | APK: [meshcoresouth.pl/meshspeed/apk](https://meshcoresouth.pl/meshspeed/apk/) — aplikacja sama informuje o nowej wersji |
-| iPhone | TestFlight — link publiczny zostanie dodany tutaj |
+| iPhone | TestFlight — w przygotowaniu (link pojawi się tutaj) |
 | Przeglądarka | [meshcoresouth.pl/meshspeed](https://meshcoresouth.pl/meshspeed/) — Chrome/Edge z Web Bluetooth (komputer, Android) |
 
 Potrzebne radio z firmware MeshCore **companion (Bluetooth)**, np. Heltec V3/V4, RAK4631, T-Echo, ThinkNode, XIAO.
 
 ## Co potrafi
 
-**Czat**
+Aplikacja ma pięć zakładek: **Pulpit**, **Czaty**, **Węzły**, **Narzędzia** i **Mapper**.
+
+### Pulpit
+- Widżety do ułożenia po swojemu (tryb „Dostosuj”) i skróty do najczęstszych czynności.
+- Pierścienie stanu radia — dotknięcie otwiera stronę **„O radiu”**.
+
+### Czaty
 - Kanały (Public, kanały #hashtag i prywatne), wiadomości prywatne i roomy — historia zapisana tylko na telefonie.
-- Potwierdzenia doręczenia, ponowna wysyłka, reakcje, przekazywanie dalej, blokowanie nadawców, wyciszanie kanałów.
+- Potwierdzenia doręczenia, reakcje, przekazywanie dalej, blokowanie nadawców, wyciszanie rozmów.
+- Wiadomości prywatne: liczba prób do ustawienia (1–5, domyślnie 3), ostatnia próba floodem, licznik prób,
+  „Anuluj” i „Wyślij ponownie”. Kanały: opcjonalne jedno ponowienie, gdy żaden repeater nie powtórzył wiadomości.
+- Archiwum rozmów: przytrzymaj rozmowę → „Przenieś do archiwum”. Zarchiwizowana rozmowa nie wysyła powiadomień,
+  ale wiadomości dalej się zapisują.
+- Dźwięk i wibracja przy nowej wiadomości w niewyciszonej rozmowie (Ustawienia → Czaty).
 - Pod wiadomością (do włączenia): liczba hopów, trasa, ile razy odebrano, SNR; trasa na mapie.
 - „Napisz prywatnie” z wiadomości na kanale — dodanie kontaktu z advertu, prośba o advert i czekanie na niego.
-- Podpowiedzi `@nick` z rozmowy, kontaktów i advertów; szybkie wiadomości (szablony) i wstawianie pozycji.
+- Podpowiedzi `@nick`, szybkie wiadomości (szablony) i wstawianie pozycji.
 - Po dłuższej przerwie rozmowa otwiera się na najstarszej nieprzeczytanej wiadomości.
-- Zarządzanie kanałami w radiu: dodawanie (#hashtag lub prywatny klucz), usuwanie, wykrywanie duplikatów.
-- Konfiguracja z kodu QR (kanały i preset sieci) oraz linki `meshcore://` do kanałów i kontaktów, zgodne z oficjalną aplikacją.
+- Kanały w radiu: dodawanie (#hashtag lub prywatny klucz), usuwanie, wykrywanie duplikatów.
+- Konfiguracja z kodu QR (kanały i preset sieci) oraz linki `meshcore://` do kanałów i kontaktów, zgodne
+  z oficjalną aplikacją.
 
-**Węzły i mapa**
-- Kontakty z radia i węzły usłyszane z advertów, ulubione, automatyczne dodawanie i porządkowanie kontaktów.
-- Ciemna mapa węzłów z bazą repeaterów MeshCore Południe.
+### Węzły
+- Kontakty z radia i węzły usłyszane z advertów jako karty: pełna nazwa, typ, kod, trasa, SNR, czas ostatniego advertu.
+- Dotknięcie karty: repeater otwiera ekran repeatera, kontakt i room — rozmowę. Pod „⋯”: Trace / Napisz / Wejdź,
+  ulubione, **Znajdź trasę** (trasa tam i z powrotem z nazwami repeaterów, zapis w radiu, podgląd na mapie),
+  telemetria (także przysłana przez kontakt samoczynnie), udostępnianie, usunięcie.
+- Automatyczne dodawanie i porządkowanie kontaktów; ciemna mapa węzłów z bazą repeaterów MeshCore Południe.
 
-**Narzędzia**
-- Discovery (repeatery w zasięgu), Trace, widmo szumu.
-- LOS do repeatera i zasięg z dowolnego punktu (model terenu, strefa Fresnela).
-- Zrzut danych z trackera SF6 Mapper.
+### Narzędzia
+**Sieć na żywo**
+- **Discovery** (repeatery w zasięgu), **Trace**, **widmo szumu**.
+- **Obserwator** — pakiety usłyszane przez Twoje radio na żywo na mapie. Animacja jak na mapie live MeshCore
+  Południe: kometa biegnie trasą skok po skoku, przebyty skok się rozświetla, często używane skoki mają poświatę.
+  Filtr typów (adverty, kanały, prywatne, inne), pauza, szczegóły wybranego pakietu; zwinięty panel pokazuje
+  trzy ostatnie pakiety.
 
-**Repeatery**
-- „Moje repeatery” z zapisanymi hasłami (bezpieczny magazyn telefonu): status, telemetria, sąsiedzi, CLI,
-  odczyt raz na dobę albo na żądanie.
+**Moje urządzenia**
+- **Moje repeatery** — patrz niżej.
+- **Konsola radia** — polecenia tekstowe do połączonego radia (firmware 1.18+).
+- **Kopia konfiguracji** — zapis do pliku (kanały z kluczami, kontakty, parametry radia, region, ustawienia
+  aplikacji) i przywracanie z pliku albo wklejonej treści, z ekranem potwierdzenia zmian.
+- **Zrzut danych z trackera** SF6 Mapper.
 
-**Mapper SF6**
-- Pingi z pozycją z GPS telefonu albo radia, interwał zależny od prędkości, kolejka offline, kratki zasięgu na mapie.
-- Dane trafiają do tej samej bazy co [Mapper SF6](https://meshcoresouth.pl/mapper/).
+**Zasięg i teren** (model samej rzeźby terenu, bez zabudowy i lasu)
+- **LOS do repeatera** — profil terenu i strefa Fresnela z dowolnego punktu.
+- **Zasięg LOS** — łączny zasięg 1–10 anten (repeatery albo dowolne punkty, także ze współrzędnych) z wkładem
+  każdej, albo **Wspólny LOS**: część wspólna zasięgów, repeatery wykluczone, tryb „min. N z M”, zawężenie
+  ramką, zapis zestawów. Wysokości anten zapamiętywane w telefonie.
+- **Co tu słychać?** — które repeatery były słyszane w wybranym miejscu (z pomiarów mappera). W miejscu bez
+  pomiarów: szacunek z terenu i propozycja, gdzie postawić repeater.
+- **Nowy repeater** — co widać z planowanego miejsca, ocena łączy do istniejących repeaterów, ile zmierzonych
+  miejsc obejmie; **punkty pośrednie**, gdy miejsce nie widzi sieci.
 
-**Radio**
-- Nazwa, preset SF6 i parametry radia, moc, strojenie, lokalizacja i telemetria, PIN Bluetooth, restart, reset.
+### Moje repeatery
+- Zapisane hasła (bezpieczny magazyn telefonu), status, telemetria, sąsiedzi, CLI, odczyt raz na dobę albo na żądanie.
+- Jako administrator: zmiana nazwy, synchronizacja zegara (ręczna albo automatyczna po zalogowaniu) i ostrzeżenie,
+  gdy zegar repeatera różni się o ponad 3 minuty.
+- **Aktualizacja firmware przez Bluetooth** (funkcja testowa — Ustawienia → O aplikacji → „Funkcje testowe”):
+  płytki nRF52 z bootloaderem **OTAFIX**; kopia ustawień, pobranie firmware SF6, wysyłanie z postępem, wznowienie
+  po przerwaniu, sprawdzenie wersji po restarcie. Bez OTAFIX aktualizacja jest zablokowana.
+
+### Mapper SF6
+Wbudowany mapper zasięgu — następca aplikacji [Mapper SF6](https://meshcoresouth.pl/mapper/), ta sama baza pomiarów.
+Włącza się tylko przy presecie SF6.
+
+- **Mapowanie:** pingi z pozycją z GPS telefonu albo radia, odstęp 20–120 s, pauza na postoju, limit błędu GPS,
+  profil pomiaru (antena, sposób), kolejka offline, dźwięk przy odpowiedzi, praca przy zgaszonym ekranie (Android),
+  lista wykluczonych repeaterów (CAR RPT).
+- **Mapa:** kratki pomiarów (kolor = najlepszy sygnał, szara = brak odpowiedzi) z suwakiem wielkości; kolor według
+  SNR odbioru, SNR u repeatera albo RSSI; filtry (repeater z obrysem zasięgu, profil, okres); podkład ciemny, jasny
+  albo standardowy; warstwy: repeatery, nazwy, pomiary, linie i obrysy, mapa cieplna, repeatery SF8.
+- **Okno LIVE i pasek mapowania:** ostatnie pingi z odpowiedziami, stan BT / GPS / ekranu / serwera, odliczanie
+  do pingu, Start / STOP.
+- **Karta kratki i karta repeatera** (dotknij na mapie): kto i kiedy mierzył, repeatery w kratce, zasięg
+  maksymalny i praktyczny, „Pokaż tylko ten repeater”, profil terenu, Trace.
+- **Log:** dziennik sesji z filtrami.
+- **Statystyki:** baza pomiarów, „Twoje pomiary” i Twoje sesje mapowania na mapie, rankingi repeaterów, zdrowie
+  repeatera (SNR w czasie), top mapujący. **Statystyki RPT:** zasięg, bilans łącza, SNR a odległość, aktywność
+  z 30 dni, sąsiedzi, najlepsze miejsca.
+- Pomiary zostają w pamięci telefonu — mapa i statystyki działają też bez sieci na ostatnio pobranych danych.
+
+Moderacja pomiarów i Planer zostają na stronie Mappera.
+
+### Radio
+- **„O radiu”:** bateria, stan na żywo (szum, pakiety na minutę, zajętość eteru, czas pracy, odebrane / wysłane),
+  szybkie akcje, parametry, zegar radia porównany z telefonem.
+- Nazwa, preset SF6 i parametry radia, moc, strojenie, lokalizacja i telemetria, PIN Bluetooth, strefa czasowa,
+  **region** (zasięg floodu), restart, reset.
 - Połączenie przez Bluetooth albo WiFi (firmware MeshCore 1.18+, płytki z WiFi); ustawienia WiFi radia z aplikacji.
+- Ostrzeżenie, gdy z tym samym radiem rozmawia druga aplikacja.
 
-**Pulpit i system**
-- Pulpit z widżetami do ułożenia po swojemu.
+### Wygląd i system
+- Wygląd „szkło”; tło do wyboru: Grafit, Morski albo z telefonu (zdjęcie, na Androidzie także tapeta).
 - Android: widżety na ekranie głównym, stałe powiadomienie z przyciskami (Discovery, advert, rozłącz),
   kafelki szybkich ustawień, skróty z ikony, odpowiedź z powiadomienia, Android Auto.
-- iPhone: karta na ekranie blokady i w Dynamic Island, widżety ekranu głównego i blokady, powiadomienia.
+- iPhone: karta na ekranie blokady i w Dynamic Island, widżety ekranu głównego i blokady, powiadomienia
+  z „Odpowiedz” i „Przeczytane”, licznik nieprzeczytanych na ikonie.
 
 ## Prywatność
 
 - Historia wiadomości, kontakty i ustawienia zostają na telefonie. Aplikacja nie ma konta ani analityki.
-- Z internetem łączy się tylko po: kafelki mapy (OpenStreetMap), model terenu dla LOS, listę repeaterów
-  MeshCore Południe, sprawdzenie nowej wersji APK oraz — gdy włączysz mapper — wysyłkę pingów do bazy Mappera SF6
-  (kod węzła, pozycja, wynik pingu).
+- Z internetem łączy się tylko po: kafelki mapy (OpenStreetMap), model terenu dla narzędzi LOS, listę repeaterów
+  MeshCore Południe i repeaterów SF8, pomiary z bazy Mappera SF6, sprawdzenie nowej wersji APK, firmware
+  z flashera meshcoresouth.pl (tylko przy aktualizacji repeatera) oraz — gdy włączysz mapper — wysyłkę pingów
+  do bazy Mappera SF6 (kod węzła, pozycja, wynik pingu, profil pomiaru).
 - Hasła repeaterów są w bezpiecznym magazynie systemu (Keychain / Keystore).
+- Kopia konfiguracji zapisana do pliku zawiera klucze kanałów — traktuj ją jak hasło.
 
 ## Historia zmian
 
@@ -73,7 +137,8 @@ Pełna lista zmian: [CHANGELOG.md](CHANGELOG.md).
 ## Dla programistów
 
 Capacitor 8, czysty JavaScript bez frameworka i bez kroku budowania. Kod natywny tylko tam, gdzie trzeba:
-Android (Android Auto, powiadomienia, praca w tle, widżety, kafelki) i iOS (karta Live Activity, widżety).
+Android (Android Auto, powiadomienia, praca w tle, widżety, kafelki), iOS (karta Live Activity, widżety)
+i wspólna wtyczka aktualizacji firmware (Nordic DFU).
 
 ### Struktura
 
@@ -94,16 +159,33 @@ www/                 aplikacja (HTML/CSS/JS bez frameworka i bez budowania)
   js/secrets.js      hasła w bezpiecznym magazynie (wtyczka capacitor-secure-storage-plugin)
   js/repeater.js     repeatery: logowanie, status, telemetria (Cayenne LPP), sąsiedzi, CLI
   js/ui-repeater.js  ekrany Moje repeatery i szczegóły repeatera
-  js/mapper.js       Mapper SF6: pingi, konto (podpis), kolejka, GPS, auto-pauza
-  js/ui-mapper.js    ekran Mapper
-  js/ui-nodes.js     Węzły (zapisane / usłyszane / mapa) i ustawienia auto-dodawania
-  js/los.js          LOS i zasięg: teren Terrarium, profil, Fresnel, promienie widoczności
-  js/ui-los.js       narzędzia LOS do repeatera i Zasięg LOS
+  js/ui-rptfw.js     aktualizacja firmware repeatera przez Bluetooth (funkcja testowa)
+  js/dfu.js          manifest flashera, paczka DFU, skanowanie i start wtyczki MeshDfu
+  js/mapper.js       Mapper SF6: pingi, konto (podpis), kolejka, GPS, pauza, CAR RPT, dziennik
+  js/mapdata.js      Mapper: pomiary z serwera, pamięć w telefonie (IndexedDB), filtry, siatka kratek, kolory
+  js/ui-mapper.js    ekran Mapper: mapa, warstwy, legenda, karty kratki i repeatera, okno LIVE, pasek mapowania
+  js/ui-mapcfg.js    ustawienia mappera (Mapowanie, Mapa, Konto, Instrukcja) i dziennik
+  js/ui-mapstat.js   Statystyki i Statystyki RPT
+  js/maploc.js       przycisk „moja pozycja” na mapach
+  js/ui-nodes.js     Węzły (karty, mapa), okno kontaktu, Znajdź trasę, ustawienia auto-dodawania
+  js/los.js          silnik LOS: teren Terrarium, profil, Fresnel, promienie widoczności
+  js/los2.js         obliczenia narzędzi: Co tu słychać?, Nowy repeater, punkty pośrednie, Zasięg / Wspólny LOS
+  js/ui-los.js       narzędzie LOS do repeatera, wspólne mapy i panele narzędzi
+  js/ui-lostools.js  narzędzia Co tu słychać?, Nowy repeater, Zasięg LOS
+  js/ui-obserwator.js Obserwator: pakiety na żywo na mapie
   js/dash.js         pulpit z widżetami (katalog, układ, tryb Dostosuj, odczyt repeaterów raz na dobę)
+  js/widgets.js      dane dla widżetów systemowych
   js/tracker.js      zrzut danych z trackera SF6 Mapper (protokół 0xA0–0xA7)
   js/ui-tracker.js   ekran Zrzut danych z trackera
   js/ui-radio.js     ekran Nazwa i radio (preset SF6, parametry, strojenie, okno SF8)
   js/ui-radioext.js  lokalizacja i telemetria, połączenie i bezpieczeństwo, informacje o radiu
+  js/ui-oradiu.js    strona „O radiu”
+  js/ui-radiomore.js region, konsola radia, kopia konfiguracji
+  js/ui-wifi.js      połączenie z radiem przez WiFi i ustawienia WiFi radia
+  js/ui-pair.js      podpowiedź „sparuj ponownie” przy problemach z parowaniem Bluetooth
+  js/ui-setup.js     konfiguracja z linku / kodu QR, linki meshcore://, udostępnianie
+  js/ui-wyglad.js    Ustawienia → Wygląd (tło)
+  js/signal.js       dźwięk i wibracja przy wiadomości
   js/update.js       sprawdzanie nowej wersji APK (Android)
   js/car.js          Android: stan dla Android Auto, powiadomienia o wiadomościach, praca w tle (wtyczka MeshCar)
   js/ui-kanaly.js    ekran Kanały w radiu (lista, duplikaty, dodawanie, usuwanie)
@@ -111,7 +193,8 @@ www/                 aplikacja (HTML/CSS/JS bez frameworka i bez budowania)
   vendor/            Capacitor i wtyczka Bluetooth (kopie z node_modules)
   fonts/             IBM Plex Sans/Mono (licencja OFL w OFL-IBM-Plex.txt)
 android/, ios/       projekty platform
-tests/               atrapa radia i test w Playwright (nie trafia do aplikacji)
+plugins/meshspeed-dfu  wtyczka natywna MeshDfu (Nordic DFU: iOS Swift, Android Java)
+tests/               atrapa radia i testy w Playwright (nie trafiają do aplikacji)
 .github/workflows/   budowanie APK, IPA i jednorazowe utworzenie klucza
 ```
 
@@ -120,7 +203,7 @@ tests/               atrapa radia i test w Playwright (nie trafia do aplikacji)
 Wszystko buduje GitHub Actions (`.github/workflows/`):
 
 - **„Zbuduj APK”** — podpisany APK (sekrety `MS_KEYSTORE_BASE64`, `MS_KEYSTORE_PASSWORD`, `MS_KEY_ALIAS`,
-  `MS_KEY_PASSWORD`), wgrywany na hosting.
+  `MS_KEY_PASSWORD`), wgrywany na hosting. Pole „wyslij” odznaczone = sama kompilacja, bez publikacji.
 - **„Zbuduj IPA (iOS)”** — niepodpisany IPA z rozszerzeniem widżetów (`ios/native/`, dodawane skryptem
   `ios/native/add_widget.rb`); do podpisania własnym certyfikatem.
 - **„FTP”** — wersja WWW na `meshcoresouth.pl/meshspeed/`.
