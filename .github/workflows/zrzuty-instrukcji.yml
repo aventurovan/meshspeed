@@ -1,0 +1,45 @@
+name: Zrzuty do instrukcji
+
+# Zrzuty ekranów aplikacji do instrukcji na stronie (meshcoresouth.pl/meshspeed-instrukcja.php):
+# www/ z atrapą radia (tests/mock-ble.js), prawdziwe mapy, teren i pomiary Mappera SF6 (tylko odczyt –
+# zapisy do bazy są przechwytywane) + lista zmian z CHANGELOG.md. Wynik idzie na hosting do meshspeed/instrukcja/.
+# Skrypt: scripts/meshspeed_zrzuty.py w repo aventurovan/meshcore-sf6-firmware. Uruchamiaj ręcznie po większych zmianach.
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: zrzuty-instrukcji
+  cancel-in-progress: false
+
+jobs:
+  zrzuty:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Playwright, Pillow i skrypt zrzutów
+        run: |
+          pip install -q playwright pillow
+          python -m playwright install --with-deps chromium
+          curl -fsSL https://raw.githubusercontent.com/aventurovan/meshcore-sf6-firmware/main/scripts/meshspeed_zrzuty.py -o /tmp/zrzuty.py
+      - name: Zrzuty ekranów
+        run: python3 /tmp/zrzuty.py --ms . --out instrukcja
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: zrzuty-instrukcji
+          path: instrukcja
+      - name: Wgraj na hosting (meshspeed/instrukcja/)
+        env:
+          FTP_HOST: ${{ secrets.FTP_HOST }}
+          FTP_USER: ${{ secrets.FTP_USER }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          FTP_DIR: ${{ secrets.FTP_DIR }}
+        run: |
+          sudo apt-get install -y -qq lftp > /dev/null
+          lftp -u "$FTP_USER","$FTP_PASSWORD" "$FTP_HOST" -e "set cmd:fail-exit yes; set ftp:ssl-allow yes; set ssl:verify-certificate no; set net:max-retries 2; set net:timeout 20; mkdir -p -f $FTP_DIR/instrukcja; mirror -R --verbose instrukcja $FTP_DIR/instrukcja; bye"
+          echo "::notice::Zrzuty wgrane – https://meshcoresouth.pl/meshspeed-instrukcja.php"
