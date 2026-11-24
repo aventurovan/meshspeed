@@ -1,5 +1,21 @@
 # MeshSpeed — historia zmian
 
+### 0.34.0 — Mapper, etap 2: okno LIVE, pasek mapowania, przełącznik widoków
+- Ekran mappera: u góry przełącznik Mapa / Log / Statystyki i przycisk ustawień (nie zasłania okna LIVE).
+- Okno LIVE na mapie w trzech stanach: belka z dwoma najlepszymi repeaterami ostatniego pingu, rozwinięta lista do
+  10 ostatnich pingów z odpowiedzią (najnowszy podświetlony, starsze przygaszone) i wyłączone (zostaje przycisk LIVE).
+  Dotknięcie okna zwija / rozwija, każdy start mapowania otwiera belkę; zmiana stanu ponownie centruje mapę
+  w widocznej części.
+- Pasek mapowania na dole mapy: kropki stanu BT / GPS / Ekran / Serwer, tarcza odliczania do pingu, stan
+  (odstęp, pauza, powód pominięcia), przycisk Połącz / Start / STOP z potwierdzeniem; przy wyłączonym LIVE — dwa
+  ostatnie odczyty.
+- Przyciski na mapie: zoom, kratki, repeatery, moja pozycja, licznik sesji (z odpowiedzią / bez) i LIVE.
+  Przy pingu pierścień rozchodzący się z pozycji i linie do repeaterów w kolorze sygnału.
+- Log: duża tarcza, liczniki, ostatni ping z RSSI i dziennik sesji z filtrami.
+- Ustawienia mappera jako osobny ekran z zakładkami: Mapowanie (odstęp, źródło GPS, pauza, próg ruchu, błąd GPS,
+  profil, dźwięk, ekran, CAR RPT), Mapa (zapowiedź), Konto (nick, stan, ponowne logowanie, kopiowanie klucza),
+  Instrukcja. Statystyki — na razie zapowiedź i podsumowanie sesji.
+
 ### 0.33.0 — Mapper, etap 1: rdzeń mapowania jak w Mapperze SF6
 - Ustawienia mapowania (przycisk na pasku mappera): pauza na postoju (wł./wył.), próg ruchu 10–200 m (25),
   maks. błąd GPS 5–500 m (50), dźwięk przy odpowiedzi, „Nie wygaszaj ekranu”, profil pomiaru (antena, sposób) —

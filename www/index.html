@@ -7,7 +7,7 @@
 <meta name="color-scheme" content="dark">
 <title>MeshSpeed</title>
 <link rel="stylesheet" href="vendor/leaflet.css">
-<link rel="stylesheet" href="css/app.css?v=0.33.0">
+<link rel="stylesheet" href="css/app.css?v=0.34.0">
 </head>
 <body>
 <div id="app">
@@ -549,23 +549,53 @@
 
   <!-- ===== Mapper SF6 ===== -->
   <section class="screen" id="scr-mapper" hidden>
-    <div class="map-wrap"><div class="mp-bar" id="mpBar" role="status" aria-live="polite"></div><div class="map map-full" id="mapMap"></div>
-    </div>
-    <section class="map-panel" aria-label="Panel mappera">
-      <div class="row-head"><h1 class="h2">Mapper SF6</h1><span class="mono small" id="mpState"></span></div>
-      <p class="warn-box" id="mpWarn" hidden></p>
-      <div class="grid4 plain" id="mpStats"></div>
-      <div class="mp-last" id="mpLast"></div>
-      <div class="mp-line" id="mpLine"></div>
-      <div class="mp-links"><button class="link" data-go="zrzut">Zrzut z trackera →</button><button class="link" id="mpLogBtn">Dziennik</button><button class="link" id="mpCfgBtn">Ustawienia mapowania</button></div>
-      <div class="mp-btns">
-        <button class="btn primary big" id="mpStart">Start</button>
-        <label for="mpInt" class="sr">Interwał</label>
-        <select id="mpInt" class="mp-sel"></select>
-        <label for="mpGps" class="sr">Źródło GPS</label>
-        <select id="mpGps" class="mp-sel"><option value="phone">GPS telefonu</option><option value="radio">GPS radia</option></select>
+    <div class="mp-top"><div class="mp-seg" id="mpSeg" role="tablist" aria-label="Widok mappera"><button data-mv="map" class="on">Mapa</button><button data-mv="log">Log</button><button data-mv="stat">Statystyki</button></div>
+      <button class="icon-btn" data-go="ustmapper" aria-label="Ustawienia mappera"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8M14 5v4M8 15v4"/></svg></button></div>
+    <div class="mp-view" id="mpvMap">
+      <div class="map-wrap"><div class="map map-full" id="mapMap"></div>
+        <div class="live" id="mpLive" hidden role="status" aria-live="polite"></div>
+        <section class="mapbar" id="mpBarB" aria-label="Pasek mapowania">
+          <div class="mb-h"><b>Mapper SF6</b><span class="mb-dots" id="mpDots"></span></div>
+          <p class="warn-box" id="mpWarn" hidden></p>
+          <div class="mb-row"><div class="mb-dial" id="mpDial"></div><span class="mb-state" id="mpState"></span><button class="btn primary big mb-btn" id="mpStart">Start</button></div>
+          <div class="mb-last" id="mpLast" hidden></div>
+        </section>
       </div>
-    </section>
+    </div>
+    <div class="mp-view scroll pad" id="mpvLog" hidden>
+      <div class="card ml-top"><div class="mb-dial big" id="mpDialBig"></div><div class="grid4 plain ml-cnt" id="mpStats"></div></div>
+      <span class="label">OSTATNI PING</span>
+      <div class="card" id="mpLastBig"></div>
+      <div class="mp-line" id="mpLine"></div>
+      <div class="row-head"><span class="label">DZIENNIK SESJI</span><span><button class="link" id="mlCopy">Kopiuj</button> <button class="link" id="mlClear">Wyczyść</button></span></div>
+      <div class="chips" id="mlChips"></div>
+      <div class="ml-out" id="mlOut"></div>
+    </div>
+    <div class="mp-view scroll pad" id="mpvStat" hidden>
+      <div class="card"><b>Statystyki — wkrótce</b><p class="muted small" style="margin:6px 0 0">Baza pomiarów, rankingi repeaterów, zdrowie repeatera i top mapujący pojawią się tutaj w kolejnym etapie. Do tego czasu są na stronie meshcoresouth.pl/mapper/.</p></div>
+      <div class="card rows" id="mpSess"></div>
+    </div>
+  </section>
+  <section class="screen" id="scr-ustmapper" hidden>
+    <header class="bar"><button class="back" data-go="back" aria-label="Wróć"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><div class="bar-t"><h1>Ustawienia mappera</h1><span class="sub" id="umSub">Mapowanie</span></div></header>
+    <div class="chips um-chips" id="umChips"><button data-um="map" class="on">Mapowanie</button><button data-um="mapa">Mapa</button><button data-um="konto">Konto</button><button data-um="instr">Instrukcja</button></div>
+    <div class="scroll pad">
+      <div class="um-tab" id="umMap">
+        <span class="label">PINGI</span>
+        <div class="card rows"><div class="r"><span class="k">Odstęp pingów<small>przy 20 s skraca się z prędkością: ponad 50 km/h co 15 s, ponad 70 km/h co 10 s</small></span><select id="mpInt" aria-label="Odstęp pingów"></select></div>
+          <div class="r"><span class="k">Źródło GPS</span><select id="mpGps" aria-label="Źródło GPS"><option value="phone">GPS telefonu</option><option value="radio">GPS radia</option></select></div></div>
+        <div class="card rows" id="mcRows"></div>
+        <span class="label">PROFIL POMIARU</span>
+        <div class="card rows" id="mcProf"></div>
+        <span class="label">CAR RPT — WYKLUCZONE REPEATERY</span>
+        <div class="card rows" id="mcCar"></div>
+        <p class="muted small">CAR RPT to repeatery w samochodach. Ich odpowiedzi nie trafiają do pomiarów, bo zmieniają miejsce.</p>
+        <button class="row-btn" data-go="zrzut">Zrzut danych z trackera →</button>
+      </div>
+      <div class="um-tab" id="umMapa" hidden><div class="card"><b>Ustawienia mapy — wkrótce</b><p class="muted small" style="margin:6px 0 0">Podkład, kolor punktów (SNR, SNR u repeatera, RSSI), filtry (repeater, profil, okres), wielkość kratek, legenda i warstwy dojdą w kolejnym etapie. Teraz kratki i repeatery włączasz przyciskami na mapie.</p></div></div>
+      <div class="um-tab" id="umKonto" hidden><div class="card rows" id="umAcct"></div><p class="muted small">Konto mappera to klucz publiczny Twojego radia, a nick to nazwa radia. Nick jest widoczny przy pomiarach na mapie i w rankingach.</p></div>
+      <div class="um-tab" id="umInstr" hidden><div class="card"><b>Jak mapować</b><p class="muted small" style="margin:6px 0 10px">Połącz radio z presetem SF6, wejdź w Mapper i naciśnij Start. Aplikacja co kilkanaście sekund pyta repeatery w okolicy i zapisuje, które odpowiedziały i z jakim sygnałem — brak odpowiedzi też jest zapisywany. Kolor kratki to najlepszy sygnał w tym miejscu: od czerwonego (słabo) do niebieskiego (mocno), szara oznacza brak odpowiedzi.</p><button class="btn" id="umInstrOpen">Otwórz pełną instrukcję</button></div></div>
+    </div>
   </section>
 
   <!-- ===== Ekrany z kolejnych etapów ===== -->
@@ -668,22 +698,6 @@
   <div class="card rows" id="ctActs"></div>
   <p class="muted small" id="ctHint"></p>
 </div>
-<div class="sheet" id="sheetMapCfg" hidden role="dialog" aria-label="Ustawienia mapowania">
-  <div class="handle"></div>
-  <h2>Ustawienia mapowania</h2>
-  <div class="card rows" id="mcRows"></div>
-  <span class="label">PROFIL POMIARU</span>
-  <div class="card rows" id="mcProf"></div>
-  <span class="label">CAR RPT — WYKLUCZONE REPEATERY</span>
-  <div class="card rows" id="mcCar"></div>
-  <p class="muted small">CAR RPT to repeatery w samochodach. Ich odpowiedzi nie trafiają do pomiarów, bo zmieniają miejsce. Interwał i źródło GPS wybierasz na pasku mappera.</p>
-</div>
-<div class="sheet" id="sheetMapLog" hidden role="dialog" aria-label="Dziennik sesji">
-  <div class="handle"></div>
-  <div class="row-head"><h2 style="margin:0">Dziennik sesji</h2><span><button class="link" id="mlCopy">Kopiuj</button> <button class="link" id="mlClear">Wyczyść</button></span></div>
-  <div class="chips" id="mlChips"></div>
-  <div class="ml-out" id="mlOut"></div>
-</div>
 <div class="sheet" id="sheetRegion" hidden role="dialog" aria-label="Region">
   <div class="handle"></div>
   <h2>Region</h2>
@@ -754,6 +768,6 @@
 <script src="vendor/bluetooth-le.js"></script>
 <script src="vendor/leaflet.js"></script>
 <script src="vendor/qrcode.js"></script>
-<script type="module" src="js/app.js?v=0.33.0"></script>
+<script type="module" src="js/app.js?v=0.34.0"></script>
 </body>
 </html>

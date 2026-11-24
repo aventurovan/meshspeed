@@ -36,7 +36,7 @@ try:
             pg.evaluate("window.__queuePublic(2, 'Bardzo_Długi_Nick_Użytkownika_SP9XYZ')"); pg.wait_for_timeout(2500)
             go = lambda g: (pg.evaluate(f"document.querySelector('[data-go={g}]').click()"), pg.wait_for_timeout(500))
             audit(pg, f'{W} pulpit')
-            for g in ['oradiu', 'ustawienia', 'polaczenia', 'radio', 'ustlok', 'bateria', 'ustwezly', 'ustpol', 'ustwifi', 'ustinfo', 'wyglad', 'ustczaty', 'ustnarz', 'kanaly', 'dostosuj', 'widmo', 'zrzut']:
+            for g in ['oradiu', 'ustmapper', 'ustawienia', 'polaczenia', 'radio', 'ustlok', 'bateria', 'ustwezly', 'ustpol', 'ustwifi', 'ustinfo', 'wyglad', 'ustczaty', 'ustnarz', 'kanaly', 'dostosuj', 'widmo', 'zrzut']:
                 go('ustawienia'); go(g); audit(pg, f'{W} {g}')
             pg.click('#tabs [data-go=czaty]'); pg.wait_for_timeout(300); audit(pg, f'{W} czaty')
             pg.click(f'#convList [data-conv="{PUB}"]', delay=700); pg.wait_for_timeout(900); audit(pg, f'{W} okno rozmowy'); pg.evaluate("document.getElementById('sheetBg').click()")

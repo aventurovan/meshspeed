@@ -26,11 +26,11 @@ import { initObserwator, renderObserwator } from './ui-obserwator.js';
 import { initSignal, renderSignal } from './signal.js';
 import { initORadiu, openORadiu } from './ui-oradiu.js';
 import { initRadioMore, openKonsola, regionShort, loadRegion } from './ui-radiomore.js';
-import { initMapCfg } from './ui-mapcfg.js';
+import { initMapCfg, renderUstMapper } from './ui-mapcfg.js';
 import { initWyglad, renderWyglad, wallName } from './ui-wyglad.js';
 import { initWifiUi, renderPairWifi, renderUstWifi, wifiShort } from './ui-wifi.js';
 
-export const VERSION = '0.33.0';
+export const VERSION = '0.34.0';
 
 /* ---------- ikony (jedna ścieżka SVG każda) ---------- */
 const I = {
@@ -80,6 +80,7 @@ function show(name, push = true) {
   if (name === 'kanaly') renderKanaly();
   if (name === 'wyglad') renderWyglad();
   if (name === 'oradiu') openORadiu();
+  if (name === 'ustmapper') renderUstMapper();
   if (name === 'konsola') openKonsola();
   if (name === 'ustwezly') renderUstWezly();
   if (name === 'ustnarz') renderUstNarz();
@@ -107,7 +108,7 @@ initToolsUi({ go: show, toast: (m) => toast(m), openAdvert: () => openSheet(), c
 initRepeaterUi({ go: show, toast: (m) => toast(m), current: () => current });
 initWyglad({ toast: (m) => toast(m) });
 initSignal();
-initMapCfg({ toast: (m) => toast(m), open: openAnySheet, close: closeSheets });
+initMapCfg({ toast: (m) => toast(m), open: openAnySheet, close: closeSheets, current: () => current });
 initRadioMore({ go: show, toast: (m) => toast(m), current: () => current, open: openAnySheet, close: closeSheets });
 radio.on('otherapp', () => toast('Z tym radiem rozmawia też inna aplikacja — odpowiedzi mogą się mieszać'));
 initORadiu({ go: show, toast: (m) => toast(m), current: () => current, advert: () => openSheet(), preset: (x) => presetName(x), loc: () => locShort(), region: () => regionShort(), loadRegion: () => loadRegion() });
@@ -116,7 +117,7 @@ initPairUi({ toast: (m) => toast(m), openSheet: (id) => { $('sheetBg').hidden = 
 initSetupUi({ toast: (m) => toast(m), openConv: (k) => openConversation(k) });
 document.addEventListener('click', (e) => { if (e.target.id === 'uiShareMe') { if (R.self) shareContact({ name: R.self.name, pubKey: R.self.pubKey, type: 1 }, true); else toast('Najpierw połącz radio'); } });
 initWifiUi({ go: show, toast: (m) => toast(m), openSheet: (id) => { $('sheetBg').hidden = false; $(id).hidden = false; }, closeSheets: () => { closeSheets(); $('sheetBg').hidden = true; $('sheetWifi').hidden = true; } });
-initMapperUi({ toast: (m) => toast(m), current: () => current });
+initMapperUi({ toast: (m) => toast(m), current: () => current, go: show });
 initNodesUi({ toast: (m) => toast(m), current: () => current });
 initObserwator({ toast: (m) => toast(m), current: () => current });
 initLosUi({ toast: (m) => toast(m), current: () => current });

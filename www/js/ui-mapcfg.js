@@ -1,9 +1,9 @@
 /* MeshSpeed — Mapper: ustawienia mapowania (jak w Mapperze SF6) i dziennik sesji. */
-import { mapper, M, mapCfg, setMapCfg, ANT, MNT, carList, carAdd, carRemove, hitBeep, repName, keepScreen } from './mapper.js';
+import { mapper, M, mapCfg, setMapCfg, ANT, MNT, carList, carAdd, carRemove, hitBeep, repName, keepScreen, ensureAccount } from './mapper.js';
 import { R } from './radio.js';
 import { $, esc, store } from './util.js';
 
-let o = { toast: () => {}, open: () => {}, close: () => {} };
+let o = { toast: () => {}, open: () => {}, close: () => {}, current: () => '' };
 const sw = (k, on, label) => `<button class="switch" role="switch" aria-label="${label}" aria-checked="${on}" data-mc="${k}"></button>`;
 const row = (k, sub, ctrl) => `<div class="r"><span class="k">${k}${sub ? `<small>${sub}</small>` : ''}</span>${ctrl}</div>`;
 const sel = (k, opts, val) => `<select data-mcs="${k}" aria-label="${k}">${opts.map(([v, l]) => `<option value="${v}"${String(v) === String(val) ? ' selected' : ''}>${l}</option>`).join('')}</select>`;
@@ -30,24 +30,49 @@ function renderLog() {
   $('mlOut').innerHTML = list.length ? list.map((l) => `<div class="ml-row${l.kind === 'err' ? ' err' : ''}"><span class="t">${new Date(l.ts).toLocaleTimeString('pl-PL')}</span>${l.kind ? `<span class="kd k-${l.kind}">${KIND[l.kind] || ''}</span>` : ''}<span class="m">${esc(l.msg)}</span></div>`).join('') : '<p class="empty">Dziennik jest pusty — pojawi się po uruchomieniu mapowania.</p>';
 }
 
+export function renderLogView() { renderLog(); }
+let umTab = 'map';
+function renderAcct() {
+  const key = R.self ? R.self.pubKey : '';
+  $('umAcct').innerHTML = `<div class="r"><span class="k">Nick<small>nazwa radia — zmienisz ją w „Nazwa i radio”</small></span><span class="v">${esc(M.nick || (R.self && R.self.name) || '—')}</span></div>`
+    + `<div class="r"><span class="k">Stan konta</span><span class="v" style="${M.acctErr ? 'color:var(--bad)' : M.token ? 'color:var(--good)' : ''}">${M.token ? `zalogowano${M.role === 'admin' ? ' (administrator)' : ''}` : M.acctErr ? esc(M.acctErr) : R.connected ? 'logowanie…' : 'połącz radio'}</span></div>`
+    + `<div class="r"><span class="k">Klucz konta</span><span class="v">${key ? `${key.slice(0, 8)}…${key.slice(-8)}` : '—'}</span></div>`
+    + `<button class="row-btn" id="umRelog"${R.connected ? '' : ' disabled'}>Zaloguj ponownie</button><button class="row-btn" id="umKey"${key ? '' : ' disabled'}>Kopiuj klucz</button>`;
+}
+export function renderUstMapper() {
+  for (const b of $('umChips').children) b.classList.toggle('on', b.dataset.um === umTab);
+  const names = { map: 'Mapowanie', mapa: 'Mapa', konto: 'Konto', instr: 'Instrukcja' };
+  $('umSub').textContent = names[umTab];
+  for (const [k, id] of [['map', 'umMap'], ['mapa', 'umMapa'], ['konto', 'umKonto'], ['instr', 'umInstr']]) $(id).hidden = k !== umTab;
+  if (umTab === 'map') render();
+  if (umTab === 'konto') renderAcct();
+}
 export function initMapCfg(opts) {
   o = { ...o, ...opts };
-  $('mpCfgBtn').addEventListener('click', () => { render(); o.open('sheetMapCfg'); });
-  $('mpLogBtn').addEventListener('click', () => { renderLog(); o.open('sheetMapLog'); });
-  $('sheetMapCfg').addEventListener('click', (e) => {
+  $('umChips').addEventListener('click', (e) => { const b = e.target.closest('[data-um]'); if (b) { umTab = b.dataset.um; renderUstMapper(); } });
+  $('umMap').addEventListener('click', (e) => {
     const b = e.target.closest('[data-mc]');
     if (b) { const k = b.dataset.mc, on = b.getAttribute('aria-checked') !== 'true'; setMapCfg({ [k]: on }); if (k === 'hitBeep' && on) hitBeep(true); return render(); }
     const d = e.target.closest('[data-car-del]'); if (d) { carRemove(d.dataset.carDel); return render(); }
     if (e.target.closest('#mcCarAdd')) { try { const k = carAdd($('mcCarKey').value); o.toast(`Wykluczono CAR RPT ${k.toUpperCase()} — jego odpowiedzi nie będą zapisywane`); render(); } catch (err) { o.toast(err.message); } }
   });
-  $('sheetMapCfg').addEventListener('change', (e) => {
+  $('umMap').addEventListener('change', (e) => {
     const s = e.target.closest('[data-mcs]'); if (s) { setMapCfg({ [s.dataset.mcs]: +s.value }); return; }
     const n = e.target.closest('[data-mcn]'); if (n) { setMapCfg({ [n.dataset.mcn]: +n.value }); render(); }
+  });
+  $('umAcct').addEventListener('click', async (e) => {
+    if (e.target.closest('#umRelog')) { o.toast('Loguję kluczem radia…'); await ensureAccount(true); renderAcct(); o.toast(M.token ? 'Zalogowano' : 'Logowanie nieudane: ' + (M.acctErr || '')); }
+    if (e.target.closest('#umKey') && R.self) { try { await navigator.clipboard.writeText(R.self.pubKey); o.toast('Klucz skopiowany'); } catch { o.toast('Nie udało się skopiować'); } }
+  });
+  $('umInstrOpen').addEventListener('click', () => {
+    const url = 'https://meshcoresouth.pl/mapper/instrukcja.html', Cap = window.Capacitor;
+    if (Cap && Cap.isNativePlatform && Cap.isNativePlatform()) Cap.registerPlugin(Cap.getPlatform() === 'ios' ? 'MeshLive' : 'MeshCar').openUrl({ url }).catch(() => window.open(url, '_blank'));
+    else window.open(url, '_blank', 'noopener');
   });
   $('mlChips').innerHTML = [['all', 'Wszystkie'], ['err', 'Błędy'], ['disc', 'DISC'], ['srv', 'SRV'], ['sys', 'SYS']].map(([k, l]) => `<button data-lf="${k}">${l}</button>`).join('');
   $('mlChips').addEventListener('click', (e) => { const b = e.target.closest('[data-lf]'); if (b) { logFilter = b.dataset.lf; renderLog(); } });
   $('mlCopy').addEventListener('click', async () => { const t = M.log.map((l) => `${new Date(l.ts).toLocaleTimeString('pl-PL')} ${l.kind ? `[${KIND[l.kind]}] ` : ''}${l.msg}`).join('\n'); try { await navigator.clipboard.writeText(t); o.toast('Dziennik skopiowany'); } catch { o.toast('Nie udało się skopiować'); } });
   $('mlClear').addEventListener('click', () => { M.log.length = 0; renderLog(); });
-  mapper.on('log', () => { if (!$('sheetMapLog').hidden) renderLog(); });
-  void R; void store;
+  mapper.on('log', () => { if (!$('mpvLog').hidden && o.current() === 'mapper') renderLog(); });
+  mapper.on('change', () => { if (o.current() === 'ustmapper' && umTab === 'konto') renderAcct(); });
 }
