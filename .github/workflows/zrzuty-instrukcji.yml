@@ -3,10 +3,17 @@ name: Zrzuty do instrukcji
 # Zrzuty ekranów aplikacji do instrukcji na stronie (meshcoresouth.pl/meshspeed-instrukcja.php):
 # www/ z atrapą radia (tests/mock-ble.js), prawdziwe mapy, teren i pomiary Mappera SF6 (tylko odczyt –
 # zapisy do bazy są przechwytywane) + lista zmian z CHANGELOG.md. Wynik idzie na hosting do meshspeed/instrukcja/.
-# Skrypt: scripts/meshspeed_zrzuty.py w repo aventurovan/meshcore-sf6-firmware. Uruchamiaj ręcznie po większych zmianach.
+# Skrypt: scripts/meshspeed_zrzuty.py w repo aventurovan/meshcore-sf6-firmware.
+# Uruchamia się sam po każdej nowej wersji (zmiana CHANGELOG.md albo README.md) – można też ręcznie.
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - CHANGELOG.md
+      - README.md
+      - .github/workflows/zrzuty-instrukcji.yml
 
 concurrency:
   group: zrzuty-instrukcji

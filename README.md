@@ -17,6 +17,8 @@ Działa z każdą siecią MeshCore — mapper włącza się tylko przy presecie 
 
 Potrzebne radio z firmware MeshCore **companion (Bluetooth)**, np. Heltec V3/V4, RAK4631, T-Echo, ThinkNode, XIAO.
 
+**Aktualna wersja: 0.40.0** · instrukcja z ekranami aplikacji: [meshcoresouth.pl/meshspeed-instrukcja.php](https://meshcoresouth.pl/meshspeed-instrukcja.php)
+
 ## Co potrafi
 
 Aplikacja ma pięć zakładek: **Pulpit**, **Czaty**, **Węzły**, **Narzędzia** i **Mapper**.
@@ -31,6 +33,8 @@ zostają zakładki **Kontakty**, **Czaty** i **Ustawienia**. Zakładki Pulpit, N
 ### Czaty
 - Kanały (Public, kanały #hashtag i prywatne), wiadomości prywatne i roomy — historia zapisana tylko na telefonie.
 - Potwierdzenia doręczenia, reakcje, przekazywanie dalej, blokowanie nadawców, wyciszanie rozmów.
+- **Przytrzymaj wiadomość** → reakcje, szczegóły odbioru (hopy, SNR, hash ścieżki, ile razy odebrano, czasy wysłania
+  i dotarcia), trasa na mapie, Wspomnij, Napisz prywatnie, Kopiuj, Przekaż dalej, Kopiuj trasę odwrotną, Zablokuj nadawcę.
 - Wiadomości prywatne: liczba prób do ustawienia (1–5, domyślnie 3), ostatnia próba floodem, licznik prób,
   „Anuluj” i „Wyślij ponownie”. Kanały: opcjonalne jedno ponowienie, gdy żaden repeater nie powtórzył wiadomości.
 - Archiwum rozmów: przytrzymaj rozmowę → „Przenieś do archiwum”. Zarchiwizowana rozmowa nie wysyła powiadomień,
@@ -132,14 +136,14 @@ Moderacja pomiarów i Planer zostają na stronie Mappera.
 - Historia wiadomości, kontakty i ustawienia zostają na telefonie. Aplikacja nie ma konta ani analityki.
 - Z internetem łączy się tylko po: kafelki mapy (OpenStreetMap), model terenu dla narzędzi LOS, listę repeaterów
   MeshCore Południe i repeaterów SF8, pomiary z bazy Mappera SF6, sprawdzenie nowej wersji APK, firmware
-  z flashera meshcoresouth.pl (tylko przy aktualizacji repeatera) oraz — gdy włączysz mapper — wysyłkę pingów
+  z flashera meshcoresouth.pl (tylko w funkcjach testowych: aktualizacja repeatera, wgrywanie przez USB, OTAFIX) oraz — gdy włączysz mapper — wysyłkę pingów
   do bazy Mappera SF6 (kod węzła, pozycja, wynik pingu, profil pomiaru).
 - Hasła repeaterów są w bezpiecznym magazynie systemu (Keychain / Keystore).
 - Kopia konfiguracji zapisana do pliku zawiera klucze kanałów — traktuj ją jak hasło.
 
 ## Historia zmian
 
-Pełna lista zmian: [CHANGELOG.md](CHANGELOG.md).
+Pełna lista zmian: [CHANGELOG.md](CHANGELOG.md). Najważniejsze wersje i ekrany: [instrukcja na stronie](https://meshcoresouth.pl/meshspeed-instrukcja.php#zmiany).
 
 ---
 
@@ -221,6 +225,9 @@ Wszystko buduje GitHub Actions (`.github/workflows/`):
 - **„Zbuduj IPA (iOS)”** — niepodpisany IPA z rozszerzeniem widżetów (`ios/native/`, dodawane skryptem
   `ios/native/add_widget.rb`); do podpisania własnym certyfikatem.
 - **„FTP”** — wersja WWW na `meshcoresouth.pl/meshspeed/`.
+- **„Zrzuty do instrukcji”** — ekrany aplikacji (atrapa radia z `tests/mock-ble.js`) i lista zmian z `CHANGELOG.md`
+  do [instrukcji na stronie](https://meshcoresouth.pl/meshspeed-instrukcja.php); uruchamia się sam po zmianie
+  `CHANGELOG.md` albo `README.md`, można też ręcznie. Skrypt: `scripts/meshspeed_zrzuty.py` w repo meshcore-sf6-firmware.
 
 Numer wersji: `android/app/build.gradle` (versionCode, versionName), `package.json`,
 `ios/App/App.xcodeproj/project.pbxproj` (`MARKETING_VERSION`, `CURRENT_PROJECT_VERSION`), `www/js/app.js` (`VERSION`)
