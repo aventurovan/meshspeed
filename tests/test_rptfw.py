@@ -3,8 +3,14 @@ import subprocess, time, sys, json, hashlib
 from playwright.sync_api import sync_playwright
 srv = subprocess.Popen([sys.executable, '-m', 'http.server', '8771', '-d', 'www'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 time.sleep(1); errors = []
-ZIP = open('/tmp/flt/www/flasher/firmware/repeater/1.18.0/RAK_4631_repeater-v1.18.0-sf6-abcdef.zip', 'rb').read()
-BL = open('/tmp/otx/otafix/0.9.2-OTAFIX2.3-BP1.4/wiscore_rak4631_board_bootloader-0.9.2-OTAFIX2.3-BP1.4_s140_6.1.1.zip', 'rb').read()
+import io, zipfile
+def mkzip(files):  # paczka tworzona w teście — bez zależności od plików spoza repozytorium
+    b = io.BytesIO()
+    with zipfile.ZipFile(b, 'w', zipfile.ZIP_DEFLATED) as z:
+        for n, d in files.items(): z.writestr(n, d)
+    return b.getvalue()
+ZIP = mkzip({'manifest.json': '{"manifest":{"application":{"bin_file":"firmware.bin","dat_file":"firmware.dat"}}}', 'firmware.bin': bytes(range(256)) * 600, 'firmware.dat': bytes(14)})
+BL = mkzip({'manifest.json': '{"manifest":{"softdevice_bootloader":{"bin_file":"sd_bl.bin","dat_file":"sd_bl.dat"}}}', 'sd_bl.bin': bytes(4096), 'sd_bl.dat': bytes(14)})
 MAN = {'version': 'v1.18.0-sf6', 'roles': {'repeater': {'version': 'v1.18.0-sf6', 'upstream': 'v1.18.0'}},
        'devices': [{'id': 'rak_4631', 'name': 'RAK 4631', 'platform': 'nrf52', 'firmware': {'repeater': {'zip': 'firmware/repeater/1.18.0/rak.zip', 'zip_sha256': hashlib.sha256(ZIP).hexdigest(), 'uf2': 'x'}}}]}
 MOCK_DFU = '''window.__dfuCalls = [];
