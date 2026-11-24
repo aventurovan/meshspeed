@@ -20,6 +20,9 @@ let map = null, me = null, lines = null, configured = false, follow = true, tile
 let hexLayer = null, rptLayer = null, linkLayer = null, covLayer = null, heatLayer = null, sf8Layer = null;
 const snrColor = (v) => colorFor(v, 'snr'); // okno LIVE i linie pingu: zawsze SNR odbioru
 const CELLS = new Map();
+let sess = null; // podgląd na mapie: „Twoje pomiary” albo jedna sesja ({ pts, label, track })
+let statHooks = { render: () => {}, openRstat: () => {} };
+export function setStatHooks(h) { statHooks = h; }
 const sel = { cell: null, rep: null, linksOn: true }; // otwarta karta: kratka („q:r@rozmiar”) albo repeater (id)
 const ll = (r) => (r && r.lat != null && (Math.abs(r.lat) > 1e-4 || Math.abs(r.lon) > 1e-4) ? [r.lat, r.lon] : null);
 const rpos = (id) => ll(repPos(id));
@@ -33,9 +36,10 @@ const linkColor = () => (viewCfg().basemap === 'dark' ? '#38bdf8' : '#0284c7');
 let hexT = 0;
 const scheduleHex = () => { clearTimeout(hexT); hexT = setTimeout(drawAll, 120); };
 function rowsNow() {
+  if (sess) return sess.pts;
   const c = viewCfg(), srv = c.layers.data;
-  const sess = sessionRows(srv).filter((p) => !c.rep || p[P.RPT] === c.rep);
-  return srv ? filtered().concat(sess) : sess; // warstwa pomiarów wyłączona = zostają tylko pingi bieżącej sesji
+  const own = sessionRows(srv).filter((p) => !c.rep || p[P.RPT] === c.rep);
+  return srv ? filtered().concat(own) : own; // warstwa pomiarów wyłączona = zostają tylko pingi bieżącej sesji
 }
 function drawAll() {
   if (!map || current() !== 'mapper') return;
@@ -64,10 +68,38 @@ function drawAll() {
     }
     if (c.rep && c.layers.links) { const cov = coverageOf(c.rep); if (cov) cov.layer.addTo(covLayer); }
   }
+  if (sess && sess.track) drawTrack(sess.pts);
   drawHeat(rows);
   drawLegend(rows.length);
 }
 
+/* trasa przejazdu w podglądzie sesji: linia przerywana, przerwana przy lukach > 2 min lub > 3 km */
+function drawTrack(rows) {
+  const pts = rows.slice().sort((a, b) => a[P.TS] - b[P.TS]), segs = []; let seg = [], prev = null;
+  for (const p of pts) {
+    if (prev && (p[P.TS] - prev[P.TS] > 120 || distM([prev[P.LAT], prev[P.LON]], [p[P.LAT], p[P.LON]]) > 3000)) { if (seg.length > 1) segs.push(seg); seg = []; }
+    if (!prev || p[P.LAT] !== prev[P.LAT] || p[P.LON] !== prev[P.LON]) seg.push([p[P.LAT], p[P.LON]]);
+    prev = p;
+  }
+  if (seg.length > 1) segs.push(seg);
+  if (segs.length) L.polyline(segs, { renderer: canvas, color: '#a78bfa', weight: 2.5, opacity: 0.85, dashArray: '2 6', interactive: false }).addTo(hexLayer);
+}
+/* wejścia ze Statystyk: podgląd pomiarów / sesji, repeater na mapie, najdalszy punkt */
+export function showOnMap(pts, label, track) {
+  sess = { pts, label, track }; closeCard(); setView('map');
+  setTimeout(() => { const b = L.latLngBounds(pts.map((p) => [p[P.LAT], p[P.LON]])); follow = false; if (b.isValid()) fitVisible(b.pad(0.12), 16); scheduleHex(); }, 200);
+}
+export function focusRep(id, at) {
+  setView('map');
+  setTimeout(() => {
+    follow = false;
+    if (at) return map.setView(at, Math.max(map.getZoom(), 15));
+    const rp = rpos(id); if (!rp) return toast('Ten repeater nie ma znanej pozycji');
+    if (viewCfg().rep && viewCfg().rep !== id) setViewCfg({ rep: '' });
+    map.setView(rp, Math.max(map.getZoom(), 10)); setTimeout(() => openRep(id), 300);
+  }, 200);
+}
+export function farthestOnMap(id) { setView('map'); setTimeout(() => { follow = false; if (viewCfg().rep && viewCfg().rep !== id) setViewCfg({ rep: '' }); showFarthest(id); }, 250); }
 /* obrys zasięgu repeatera z pomiarów: otoczka wypukła bez 5% najdalszych punktów (odsiewa błędy GPS); za mało punktów → koło */
 function coverageOf(id) {
   const rp = rpos(id), pts = pointsFor(id);
@@ -209,8 +241,8 @@ function drawLegend(n) {
   const el = $('mpLegend'); if (!el) return;
   const c = viewCfg(), m = metric(), f = [];
   if (c.rep) f.push(repName(c.rep)); if (c.prof) f.push((PROFS.find((x) => x[0] === c.prof) || [])[1]); if (+c.days) f.push((PERIODS.find((x) => x[0] === +c.days) || [])[1]);
-  el.hidden = !$('mpCard').hidden || !(n || f.length);
-  el.innerHTML = (f.length ? `<button class="lg-f" id="mpFiltX" aria-label="Wyłącz filtry: ${esc(f.join(', '))}"><span>${esc(f.join(' · '))}</span><i>✕</i></button>` : '')
+  el.hidden = !$('mpCard').hidden || !(n || f.length || sess);
+  el.innerHTML = (sess ? `<button class="lg-f" id="mpSessX" aria-label="Zamknij podgląd: ${esc(sess.label)}"><span>${esc(sess.label)}</span><i>✕</i></button>` : f.length ? `<button class="lg-f" id="mpFiltX" aria-label="Wyłącz filtry: ${esc(f.join(', '))}"><span>${esc(f.join(' · '))}</span><i>✕</i></button>` : '')
     + `<div class="lg-b" style="background:linear-gradient(90deg,${STOPS.join(',')})"></div><div class="lg-t"><span>${sgnU(m.min, 'rssi')} ${m.unit} słabo</span><span>${sgnU(m.max, 'rssi')} ${m.unit} mocno</span></div>`;
 }
 
@@ -262,7 +294,7 @@ function openRep(id) {
     + stat3([['Pingi', s.n.toLocaleString('pl-PL')], ['Maks. zasięg', s.far ? fmtDist(s.far.d) : '—'], ['Praktyczny', s.practical ? fmtDist(s.practical) : '—']])
     + `<div class="card rows flat mc-rows"><div class="r"><span class="k">Pokaż tylko ten repeater<small>kratki i obrys zasięgu</small></span><button class="switch" role="switch" aria-label="Pokaż tylko ten repeater" aria-checked="${only}" data-mc-only="${id}"></button></div>`
     + `<button class="r mc-link" data-mc-los="${id}"${rp ? '' : ' disabled'}><span class="k">Profil LOS do repeatera<small>${rp ? 'z mojej pozycji' : 'pozycja repeatera nieznana'}</small></span><span class="v">›</span></button>`
-    + '<div class="r mc-off"><span class="k">Statystyki RPT<small>w kolejnym etapie</small></span><span class="v">›</span></div></div>'
+    + `<button class="r mc-link" data-mc-rstat="${id}"${s.n ? '' : ' disabled'}><span class="k">Statystyki RPT<small>${s.n ? 'zasięg, bilans łącza, aktywność, sąsiedzi' : 'brak pomiarów w wybranym okresie'}</small></span><span class="v">›</span></button></div>`
     + `<div class="mc-btns three"><button class="btn" data-mc-far="${id}"${s.far ? '' : ' disabled'}>Pokaż najdalszy punkt</button><button class="btn" data-mc-reach="${id}"${rp ? '' : ' disabled'}>Zasięg LOS</button><button class="btn" data-tr="${id.slice(0, bytes * 2).toUpperCase()}">Trace</button></div>`);
   if (viewCfg().layers.links) showHeard(id); else clearLinks();
   drawRpt(); scheduleHex();
@@ -277,6 +309,7 @@ function showFarthest(id) {
 }
 document.addEventListener('click', (e) => {
   const t = e.target;
+  if (t.closest('#mpSessX')) { sess = null; scheduleHex(); return toast('Wracam do wszystkich pomiarów'); }
   if (t.closest('#mpFiltX')) { setViewCfg({ rep: '', prof: '', days: 0 }); return toast('Filtry mapy wyłączone'); }
   const ly = t.closest('[data-ly]'); if (ly) return setLayer(ly.dataset.ly, ly.getAttribute('aria-checked') !== 'true');
   if (!t.closest('#mpCard')) return;
@@ -293,6 +326,7 @@ document.addEventListener('click', (e) => {
   if (only) { const on = only.getAttribute('aria-checked') !== 'true', id = only.dataset.mcOnly; closeCard(); setViewCfg({ rep: on ? id : '' }); if (on && !viewCfg().layers.data) setLayer('data', true); return toast(on ? `Pokazuję tylko: ${repName(id)} — filtr wyłączysz znakiem ✕ nad legendą` : 'Pokazuję wszystkie repeatery'); }
   const los = t.closest('[data-mc-los]');
   if (los) { const p = M.pos || myPos(); if (!p) return toast('Nie znam Twojej pozycji — włącz lokalizację w telefonie'); losPreset(los.dataset.mcLos, { lat: p.lat, lon: p.lon }); return go('los'); }
+  const rst = t.closest('[data-mc-rstat]'); if (rst) return statHooks.openRstat(rst.dataset.mcRstat);
   const far = t.closest('[data-mc-far]'); if (far) return showFarthest(far.dataset.mcFar);
   const reach = t.closest('[data-mc-reach]'); if (reach) { zasiegPreset(reach.dataset.mcReach); return go('zasieg'); }
 });
@@ -469,10 +503,7 @@ function draw() {
     const acct = M.token ? `konto: ${esc(M.nick)}${M.role === 'admin' ? ' (admin)' : ''}` : M.acctErr ? `<span style="color:var(--bad)">konto: ${esc(M.acctErr)}</span>` : 'konto: logowanie…';
     $('mpLine').innerHTML = `${M.running && M.note ? `<b style="color:var(--mid)">${esc(M.note)}</b> · ` : ''}${stateTxt} · ${acct} · ${srv}${mapCfg().autoPause ? ' · pauza po 4 pingach bez ruchu' : ''}`;
   }
-  if (view === 'stat') {
-    const dur = M.runStart ? Math.round((Date.now() - M.runStart) / 60000) : 0;
-    $('mpSess').innerHTML = [['Ta sesja', M.stats.sent ? `${M.stats.sent} pingów · ${M.stats.hit} z odpowiedzią` : 'brak pingów'], ['Czas mapowania', M.running ? `${dur} min` : '—'], ['Zapisane na serwerze', String(M.stats.saved)]].map(([k, v]) => `<div class="r"><span class="k">${k}</span><span class="v">${esc(v)}</span></div>`).join('');
-  }
+  if (view === 'stat') statHooks.render();
   $('mpInt').value = String(M.interval); $('mpGps').value = gpsSource();
 }
 

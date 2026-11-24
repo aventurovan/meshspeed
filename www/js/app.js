@@ -10,6 +10,7 @@ import { initExtraUi, closeSheets, openSheet as openAnySheet } from './ui-extra.
 import { initToolsUi, renderNarzedzia, renderDiscovery, renderTrace, renderWidmo, renderUstNarz } from './ui-tools.js';
 import { initRepeaterUi, renderRepeatery, renderRepeater } from './ui-repeater.js';
 import { initMapperUi, renderMapper, leaveMapper } from './ui-mapper.js';
+import { initMapStat } from './ui-mapstat.js';
 import { initLosUi, renderLos, renderZasieg } from './ui-los.js';
 import { initDash, applyLayout, renderWidgets, renderEdit } from './dash.js';
 import { initTrackerUi, renderZrzut, checkOnMapper } from './ui-tracker.js';
@@ -30,7 +31,7 @@ import { initMapCfg, renderUstMapper } from './ui-mapcfg.js';
 import { initWyglad, renderWyglad, wallName } from './ui-wyglad.js';
 import { initWifiUi, renderPairWifi, renderUstWifi, wifiShort } from './ui-wifi.js';
 
-export const VERSION = '0.35.2';
+export const VERSION = '0.36.0';
 
 /* ---------- ikony (jedna ścieżka SVG każda) ---------- */
 const I = {
@@ -118,6 +119,7 @@ initSetupUi({ toast: (m) => toast(m), openConv: (k) => openConversation(k) });
 document.addEventListener('click', (e) => { if (e.target.id === 'uiShareMe') { if (R.self) shareContact({ name: R.self.name, pubKey: R.self.pubKey, type: 1 }, true); else toast('Najpierw połącz radio'); } });
 initWifiUi({ go: show, toast: (m) => toast(m), openSheet: (id) => { $('sheetBg').hidden = false; $(id).hidden = false; }, closeSheets: () => { closeSheets(); $('sheetBg').hidden = true; $('sheetWifi').hidden = true; } });
 initMapperUi({ toast: (m) => toast(m), current: () => current, go: show });
+initMapStat({ toast: (m) => toast(m), current: () => current, go: show });
 initNodesUi({ toast: (m) => toast(m), current: () => current });
 initObserwator({ toast: (m) => toast(m), current: () => current });
 initLosUi({ toast: (m) => toast(m), current: () => current });

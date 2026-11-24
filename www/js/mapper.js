@@ -112,13 +112,15 @@ export async function sign(data) {
 }
 
 /* konto dowolnego klucza (np. trackera z firmware SF6 Mapper): podpis wyzwania przez aktualne połączenie BLE */
+/* identyfikatory moich kont na serwerze (to radio + trackery zrzucane z tego telefonu) — do „Twoich pomiarów” */
+export const myUids = () => new Set([M.uid, ...Object.values(tokens()).map((t) => t && t.uid)].filter((x) => x != null));
 export async function accountFor(key, nick) {
   const t = tokens()[key];
   if (t && t.exp * 1000 > Date.now() + 3600e3 && t.nick === nick) return t.token;
   const ch = await api('challenge');
   const sig = await sign(new TextEncoder().encode(ch.challenge));
   const j = await api('login', { key, challenge: ch.challenge, sig, nick });
-  const all = tokens(); all[key] = { token: j.token, exp: j.exp, role: j.role, nick }; store.set('mapTokens', all);
+  const all = tokens(); all[key] = { token: j.token, exp: j.exp, role: j.role, nick, uid: j.uid ?? null }; store.set('mapTokens', all);
   return j.token;
 }
 
@@ -128,7 +130,7 @@ export async function ensureAccount(force = false) {
   const key = R.self.pubKey, nick = (R.self.name || '').trim().slice(0, 24);
   if (nick.length < 2) { M.acctErr = 'nazwa radia jest za krótka na nick (min. 2 znaki)'; changed(); return false; }
   const t = tokens()[key];
-  if (!force && t && t.exp * 1000 > Date.now() + 3600e3 && t.nick === nick) { Object.assign(M, { token: t.token, nick, role: t.role, acctErr: null }); changed(); return true; }
+  if (!force && t && t.exp * 1000 > Date.now() + 3600e3 && t.nick === nick) { Object.assign(M, { token: t.token, nick, role: t.role, uid: t.uid ?? null, acctErr: null }); changed(); return true; }
   if (loggingIn) return loggingIn;
   loggingIn = (async () => {
     try {
@@ -136,8 +138,8 @@ export async function ensureAccount(force = false) {
       let sig = '';
       try { sig = await sign(new TextEncoder().encode(ch.challenge)); } catch { /* serwer może przyjąć bez podpisu */ }
       const j = await api('login', { key, challenge: ch.challenge, sig, nick });
-      const all = tokens(); all[key] = { token: j.token, exp: j.exp, role: j.role, nick }; store.set('mapTokens', all);
-      Object.assign(M, { token: j.token, nick: j.nick, role: j.role, acctErr: null });
+      const all = tokens(); all[key] = { token: j.token, exp: j.exp, role: j.role, nick, uid: j.uid ?? null }; store.set('mapTokens', all);
+      Object.assign(M, { token: j.token, nick: j.nick, role: j.role, uid: j.uid ?? null, acctErr: null });
       return true;
     } catch (e) { M.token = null; M.acctErr = e.message; return false; }
     finally { loggingIn = null; changed(); }

@@ -1,5 +1,18 @@
 # MeshSpeed — historia zmian
 
+### 0.36.0 — Mapper, etap 4: Statystyki i Statystyki RPT
+- Zakładka Statystyki: przełącznik okresu (ten sam co filtr mapy), baza pomiarów (pingi, odpowiedzi, zeskanowany
+  obszar, mapujący, słyszane repeatery), „Twoje pomiary” na mapie, rankingi „Najczęściej słyszane (pingi)”
+  i „Największy zasięg”, lista repeaterów z wyszukiwaniem i sortowaniem, zdrowie repeatera (SNR w czasie),
+  top mapujący (nowe kratki / pokryte kratki / pingi / km), podsumowanie bieżącej sesji.
+- Twoje sesje mapowania: lista przejazdów wyliczona z Twoich pomiarów (przerwa ponad 10 min zaczyna nową sesję),
+  podgląd sesji na mapie z trasą i wykres SNR w kolejnych pingach.
+- Statystyki RPT (z karty repeatera na mapie i z listy repeaterów): podsumowanie, maksymalny i praktyczny zasięg,
+  SNR w obie strony, RSSI, pokrycie, bilans łącza z oceną, wykres SNR a odległość, aktywność z 30 dni, sąsiedzi,
+  najlepsze miejsca, top mapujący; ostrzeżenie, gdy repeater przestał odpowiadać. Przyciski: najdalszy punkt,
+  pokaż na mapie, Zasięg LOS.
+- Wszystko liczone w telefonie z pobranych pomiarów — działa też bez sieci na danych z pamięci.
+
 ### 0.35.2 — Obserwator: mniejsze punkty przy oddaleniu, pasek pakietów
 - Punkty repeaterów zmniejszają się przy oddalaniu mapy (pełny rozmiar od zbliżenia 11).
 - Zwinięty panel pokazuje trzy ostatnie pakiety jak pasek „NA ŻYWO” na mapie live: kolor typu, godzina, typ, nadawca

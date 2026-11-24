@@ -7,7 +7,7 @@
 <meta name="color-scheme" content="dark">
 <title>MeshSpeed</title>
 <link rel="stylesheet" href="vendor/leaflet.css">
-<link rel="stylesheet" href="css/app.css?v=0.35.2">
+<link rel="stylesheet" href="css/app.css?v=0.36.0">
 </head>
 <body>
 <div id="app">
@@ -575,9 +575,33 @@
       <div class="ml-out" id="mlOut"></div>
     </div>
     <div class="mp-view scroll pad" id="mpvStat" hidden>
-      <div class="card"><b>Statystyki — wkrótce</b><p class="muted small" style="margin:6px 0 0">Baza pomiarów, rankingi repeaterów, zdrowie repeatera i top mapujący pojawią się tutaj w kolejnym etapie. Do tego czasu są na stronie meshcoresouth.pl/mapper/.</p></div>
+      <div class="chips" id="msPer" role="group" aria-label="Okres statystyk"></div>
+      <span class="label" id="msTotT">BAZA POMIARÓW</span>
+      <div class="st-grid" id="msTot"></div>
+      <button class="card st-mine" id="msMine" disabled><span><b>Twoje pomiary</b><small id="msMineSub"></small></span><i aria-hidden="true">›</i></button>
+      <span class="label">NAJCZĘŚCIEJ SŁYSZANE (PINGI)</span>
+      <div class="card st-rank" id="msCount"></div>
+      <span class="label">NAJWIĘKSZY ZASIĘG</span>
+      <div class="card st-rank" id="msRange"></div>
+      <p class="muted small" style="margin:0">Dotknij wiersz „pingi”, żeby zobaczyć repeater na mapie, a wiersz „zasięg” — linię do najdalszego punktu, z którego był słyszany.</p>
+      <span class="label">TWOJE SESJE MAPOWANIA</span>
+      <div class="card st-rank" id="msSess"></div>
+      <div id="msSessD"></div>
+      <span class="label">REPEATERY</span>
+      <div class="st-tools"><input class="search" type="search" id="msQ" placeholder="Szukaj (nazwa, klucz)" aria-label="Szukaj repeatera" autocomplete="off"><select id="msSort" aria-label="Sortuj repeatery"><option value="n">Pingi</option><option value="far">Maks. zasięg</option><option value="last">Ostatnio słyszany</option><option value="name">Nazwa</option></select></div>
+      <div class="card st-rank" id="msList"></div>
+      <span class="label">ZDROWIE REPEATERA · SNR W CZASIE</span>
+      <div class="card st-chart"><select id="msHealthSel" aria-label="Repeater do analizy"></select><div id="msHealth"></div><p class="muted small" style="margin:0" id="msHealthN"></p></div>
+      <span class="label">TOP MAPUJĄCY</span>
+      <div class="st-tools"><select id="msLead" aria-label="Kryterium rankingu"><option value="fresh">Nowe kratki 250 m (kto pierwszy)</option><option value="cells">Pokryte kratki 250 m</option><option value="pings">Pingi z odpowiedzią</option><option value="km">Przejechane km (szacunek)</option></select></div>
+      <div class="card st-rank" id="msLeadOut"></div>
+      <span class="label">TA SESJA</span>
       <div class="card rows" id="mpSess"></div>
     </div>
+  </section>
+  <section class="screen" id="scr-rstat" hidden>
+    <header class="bar"><button class="back" data-go="back" aria-label="Wróć"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><div class="bar-t"><h1 id="rsTitle">Statystyki RPT</h1><span class="sub" id="rsSub"></span></div></header>
+    <div class="scroll pad st-body" id="rsBody"></div>
   </section>
   <section class="screen" id="scr-ustmapper" hidden>
     <header class="bar"><button class="back" data-go="back" aria-label="Wróć"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><div class="bar-t"><h1>Ustawienia mappera</h1><span class="sub" id="umSub">Mapowanie</span></div></header>
@@ -792,6 +816,6 @@
 <script src="vendor/bluetooth-le.js"></script>
 <script src="vendor/leaflet.js"></script>
 <script src="vendor/qrcode.js"></script>
-<script type="module" src="js/app.js?v=0.35.2"></script>
+<script type="module" src="js/app.js?v=0.36.0"></script>
 </body>
 </html>
