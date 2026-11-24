@@ -1,0 +1,71 @@
+# Aktualizacja firmware repeatera przez Bluetooth (atrapa radia + atrapa wtyczki DFU)
+import subprocess, time, sys, json, hashlib
+from playwright.sync_api import sync_playwright
+srv = subprocess.Popen([sys.executable, '-m', 'http.server', '8771', '-d', 'www'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+time.sleep(1); errors = []
+ZIP = open('/tmp/flt/www/flasher/firmware/repeater/1.18.0/RAK_4631_repeater-v1.18.0-sf6-abcdef.zip', 'rb').read()
+BL = open('/tmp/otx/otafix/0.9.2-OTAFIX2.3-BP1.4/wiscore_rak4631_board_bootloader-0.9.2-OTAFIX2.3-BP1.4_s140_6.1.1.zip', 'rb').read()
+MAN = {'version': 'v1.18.0-sf6', 'roles': {'repeater': {'version': 'v1.18.0-sf6', 'upstream': 'v1.18.0'}},
+       'devices': [{'id': 'rak_4631', 'name': 'RAK 4631', 'platform': 'nrf52', 'firmware': {'repeater': {'zip': 'firmware/repeater/1.18.0/rak.zip', 'zip_sha256': hashlib.sha256(ZIP).hexdigest(), 'uf2': 'x'}}}]}
+MOCK_DFU = '''window.__dfuCalls = [];
+window.__MS_MOCK_DFU = {
+  scan: async (o) => { window.__scan = o; await new Promise(r => setTimeout(r, 300)); return window.__noDfuDev ? [] : [{ id: 'C0:FF:EE:00:11:22', name: 'RAK4631_OTA', rssi: -61, score: 3 }]; },
+  start: async (o, emit) => { window.__dfuCalls.push({ id: o.deviceId, len: o.b64.length });
+    const ev = window.__dfuFail ? ['connecting', 'error'] : ['connecting', 'starting', 'enabling', 10, 40, 75, 100, 'validating', 'completed'];
+    let t = 0; for (const e of ev) { t += 150; setTimeout(() => emit(typeof e === 'number' ? { state: 'uploading', percent: e, speed: 9000 } : e === 'error' ? { state: 'error', message: 'DFU: urządzenie rozłączone' } : { state: e }), t); }
+    if (window.__dfuFail) window.__dfuFail = false; },
+  abort: async () => {}
+};'''
+try:
+    with sync_playwright() as p:
+        b = p.chromium.launch(); ctx = b.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2)
+        ctx.add_init_script(path='tests/mock-ble.js'); ctx.add_init_script(MOCK_DFU)
+        ctx.route('https://meshcoresouth.pl/flasher/manifest.json', lambda r: r.fulfill(body=json.dumps(MAN), content_type='application/json', headers={'access-control-allow-origin': '*'}))
+        ctx.route('https://meshcoresouth.pl/flasher/firmware/**', lambda r: r.fulfill(body=(BL if 'bl' in r.request.url else ZIP), content_type='application/zip', headers={'access-control-allow-origin': '*'}))
+        pg = ctx.new_page()
+        pg.on('dialog', lambda d: d.accept())
+        pg.on('pageerror', lambda e: errors.append(str(e))); pg.on('console', lambda m: errors.append(m.text) if m.type == 'error' and 'Failed to load resource' not in m.text else None)
+        pg.goto('http://localhost:8771/index.html'); pg.wait_for_selector('.dev'); pg.click('.dev >> nth=0'); pg.wait_for_timeout(5000)
+        pg.click('[data-sc=repeatery]'); pg.wait_for_timeout(300)
+        pg.fill('#rlSearch', 'Skrzy'); pg.click('#rlAdd [data-rp] >> nth=0'); pg.wait_for_timeout(300)
+        pg.fill('#rpPass', 'admin'); pg.click('#rpLoginBtn'); pg.wait_for_timeout(3500)
+        print('BEZ FLAGI fw:', pg.locator('[data-ra=fw]').count())
+        pg.evaluate("localStorage.setItem('ms.testFeatures', 'true')")
+        pg.evaluate("window.__mockCli = { board: '> RAK 4631', 'get bootloader.ver': '> 0.6.2-11', 'start ota': '> OK - mac: C0:FF:EE:00:11:22' }")
+        # flaga przez Ustawienia
+        pg.click('#tabs [data-go=pulpit]'); pg.wait_for_timeout(200)
+        pg.evaluate("document.querySelector('[data-go=ustawienia]') && document.querySelector('[data-go=ustawienia]').click()"); pg.wait_for_timeout(400)
+        st = pg.locator('#stTest')
+        print('PRZEŁĄCZNIK:', st.count(), st.get_attribute('aria-checked') if st.count() else None)
+        if st.count() and st.get_attribute('aria-checked') != 'true': st.click(); pg.wait_for_timeout(200)
+        print('FLAGA:', pg.evaluate("localStorage.getItem('ms.testFeatures')"), pg.evaluate("Object.keys(localStorage).filter(k=>/test/i.test(k))"))
+        pg.click('[data-sc=repeatery]') if pg.locator('[data-sc=repeatery]').is_visible() else None
+        pg.evaluate("document.querySelector('[data-go=repeatery]') && 0")
+        pg.click('#tabs [data-go=pulpit]'); pg.wait_for_timeout(200); pg.click('[data-sc=repeatery]'); pg.wait_for_timeout(300)
+        pg.click('#rlList [data-rp] >> nth=0'); pg.wait_for_timeout(2500)
+        print('PRZYCISK fw:', pg.locator('[data-ra=fw]').count(), pg.locator('[data-ra=fw]').is_disabled() if pg.locator('[data-ra=fw]').count() else '')
+        # 1) zwykły bootloader -> blokada
+        pg.click('[data-ra=fw]'); pg.wait_for_timeout(6000)
+        print('BLOKADA:', pg.inner_text('#fwBody')[:900].replace('\n', ' | '))
+        pg.screenshot(path='/tmp/fw1_blokada.png', full_page=True)
+        # 2) OTAFIX -> gotowe
+        pg.evaluate("window.__mockCli['get bootloader.ver'] = '> 0.9.2-OTAFIX2.3-BP1.4'")
+        pg.click('#fwRecheck'); pg.wait_for_timeout(6000)
+        print('GOTOWE:', pg.inner_text('#fwBody')[:700].replace('\n', ' | '))
+        print('START disabled przed zgodą:', pg.is_disabled('#fwStart'))
+        pg.check('#fwOk1'); pg.check('#fwOk2')
+        pg.screenshot(path='/tmp/fw2_gotowe.png', full_page=True)
+        # 3) błąd wysyłania -> Wznów
+        pg.evaluate("window.__dfuFail = true")
+        pg.click('#fwStart'); pg.wait_for_timeout(20000)
+        print('BŁĄD:', pg.inner_text('#fwBody')[:900].replace('\n', ' | '))
+        pg.screenshot(path='/tmp/fw3_blad.png', full_page=True)
+        pg.evaluate("window.__mockCli.ver = '> v1.18.0-sf6 (Build: 20 Nov 2026)'")
+        pg.click('#fwResume'); pg.wait_for_timeout(12000)
+        print('KONIEC:', pg.inner_text('#fwBody')[:900].replace('\n', ' | '))
+        print('DFU:', pg.evaluate('window.__dfuCalls'), 'SCAN:', pg.evaluate('window.__scan && [window.__scan.mac, window.__scan.otaName]'))
+        print('KOPIA:', pg.evaluate("JSON.parse(localStorage.getItem('ms.rptBackup')||'{}')") )
+        pg.screenshot(path='/tmp/fw4_koniec.png', full_page=True)
+        b.close()
+finally: srv.terminate()
+print('BŁĘDY:', errors)

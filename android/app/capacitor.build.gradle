@@ -15,6 +15,7 @@ dependencies {
     implementation project(':capacitor-app')
     implementation project(':capacitor-local-notifications')
     implementation project(':capacitor-secure-storage-plugin')
+    implementation project(':meshspeed-dfu')
 
 }
 

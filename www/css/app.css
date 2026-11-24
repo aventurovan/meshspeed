@@ -772,3 +772,14 @@ label.r input[type=checkbox] { width: 22px; height: 22px; accent-color: var(--ac
 .zs-tab { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; } .zs-tab > div { display: flex; gap: 8px; align-items: baseline; } .zs-tab i { width: 10px; height: 10px; border-radius: 3px; flex: none; } .zs-tab span { overflow-wrap: anywhere; }
 .zs-sets summary { font-size: 13.5px; min-height: 36px; display: flex; align-items: center; color: var(--muted); } .zs-sets[open] { display: flex; flex-direction: column; gap: 8px; } .zs-sets select { flex: 1; min-width: 0; height: 42px; border-radius: 10px; border: 1px solid var(--line2); background: var(--field); color: var(--text); padding: 0 8px; font: inherit; }
 #zsCtl .seg, #nrRelay .seg { background: rgba(0, 0, 0, .25); border-radius: 12px; padding: 3px; } #zsCtl .seg button, #nrRelay .seg button { flex: 1; height: 34px; font: 500 13px 'IBM Plex Sans', sans-serif; border-radius: 10px; }
+
+/* ===== Aktualizacja firmware repeatera (ui-rptfw.js) ===== */
+.fw-bar { height: 10px; border-radius: 6px; background: var(--line); overflow: hidden; margin: 10px 0 14px; }
+.fw-bar div { height: 100%; background: var(--accent); transition: width .3s; }
+.fw-log { margin-top: 12px; }
+.fw-log pre { white-space: pre-wrap; font: 11.5px/1.45 'IBM Plex Mono', monospace; color: var(--muted); max-height: 220px; overflow: auto; background: rgba(0, 0, 0, .25); border-radius: 10px; padding: 10px; }
+#scr-rptfw .btn { width: 100%; margin-top: 10px; }
+#scr-rptfw .grid2 .btn { margin-top: 0; }
+#scr-rptfw .grid2 { margin-top: 10px; }
+#scr-rptfw select { max-width: 60%; }
+@media (prefers-reduced-motion: reduce) { .fw-bar div { transition: none; } }

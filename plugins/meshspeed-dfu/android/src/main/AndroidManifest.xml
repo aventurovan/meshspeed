@@ -1,0 +1,6 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <!-- usługa biblioteki Nordic DFU; działa bez trybu pierwszoplanowego, gdy aplikacja jest na ekranie -->
+        <service android:name="pl.meshcoresouth.meshspeed.dfu.DfuService" android:exported="false" />
+    </application>
+</manifest>

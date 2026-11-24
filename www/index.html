@@ -7,7 +7,7 @@
 <meta name="color-scheme" content="dark">
 <title>MeshSpeed</title>
 <link rel="stylesheet" href="vendor/leaflet.css">
-<link rel="stylesheet" href="css/app.css?v=0.37.0">
+<link rel="stylesheet" href="css/app.css?v=0.38.0">
 </head>
 <body>
 <div id="app">
@@ -484,6 +484,12 @@
     </div>
   </section>
 
+  <!-- ===== Aktualizacja firmware repeatera (Bluetooth, nRF52 + OTAFIX) ===== -->
+  <section class="screen" id="scr-rptfw" hidden>
+    <header class="bar"><button class="back" data-go="back" aria-label="Wróć"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><div class="bar-t"><h1>Aktualizacja firmware</h1><span class="sub" id="fwTitle"></span></div><span class="pill">test</span></header>
+    <div class="scroll pad" id="fwBody"></div>
+  </section>
+
   <!-- ===== LOS do repeatera ===== -->
   <section class="screen" id="scr-obserwator" hidden>
     <header class="bar"><button class="back" data-go="back" aria-label="Wróć"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><div class="bar-t"><h1>Obserwator</h1><span class="sub" id="obSub"></span></div><button class="icon-btn" id="obPause" style="margin-left:auto" aria-label="Wstrzymaj"></button></header>
@@ -843,6 +849,6 @@
 <script src="vendor/bluetooth-le.js"></script>
 <script src="vendor/leaflet.js"></script>
 <script src="vendor/qrcode.js"></script>
-<script type="module" src="js/app.js?v=0.37.0"></script>
+<script type="module" src="js/app.js?v=0.38.0"></script>
 </body>
 </html>

@@ -9,6 +9,7 @@ import { initNodesUi, renderWezly, renderUstWezly, aaSummary, showNodesMap } fro
 import { initExtraUi, closeSheets, openSheet as openAnySheet } from './ui-extra.js';
 import { initToolsUi, renderNarzedzia, renderDiscovery, renderTrace, renderWidmo, renderUstNarz } from './ui-tools.js';
 import { initRepeaterUi, renderRepeatery, renderRepeater } from './ui-repeater.js';
+import { initRptFw, renderRptFw, testFeatures } from './ui-rptfw.js';
 import { initMapperUi, renderMapper, leaveMapper } from './ui-mapper.js';
 import { initMapStat } from './ui-mapstat.js';
 import { initLosUi, renderLos } from './ui-los.js';
@@ -32,7 +33,7 @@ import { initMapCfg, renderUstMapper } from './ui-mapcfg.js';
 import { initWyglad, renderWyglad, wallName } from './ui-wyglad.js';
 import { initWifiUi, renderPairWifi, renderUstWifi, wifiShort } from './ui-wifi.js';
 
-export const VERSION = '0.37.0';
+export const VERSION = '0.38.0';
 
 /* ---------- ikony (jedna ścieżka SVG każda) ---------- */
 const I = {
@@ -92,6 +93,7 @@ function show(name, push = true) {
   if (name === 'widmo') renderWidmo();
   if (name === 'repeatery') renderRepeatery();
   if (name === 'repeater') renderRepeater();
+  if (name === 'rptfw') renderRptFw();
   if (name === 'mapper') { renderMapper(); setTimeout(checkOnMapper, 600); } else leaveMapper();
   if (name === 'los') renderLos();
   if (name === 'obserwator') renderObserwator();
@@ -110,6 +112,13 @@ initChatUi(show);
 initExtraUi(show, (m) => toast(m));
 initToolsUi({ go: show, toast: (m) => toast(m), openAdvert: () => openSheet(), current: () => current });
 initRepeaterUi({ go: show, toast: (m) => toast(m), current: () => current });
+initRptFw({ go: show, toast: (m) => toast(m), current: () => current });
+document.addEventListener('click', (e) => {
+  if (e.target.id !== 'stTest') return;
+  const on = !testFeatures();
+  store.set('testFeatures', on); e.target.setAttribute('aria-checked', String(on));
+  toast(on ? 'Funkcje testowe włączone — „Aktualizuj firmware” w zarządzaniu repeaterem' : 'Funkcje testowe wyłączone');
+});
 initWyglad({ toast: (m) => toast(m) });
 initSignal();
 initMapCfg({ toast: (m) => toast(m), open: openAnySheet, close: closeSheets, current: () => current });
@@ -319,6 +328,7 @@ function renderSettings() {
   $('stFw').textContent = (d && d.version) || '';
   $('stRpt').textContent = String((store.get('myRpt', []) || []).length || '');
   $('aboutRows').innerHTML = `<div class="r"><span class="k">Wersja MeshSpeed</span><span class="v">${VERSION}</span></div>`
+    + `<div class="r"><span class="k">Funkcje testowe<small>aktualizacja firmware repeatera przez Bluetooth</small></span><button class="switch" role="switch" aria-label="Funkcje testowe" id="stTest" aria-checked="${testFeatures()}"></button></div>`
     + (ANDROID ? `<div class="r"><span class="k">Najnowsza na serwerze<small>${U.checked ? 'sprawdzono ' + new Date(U.checked).toLocaleString('pl-PL') : U.error || 'jeszcze nie sprawdzano'}</small></span><span class="v" style="color:${hasUpdate() ? 'var(--good)' : 'var(--muted)'}">${U.latest || '—'}</span></div>
       ${hasUpdate() ? '<button class="row-btn" data-upd-get style="color:var(--accent);font-weight:600">Pobierz nową wersję ' + U.latest + '</button>' : ''}
       <button class="row-btn" id="updCheck">Sprawdź aktualizację</button><button class="row-btn" data-upd-page>Strona z wersjami APK</button>`

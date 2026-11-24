@@ -1,0 +1,133 @@
+/* MeshSpeed — aktualizacja firmware repeaterów nRF52 przez Bluetooth.
+ * Natywnie: wtyczka MeshDfu (plugins/meshspeed-dfu, biblioteki Nordic DFU, legacy DFU bootloadera Adafruit/OTAFIX).
+ * Szukanie repeatera w trybie aktualizacji: @capacitor-community/bluetooth-le.
+ * Testy: atrapa window.__MS_MOCK_DFU = { scan(cb), start(opts, emit), abort() }. */
+
+const C = window.Capacitor;
+const NATIVE = !!(C && C.isNativePlatform && C.isNativePlatform());
+const PLATFORM = NATIVE ? C.getPlatform() : 'web';
+const Ble = window.capacitorCommunityBluetoothLe && window.capacitorCommunityBluetoothLe.BleClient;
+const Native = NATIVE && C.registerPlugin ? C.registerPlugin('MeshDfu') : null;
+const MOCK = () => window.__MS_MOCK_DFU;
+
+export const FLASHER = 'https://meshcoresouth.pl/flasher/';
+export const dfuAvailable = () => !!(MOCK() || (Native && Ble));
+export const platform = PLATFORM;
+
+/* nazwa płytki z komendy „board” → id urządzenia we flasherze (małe litery, jak w manifeście) + nazwa w trybie OTA */
+export const BOARDS = {
+  'RAK 4631': { ids: ['rak_4631'], ota: 'RAK4631_OTA' },
+  'RAK 3401': { ids: ['rak_3401'], ota: 'RAK3401_OTA' },
+  'RAK WisMesh Tag': { ids: ['rak_wismesh_tag'], ota: 'WISMESHTAG_OTA' },
+  'Seeed Xiao-nrf52': { ids: ['xiao_nrf52'], ota: 'XIAO_NRF52_OTA' },
+  'Seeed Tracker T1000-E': { ids: ['t1000e'] },
+  'Seeed Wio Tracker L1': { ids: ['wiotrackerl1', 'wiotrackerl1-1w'] },
+  'Seeed SenseCap Solar': { ids: ['sensecap_solar'] },
+  'Heltec T114': { ids: ['heltec_t114', 'heltec_t114_without_display'] },
+  'LilyGo T-Echo': { ids: ['lilygo_t-echo'] },
+  'Elecrow ThinkNode-M1': { ids: ['thinknode_m1'] },
+  'Elecrow ThinkNode M3': { ids: ['thinknode_m3'] },
+  'Elecrow ThinkNode M6': { ids: ['thinknode_m6'] },
+  'ProMicro DIY': { ids: ['promicro'] },
+};
+export const boardInfo = (name) => BOARDS[String(name || '').trim()] || null;
+
+/* ---------- pliki ---------- */
+export async function loadManifest() {
+  const r = await fetch(FLASHER + 'manifest.json', { cache: 'no-store' });
+  if (!r.ok) throw new Error('lista firmware niedostępna (HTTP ' + r.status + ')');
+  return r.json();
+}
+
+async function sha256Hex(buf) {
+  const h = await crypto.subtle.digest('SHA-256', buf);
+  return [...new Uint8Array(h)].map((x) => x.toString(16).padStart(2, '0')).join('');
+}
+
+function toB64(u8) {
+  let s = '';
+  for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+
+/* nazwy plików w .zip (katalog centralny) */
+function zipNames(u8) {
+  const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength), out = [];
+  let e = -1;
+  for (let i = u8.length - 22; i >= Math.max(0, u8.length - 65557); i--) if (dv.getUint32(i, true) === 0x06054b50) { e = i; break; }
+  if (e < 0) return out;
+  let p = dv.getUint32(e + 16, true);
+  for (let n = dv.getUint16(e + 10, true); n > 0 && p + 46 <= u8.length && dv.getUint32(p, true) === 0x02014b50; n--) {
+    const nl = dv.getUint16(p + 28, true);
+    out.push(new TextDecoder().decode(u8.subarray(p + 46, p + 46 + nl)));
+    p += 46 + nl + dv.getUint16(p + 30, true) + dv.getUint16(p + 32, true);
+  }
+  return out;
+}
+
+/* pobiera paczkę DFU (.zip) i sprawdza: sumę SHA-256 (gdy jest w manifeście) i że to aplikacja, nie bootloader */
+export async function fetchFirmware(fw) {
+  const r = await fetch(FLASHER + fw.zip, { cache: 'no-store' });
+  if (!r.ok) throw new Error('nie udało się pobrać firmware (HTTP ' + r.status + ')');
+  const buf = await r.arrayBuffer();
+  if (fw.zip_sha256 && crypto.subtle && (await sha256Hex(buf)) !== fw.zip_sha256) throw new Error('pobrany plik jest uszkodzony (zła suma SHA-256)');
+  const u8 = new Uint8Array(buf), names = zipNames(u8);
+  if (!names.length) throw new Error('to nie jest paczka .zip');
+  if (!names.includes('manifest.json') || !names.some((n) => n.endsWith('.dat'))) throw new Error('to nie jest paczka DFU nRF52');
+  if (names.some((n) => /sd_bl|softdevice|bootloader/i.test(n))) throw new Error('paczka zawiera bootloader — przez Bluetooth wgrywamy tylko firmware');
+  return { size: u8.length, b64: toB64(u8), sha: fw.zip_sha256 ? 'OK' : '' };
+}
+
+/* ---------- szukanie urządzenia w trybie aktualizacji ----------
+   Android: identyfikator = adres MAC (z odpowiedzi „start ota”). iPhone nie zna adresów — szukamy po nazwie. */
+export async function scanDfu({ mac, otaName, ms = 20000, onSeen = () => {} } = {}) {
+  if (MOCK()) return MOCK().scan({ mac, otaName, ms, onSeen });
+  if (!Ble) throw new Error('Bluetooth niedostępny');
+  await Ble.initialize({ androidNeverForLocation: false }).catch(() => {});
+  const seen = new Map();
+  const want = (d) => {
+    if (mac && PLATFORM === 'android' && d.id.toUpperCase() === mac.toUpperCase()) return 3;
+    if (otaName && d.name === otaName) return 2;
+    if (/_OTA$|DFU/i.test(d.name || '')) return 1;
+    return 0;
+  };
+  return new Promise((resolve, reject) => {
+    let done = false;
+    const fin = (v, err) => {
+      if (done) return; done = true; clearTimeout(t);
+      Ble.stopLEScan().catch(() => {});
+      err ? reject(err) : resolve(v);
+    };
+    const t = setTimeout(() => {
+      const list = [...seen.values()].filter((d) => d.score > 0).sort((a, b) => b.score - a.score || b.rssi - a.rssi);
+      fin(list);
+    }, ms);
+    Ble.requestLEScan({ allowDuplicates: false }, (r) => {
+      const d = { id: r.device.deviceId, name: r.localName || r.device.name || '', rssi: r.rssi };
+      d.score = want(d);
+      if (!d.score) return;
+      seen.set(d.id, d);
+      onSeen([...seen.values()]);
+      if (d.score === 3) fin([d]); // Android: dokładnie ten repeater
+    }).catch((e) => fin(null, e));
+  });
+}
+
+/* ---------- wgrywanie ---------- */
+let sub = null;
+export async function startDfu({ deviceId, name, b64, prn }, onEvent) {
+  if (MOCK()) return MOCK().start({ deviceId, name, b64, prn }, onEvent);
+  if (!Native) throw new Error('ta wersja aplikacji nie ma modułu aktualizacji');
+  if (sub) { try { await sub.remove(); } catch { /* */ } }
+  sub = await Native.addListener('dfu', onEvent);
+  await Native.start({ deviceId, name, zip: b64, prn: prn || (PLATFORM === 'android' ? 8 : 12) });
+}
+export async function abortDfu() {
+  if (MOCK()) return MOCK().abort && MOCK().abort();
+  if (Native) try { await Native.abort(); } catch { /* */ }
+}
+export async function endDfu() { if (sub) { try { await sub.remove(); } catch { /* */ } sub = null; } }
+
+/* ekran nie gaśnie w trakcie aktualizacji */
+const KA = NATIVE && C.registerPlugin ? C.registerPlugin('KeepAwake') : null;
+export const keepAwake = (on) => { if (KA) (on ? KA.keepAwake() : KA.allowSleep()).catch(() => {}); };

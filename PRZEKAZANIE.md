@@ -74,3 +74,13 @@ Makieta wszystkich ekranów: artefakt „MeshSpeed – makieta” (strona „Ekr
   i adverty zero-hop z logu RX).
 - Bateria: przybliżona krzywa Li-ion (3,90 V ≈ 72%); CAIRN pokazuje dla tego samego napięcia więcej — do ustalenia.
 - Ekrany etapów 1–4 to na razie plansze z opisem, co w nich będzie.
+
+## Aktualizacja firmware repeatera przez Bluetooth (0.38.0, funkcja testowa)
+
+- Wtyczka `plugins/meshspeed-dfu` (lokalny pakiet npm `file:`; `cap sync` sam dopisuje ją do SPM i Gradle):
+  iOS `MeshDfuPlugin.swift` (NordicDFU 4.17.0 przez SPM), Android `MeshDfuPlugin.java` + `DfuService`
+  (no.nordicsemi.android:dfu 2.11.0, bez usługi pierwszoplanowej — aplikacja musi być na ekranie).
+  JS: `www/js/dfu.js` (manifest flashera, pobranie i sprawdzenie .zip, skanowanie, start), `www/js/ui-rptfw.js` (ekran).
+- Blokada: tylko płytki nRF52 z listy `BOARDS` (nazwa z komendy `board`) i bootloader z „OTAFIX” w `get bootloader.ver`.
+- Widoczne po włączeniu „Funkcje testowe” (`ms.testFeatures`). Test: `tests/test_rptfw.py` (atrapa `__MS_MOCK_DFU`).
+- Do sprawdzenia na sprzęcie: RAK4631 i Xiao nRF52 z OTAFIX — lokalnie, potem `start ota` przez sieć.

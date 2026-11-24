@@ -7,6 +7,11 @@ name: Zbuduj APK
 
 on:
   workflow_dispatch:
+    inputs:
+      wyslij:
+        description: "Wyślij APK na hosting (użytkownicy dostaną aktualizację). Odznacz = tylko sprawdzenie kompilacji."
+        type: boolean
+        default: true
   push:
     tags: ['v*']
 
@@ -82,6 +87,7 @@ jobs:
           grep -n -E "error:|e: |FAILURE|What went wrong|Execution failed" /tmp/gradle.log | head -80 || true
 
       - name: Wysyłka APK na hosting (jeśli ustawione sekrety FTP)
+        if: github.event_name != 'workflow_dispatch' || inputs.wyslij
         env:
           FTP_HOST: ${{ secrets.FTP_HOST }}
           FTP_USER: ${{ secrets.FTP_USER }}

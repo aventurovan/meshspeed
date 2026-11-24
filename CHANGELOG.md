@@ -1,5 +1,16 @@
 # MeshSpeed — historia zmian
 
+### 0.38.0 — aktualizacja firmware repeatera przez Bluetooth (funkcja testowa)
+- Nowa wtyczka natywna MeshDfu (`plugins/meshspeed-dfu`): biblioteki Nordic DFU (iOS 4.17.0, Android 2.11.0),
+  legacy DFU bootloadera Adafruit/OTAFIX.
+- Ekran „Aktualizacja firmware” z zarządzania repeaterem (przycisk widoczny po włączeniu Ustawienia → O aplikacji →
+  „Funkcje testowe”, tylko dla admina): sprawdzenie `ver`, `board`, `get bootloader.ver`, baterii i pliku SF6
+  w manifeście flashera (z sumą SHA-256), kopia ustawień repeatera w telefonie, `start ota` przez sieć, szukanie
+  repeatera przez Bluetooth (Android po adresie MAC, iPhone po nazwie `…_OTA`), wysyłanie z postępem i prędkością,
+  restart, ponowne logowanie i sprawdzenie wersji. Bez bootloadera OTAFIX aktualizacja jest zablokowana.
+- Po nieudanej próbie: „Wznów” (OTAFIX czeka w trybie aktualizacji) albo „Restart repeatera”; „Znajdź urządzenie
+  w trybie aktualizacji” z wyborem z listy.
+
 ### 0.37.0 — Mapper, etap 5: narzędzia LOS w Narzędziach
 - Co tu słychać? (nowe): dotknij mapę, wpisz współrzędne albo użyj swojej pozycji — repeatery słyszane w promieniu
   1–3 km z liczbą pomiarów, najlepszym i średnim SNR oraz odległością; dotknięcie repeatera otwiera profil terenu.

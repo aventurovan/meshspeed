@@ -4,6 +4,7 @@ import { nodeCode } from './protocol.js';
 import { rpt, sess, myList, addMine, removeMine, savedPassword, login, status, telemetry, neighbours, cli, cliAsk, floodPath } from './repeater.js';
 import { secureNative } from './secrets.js';
 import { $, esc, nf, ago, uptime, plural, store } from './util.js';
+import { openRptFw, testFeatures } from './ui-rptfw.js';
 
 let go = () => {}, toast = alert, current = () => '';
 export function initRepeaterUi(o) { ({ go, toast, current } = o); }
@@ -72,7 +73,8 @@ export function renderRepeater() {
       ['Ostatni SNR', nf(st.snr, 1)], ['Eter (nad.)', uptime(st.air)], ['Błędy', String(st.errors)]]
     : [['Status', s.loggedIn ? (busy === 'status' ? 'pobieram…' : '—') : 'zaloguj się']];
   $('rpTiles').innerHTML = tiles.map(([k, v]) => `<div class="det"><span>${k}</span><b>${esc(v)}</b></div>`).join('') + (s.statusAt ? `<div class="det"><span>Odczyt</span><b>${hhmm(s.statusAt)}</b></div>` : '');
-  $('rpActs').innerHTML = ACTS.map(([k, l]) => `<button class="btn${k === 'reboot' ? ' warnbtn' : ''}" data-ra="${k}" ${(!s.loggedIn && k !== 'path') || ((k === 'clock' || k === 'name') && !s.admin) || busy || !R.connected ? 'disabled' : ''}>${busy === k ? 'Czekam…' : l}</button>`).join('');
+  const acts = testFeatures() ? [...ACTS.slice(0, -1), ['fw', 'Aktualizuj firmware'], ACTS[ACTS.length - 1]] : ACTS;
+  $('rpActs').innerHTML = acts.map(([k, l]) => `<button class="btn${k === 'reboot' ? ' warnbtn' : ''}" data-ra="${k}" ${(!s.loggedIn && k !== 'path') || ((k === 'clock' || k === 'name' || k === 'fw') && !s.admin) || busy || !R.connected ? 'disabled' : ''}>${busy === k ? 'Czekam…' : l}</button>`).join('');
   const nb = s.neighbours;
   $('rpNbCard').hidden = !nb;
   if (nb) {
@@ -168,6 +170,7 @@ async function renameRepeater() {
   return true;
 }
 async function act(k) {
+  if (k === 'fw') return openRptFw(pk);
   if (k === 'reboot' && !confirm('Uruchomić repeater ponownie? Przez chwilę nie będzie przekazywał pakietów.')) return;
   busy = k; renderRepeater();
   try {
