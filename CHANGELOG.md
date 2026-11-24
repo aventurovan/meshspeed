@@ -1,5 +1,10 @@
 # MeshSpeed — historia zmian
 
+### 0.35.2 — Obserwator: mniejsze punkty przy oddaleniu, pasek pakietów
+- Punkty repeaterów zmniejszają się przy oddalaniu mapy (pełny rozmiar od zbliżenia 11).
+- Zwinięty panel pokazuje trzy ostatnie pakiety jak pasek „NA ŻYWO” na mapie live: kolor typu, godzina, typ, nadawca
+  advertu, liczba skoków, SNR, RSSI i trasa (kody repeaterów).
+
 ### 0.35.1 — Obserwator jak mapa live, obwódki kratek
 - Obserwator: animacja pakietów przebudowana na wzór mapy live MeshCore Południe — kometa biegnie trasą skok po skoku
   (postój na każdym repeaterze), przebyty skok się rozświetla, repeater błyska, przy moim radiu rozchodzi się fala;

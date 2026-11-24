@@ -79,14 +79,15 @@ const shown = () => O.list.filter((p) => O.filter === 'all' || groupOf(p.type) =
 /* repeatery jako punkty; nazwy od zbliżenia 11 */
 function drawNodes() {
   if (!map) return;
-  const list = nodes(), me = myPos(), z = map.getZoom(), sig = list.length + '|' + (z >= 11) + '|' + (me ? me.lat.toFixed(4) + me.lon.toFixed(4) : '');
+  const list = nodes(), me = myPos(), z = map.getZoom(), sig = list.length + '|' + z + '|' + (me ? me.lat.toFixed(4) + me.lon.toFixed(4) : '');
   if (sig === nodesSig) return;
   nodesSig = sig; nodeLayer.clearLayers();
+  const rr = z >= 11 ? 5 : z >= 10 ? 4.2 : z >= 9 ? 3.6 : z >= 8 ? 3 : 2.5; // przy oddaleniu mniejsze punkty — nie zlewają się w plamę
   for (const c of list) {
-    const m = L.circleMarker([c.lat, c.lon], { radius: 5, color: '#0D0F12', weight: 1.5, fillColor: '#F0F3F1', fillOpacity: 0.95 }).addTo(nodeLayer);
+    const m = L.circleMarker([c.lat, c.lon], { radius: rr, color: '#0D0F12', weight: rr < 4 ? 1 : 1.5, fillColor: '#F0F3F1', fillOpacity: 0.95 }).addTo(nodeLayer);
     m.bindTooltip(`${c.pubKey.slice(0, 4).toUpperCase()} ${esc(c.name)}`, { permanent: z >= 11, direction: 'right', offset: [6, 0], className: 'ob-node' });
   }
-  if (me) L.circleMarker([me.lat, me.lon], { radius: 7, color: '#fff', weight: 2, fillColor: '#6CB6FF', fillOpacity: 1, interactive: false }).addTo(nodeLayer);
+  if (me) L.circleMarker([me.lat, me.lon], { radius: Math.max(5, rr + 2), color: '#fff', weight: 2, fillColor: '#6CB6FF', fillOpacity: 1, interactive: false }).addTo(nodeLayer);
   if (!fitted) {
     const b = list.map((c) => [c.lat, c.lon]); if (me) b.push([me.lat, me.lon]);
     if (b.length > 1) { map.fitBounds(b, { padding: [30, 30], maxZoom: 12 }); fitted = true; } else if (me) { map.setView([me.lat, me.lon], 11); fitted = true; }
@@ -190,6 +191,17 @@ function draw() {
   map.fitBounds(line, { padding: [40, 40], maxZoom: 13 });
 }
 
+/* zwinięty panel = pasek pakietów jak na mapie live: kolor typu, godzina, typ, nadawca, skoki, SNR i trasa */
+function tickerHtml() {
+  const list = shown().slice(-3).reverse();
+  if (!list.length) return `<span class="ob-tk-e">${R.connected ? 'Czekam na pakiety…' : 'Połącz radio, żeby zobaczyć ruch w sieci.'}</span>`;
+  return list.map((p, i) => {
+    const g = GROUPS[groupOf(p.type)], typ = groupOf(p.type) === 'other' ? (TYPE_NAME[p.type] || 'Inne') : g[2];
+    const hops = !p.flood ? 'trasa stała' : p.path.length ? `${p.path.length} ${plural(p.path.length, 'skok', 'skoki', 'skoków')}` : 'bezpośrednio';
+    const path = p.flood && p.path.length ? p.path.map((x) => x.toUpperCase()).join(' → ') + ' → ja' : '';
+    return `<div class="ob-tk${i === 0 && Date.now() - p.ts < 1500 ? ' new' : ''}${i ? ' old' : ''}"><i style="background:${g[1]}"></i><span class="tk-t">${tms(p.ts)}</span><span class="tk-m"><b>${typ}</b>${p.name ? ` <span class="tk-who">${esc(p.name)}</span>` : ''} <span class="tk-i">· ${hops} · SNR ${nf(p.snr, 1)} · RSSI ${String(p.rssi).replace('-', '−')}</span>${path ? `<small>${esc(path)}</small>` : ''}</span></div>`;
+  }).join('');
+}
 function rowHtml(p) {
   const g = GROUPS[groupOf(p.type)];
   const title = p.type === 4 ? `Advert${p.name ? ' ' + esc(p.name) : ''}` : groupOf(p.type) === 'other' ? (TYPE_NAME[p.type] || 'Inne') : g[2];
@@ -220,10 +232,14 @@ function render() {
   const list = shown().slice(-40).reverse();
   $('obList').innerHTML = sel ? rowHtml(sel) + detail(sel) + '<button class="btn" id="obBack">Wróć do widoku na żywo</button>'
     : list.length ? list.map(rowHtml).join('') : `<p class="empty">${R.connected ? 'Czekam na pakiety…' : 'Połącz radio, żeby zobaczyć ruch w sieci.'}</p>`;
-  const sm = $('obPanel').querySelector('.tp-sum'); if (sm) { const p = shown().slice(-1)[0]; sm.textContent = p ? `${tms(p.ts)} · ${GROUPS[groupOf(p.type)][2]} · ${hopsTxt(p)} · ${nf(p.snr, 1)} dB` : 'Czekam na pakiety…'; }
+  const sm = $('obPanel').querySelector('.tp-sum'); if (sm) sm.innerHTML = tickerHtml();
   draw();
 }
-function schedule() { if (current() !== 'obserwator' || O.sel != null) return; clearTimeout(timer); timer = setTimeout(render, 300); }
+function schedule() {
+  if (current() !== 'obserwator' || O.sel != null) return;
+  const sm = $('obPanel').querySelector('.tp-sum'); if (sm) sm.innerHTML = tickerHtml(); // pasek od razu, lista z krótkim opóźnieniem
+  clearTimeout(timer); timer = setTimeout(render, 300);
+}
 
 export function renderObserwator() {
   ensureMap();
@@ -235,7 +251,7 @@ export function renderObserwator() {
 }
 export function initObserwator(o) {
   ({ toast, current } = o);
-  panelHook('obPanel', { sum: () => { const p = shown().slice(-1)[0]; return p ? `${tms(p.ts)} · ${GROUPS[groupOf(p.type)][2]} · ${hopsTxt(p)} · ${nf(p.snr, 1)} dB` : 'Czekam na pakiety…'; }, resize: () => { if (map) map.invalidateSize(); } });
+  panelHook('obPanel', { html: true, sum: tickerHtml, resize: () => { if (map) map.invalidateSize(); } });
   $('obChips').innerHTML = [['all', 'Wszystkie'], ...Object.entries(GROUPS).map(([k, v]) => [k, v[0]])].map(([k, l]) => `<button data-of="${k}">${l}</button>`).join('');
   $('obChips').addEventListener('click', (e) => { const b = e.target.closest('[data-of]'); if (b) { O.filter = b.dataset.of; O.sel = null; render(); } });
   $('obPause').addEventListener('click', () => { O.paused = !O.paused; O.sel = null; render(); });

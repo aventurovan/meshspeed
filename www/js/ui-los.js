@@ -220,7 +220,7 @@ export function setPanel(id, open) {
   let sum = p.querySelector('.tp-sum');
   if (!open) {
     if (!sum) { sum = document.createElement('div'); sum.className = 'tp-sum'; p.appendChild(sum); }
-    sum.textContent = hooks[id] ? hooks[id].sum() : id === 'losPanel' ? (rpt ? `${rpt.name} · ${points.length} pkt.` : 'Wybierz repeater') : (center ? `Środek: ${center.name}` : 'Dotknij mapę, żeby wybrać środek');
+    if (hooks[id] && hooks[id].html) sum.innerHTML = hooks[id].sum(); else sum.textContent = hooks[id] ? hooks[id].sum() : id === 'losPanel' ? (rpt ? `${rpt.name} · ${points.length} pkt.` : 'Wybierz repeater') : (center ? `Środek: ${center.name}` : 'Dotknij mapę, żeby wybrać środek');
   } else if (sum) sum.remove();
   store.set(id + 'Open', open);
   if (hooks[id]) { setTimeout(() => hooks[id].resize(), 60); return; }

@@ -79,7 +79,7 @@ try:
         pg.click('#obBack'); pg.wait_for_timeout(300); ok('powrót do widoku na żywo', 'na żywo' in pg.inner_text('#obSub'))
         pg.wait_for_timeout(2500); ok('Obserwator: animacje pakietów (komety jak na mapie live)', (pg.evaluate('window.__obAnims || 0')) > 0, str(pg.evaluate('window.__obAnims || 0')))
         pg.click('#obPanel .tp-toggle'); pg.wait_for_timeout(400); t = pg.inner_text('#obPanel')
-        ok('Obserwator: zwinięty panel ma własny opis, mapa wypełnia miejsce', 'środek' not in t and 'dB' in t and abs(pg.evaluate('window.__obMapH()') - pg.evaluate("document.getElementById('obMap').clientHeight")) < 2, t.replace('\n', ' ')[:80]); pg.screenshot(path=S + 'e_obs3.png')
+        ok('Obserwator: zwinięty panel ma własny opis, mapa wypełnia miejsce', 'środek' not in t and 'SNR' in t and 'RSSI' in t and pg.locator('#obPanel .ob-tk').count() == 3 and abs(pg.evaluate('window.__obMapH()') - pg.evaluate("document.getElementById('obMap').clientHeight")) < 2, t.replace('\n', ' ')[:80]); pg.screenshot(path=S + 'e_obs3.png')
         pg.click('#obPanel .tp-toggle'); pg.wait_for_timeout(300)
         print('BŁĘDY JS:', err)
         if err or bad: print('BŁĘDY', bad)
