@@ -1,5 +1,14 @@
 # MeshSpeed — historia zmian
 
+### 0.35.1 — Obserwator jak mapa live, obwódki kratek
+- Obserwator: animacja pakietów przebudowana na wzór mapy live MeshCore Południe — kometa biegnie trasą skok po skoku
+  (postój na każdym repeaterze), przebyty skok się rozświetla, repeater błyska, przy moim radiu rozchodzi się fala;
+  skoki używane co najmniej 2 razy w 10 minut są podkreślone poświatą. Advert zaczyna się u nadawcy (gdy znana
+  pozycja), animowane są też pakiety słyszane bezpośrednio. Nierozpoznany repeater = linia przerywana.
+- Obserwator: zwinięty panel nie zostawia już pustego pola pod mapą (mapa wypełnia ekran) i pokazuje ostatni pakiet
+  zamiast tekstu z innego narzędzia. Repeatery są białe, żeby nie myliły się z kolorem pakietów prywatnych.
+- Mapper: obwódki kratek widać też przy suwaku ustawionym na gęstsze kratki (cieńsza linia dla małych kratek).
+
 ### 0.35.0 — Mapper, etap 3: mapa pomiarów jak w Mapperze SF6
 - Kratki: nowa tabela rozmiarów (4 m – 34 km, zależnie od zbliżenia) i suwak „Wielkość kratek” (−3…+3) z podpowiedzią,
   ile metrów ma kratka przy bieżącym zbliżeniu. Kolor = najlepszy sygnał w kratce; szara = same pingi bez odpowiedzi.

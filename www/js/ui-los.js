@@ -209,7 +209,10 @@ $('zsGo').addEventListener('click', async () => {
 });
 
 /* chowanie panelu pod mapą — mapa zajmuje wtedy cały ekran */
-function setPanel(id, open) {
+const hooks = {};
+/* inne ekrany z panelem pod mapą (Obserwator): własny opis zwiniętego panelu i dopasowanie mapy */
+export function panelHook(id, h) { hooks[id] = h; }
+export function setPanel(id, open) {
   const p = $(id); if (!p) return;
   p.classList.toggle('collapsed', !open);
   const b = p.querySelector('.tp-toggle'); b.setAttribute('aria-expanded', String(open));
@@ -217,9 +220,10 @@ function setPanel(id, open) {
   let sum = p.querySelector('.tp-sum');
   if (!open) {
     if (!sum) { sum = document.createElement('div'); sum.className = 'tp-sum'; p.appendChild(sum); }
-    sum.textContent = id === 'losPanel' ? (rpt ? `${rpt.name} · ${points.length} pkt.` : 'Wybierz repeater') : (center ? `Środek: ${center.name}` : 'Dotknij mapę, żeby wybrać środek');
+    sum.textContent = hooks[id] ? hooks[id].sum() : id === 'losPanel' ? (rpt ? `${rpt.name} · ${points.length} pkt.` : 'Wybierz repeater') : (center ? `Środek: ${center.name}` : 'Dotknij mapę, żeby wybrać środek');
   } else if (sum) sum.remove();
   store.set(id + 'Open', open);
+  if (hooks[id]) { setTimeout(() => hooks[id].resize(), 60); return; }
   const m = id === 'losPanel' ? L1 : L2;
   if (m) setTimeout(() => m.map.invalidateSize(), 60);
 }

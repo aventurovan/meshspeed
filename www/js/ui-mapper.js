@@ -43,7 +43,8 @@ function drawAll() {
   D.zoom = z;
   hexLayer.clearLayers(); covLayer.clearLayers(); CELLS.clear();
   const sz = hexSize(z), view = map.getBounds().pad(0.2);
-  const edge = sz / (156543 * Math.cos(map.getCenter().lat * Math.PI / 180) / 2 ** z) >= 7; // obwódka tylko gdy kratka jest duża na ekranie
+  const px = sz / (156543 * Math.cos(map.getCenter().lat * Math.PI / 180) / 2 ** z), edge = px >= 3; // obwódka zawsze, gdy kratkę da się rozróżnić (także przy suwaku na „gęste”); cieńsza dla małych kratek
+  const ew = px >= 7 ? 0.6 : px >= 4.5 ? 0.5 : 0.35;
   for (const p of rows) {
     if (!view.contains([p[P.LAT], p[P.LON]])) continue;
     const miss = p[P.RPT] === null, hit = !miss && p[m.key] != null;
@@ -58,7 +59,7 @@ function drawAll() {
       const isSel = sel.cell === cell.k + '@' + sz, dim = sel.cell && !isSel && sel.linksOn;
       const style = cell.best === null
         ? { renderer: canvas, stroke: isSel, color: '#fff', weight: 2.5, fillColor: MISS_COLOR, fillOpacity: dim ? 0.14 : edge ? 0.3 : 0.45 }
-        : { renderer: canvas, stroke: isSel || edge, color: '#fff', weight: isSel ? 2.5 : 0.6, opacity: isSel ? 1 : dim ? 0.25 : 0.7, fillColor: colorFor(cell.best), fillOpacity: dim ? 0.22 : cell.hits > 1 ? 0.8 : 0.6 };
+        : { renderer: canvas, stroke: isSel || edge, color: '#fff', weight: isSel ? 2.5 : ew, opacity: isSel ? 1 : dim ? 0.25 : 0.7, fillColor: colorFor(cell.best), fillOpacity: dim ? 0.22 : cell.hits > 1 ? 0.8 : 0.6 };
       L.polygon(hexRing(cell.q, cell.r, sz), style).on('click', (e) => { L.DomEvent.stopPropagation(e); openCell(cell); }).addTo(hexLayer);
     }
     if (c.rep && c.layers.links) { const cov = coverageOf(c.rep); if (cov) cov.layer.addTo(covLayer); }
@@ -339,7 +340,7 @@ mapData.on('points', () => scheduleHex());
 mapData.on('sf8', () => { if (map) { drawSf8(); drawLayers(); } });
 mapData.on('view', () => { if (!map) return; if (sel.rep) { if (viewCfg().layers.links) showHeard(sel.rep); } applyView(); });
 setInterval(() => { if (current() === 'mapper' && document.visibilityState === 'visible') loadPoints(); }, 30000);
-window.__mapDbg = { cells: () => [...CELLS.values()].map((c) => ({ k: c.k, n: c.pts.length, best: c.best, miss: c.miss, at: hexCenter(c.q, c.r, c.sz), sz: c.sz })), pt: (lat, lon) => { const p = map.latLngToContainerPoint([lat, lon]), r = map.getContainer().getBoundingClientRect(); return [r.left + p.x, r.top + p.y]; }, view: (lat, lon, z) => map.setView([lat, lon], z, { animate: false }), links: () => linkLayer.getLayers().length, cov: () => covLayer.getLayers().length, heat: () => heatLayer.getLayers().length, sf8: () => sf8Layer.getLayers().length, rpt: () => rptLayer.getLayers().length, zoom: () => map.getZoom() }; // podgląd dla testów
+window.__mapDbg = { edgePx: () => { const z = map.getZoom(), sz = hexSize(z); return sz / (156543 * Math.cos(map.getCenter().lat * Math.PI / 180) / 2 ** z); }, cells: () => [...CELLS.values()].map((c) => ({ k: c.k, n: c.pts.length, best: c.best, miss: c.miss, at: hexCenter(c.q, c.r, c.sz), sz: c.sz })), pt: (lat, lon) => { const p = map.latLngToContainerPoint([lat, lon]), r = map.getContainer().getBoundingClientRect(); return [r.left + p.x, r.top + p.y]; }, view: (lat, lon, z) => map.setView([lat, lon], z, { animate: false }), links: () => linkLayer.getLayers().length, cov: () => covLayer.getLayers().length, heat: () => heatLayer.getLayers().length, sf8: () => sf8Layer.getLayers().length, rpt: () => rptLayer.getLayers().length, zoom: () => map.getZoom() }; // podgląd dla testów
 
 export function renderMapper() {
   ensureMap();
