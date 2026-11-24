@@ -66,6 +66,8 @@ export function filtered() {
   const c = viewCfg(), cut = periodCut();
   return PTS.filter((p) => p[P.TS] >= cut && (!c.rep || p[P.RPT] === c.rep) && profOK(p, c.prof) && !isCar(p[P.RPT]));
 }
+/* pomiary w okresie i profilu, niezależnie od filtra „Repeater” (statystyki, narzędzia LOS) */
+export function periodRows() { const c = viewCfg(), cut = periodCut(); return PTS.filter((p) => p[P.TS] >= cut && profOK(p, c.prof) && !isCar(p[P.RPT])); }
 export function pointsFor(id) {
   if (isCar(id)) return [];
   const c = viewCfg(), cut = periodCut();

@@ -3,7 +3,7 @@ import { addLocate } from './maploc.js';
 import { R } from './radio.js';
 import { nodeCode } from './protocol.js';
 import { M, loadConfig, myPos } from './mapper.js';
-import { losProfile, losReach, reachFan, profileSvg, parseCoords, geoDest } from './los.js';
+import { losProfile, profileSvg, parseCoords } from './los.js';
 import { $, esc, nf, fmtDist, store, darkTiles } from './util.js';
 
 let toast = alert, current = () => '';
@@ -14,14 +14,14 @@ const VTXT = { ok: 'LOS czysta', warn: 'LOS, strefa Fresnela przesłonięta', ba
 const H = () => store.get('losH', { h: 10, hr: 1.5 });
 
 /* repeatery z pozycją: kontakty radia + baza MeshCore Południe (te same dane co nodes.json) */
-function repeaters() {
+export function repeaters() {
   const out = new Map(), bytes = (R.dev && R.dev.pathBytes) || 2;
   for (const r of M.reps.values()) if (r.lat != null) out.set(r.id.slice(0, 8), { id: r.id, name: r.name || r.id.slice(0, 4).toUpperCase(), lat: r.lat, lon: r.lon, code: r.id.slice(0, 4).toUpperCase() });
   for (const c of R.contacts.values()) if (c.type === 2 && (c.lat || c.lon)) out.set(c.pubKey.slice(0, 8), { id: c.pubKey.slice(0, 16), name: c.name, lat: c.lat, lon: c.lon, code: nodeCode(c.pubKey, bytes) });
   return [...out.values()];
 }
 
-function makeMap(el, onClick) {
+export function makeMap(el, onClick) {
   const map = L.map(el, { zoomControl: false, preferCanvas: true });
   addLocate(L, map, toast);
   L.control.zoom({ position: 'topright', zoomInTitle: 'Przybliż', zoomOutTitle: 'Oddal' }).addTo(map);
@@ -58,10 +58,9 @@ function drawRepeaters(m, sel, onPick) {
 }
 
 /* ================= LOS do repeatera ================= */
-let L1 = null, rpt = null, points = [], openIdx = -1, pendLos = null, pendZs = null;
+let L1 = null, rpt = null, points = [], openIdx = -1, pendLos = null;
 /* wejście z karty kratki / repeatera na mapie Mappera: gotowy repeater (i punkt) */
 export function losPreset(rptId, pt) { pendLos = { rptId, pt }; }
-export function zasiegPreset(rptId) { pendZs = rptId; }
 const byId = (id) => repeaters().find((r) => r.id.slice(0, 8) === String(id).slice(0, 8));
 export function renderLos() {
   loadConfig();
@@ -149,65 +148,6 @@ function renderLosPanel() {
   $('losClear').hidden = !points.length;
 }
 
-/* ================= Zasięg LOS ================= */
-let L2 = null, center = null, fanLayer = null;
-export function renderZasieg() {
-  loadConfig();
-  if (!L2) {
-    L2 = makeMap('zsMap', (lat, lon) => setCenter({ lat, lon, name: 'wybrany punkt' }));
-    L2.map.on('zoomend', () => drawRepeaters(L2, center && center.id ? center : null, (r) => setCenter(r)));
-    const h = store.get('zsH', { h: 10, hr: 1.5 }); $('zsH').value = h.h; $('zsHr').value = h.hr;
-  }
-  setPanel('zsPanel', store.get('zsPanelOpen', true));
-  setTimeout(() => {
-    L2.map.invalidateSize();
-    if (pendZs) { const r = byId(pendZs); pendZs = null; if (r) { setCenter(r); L2.map.setView([r.lat, r.lon], 10); } else toast('Ten repeater nie ma znanej pozycji'); }
-    drawRepeaters(L2, center && center.id ? center : null, (r) => setCenter(r));
-  }, 60);
-}
-function setCenter(c) {
-  center = c;
-  L2.work.clearLayers();
-  L.circleMarker([c.lat, c.lon], { radius: 8, color: '#F0F3F1', weight: 3, fillColor: '#FF9F43', fillOpacity: 1 }).addTo(L2.work);
-  drawRepeaters(L2, c.id ? c : null, (r) => setCenter(r));
-  $('zsCenter').innerHTML = `Środek: <b>${esc(c.name)}</b> · ${c.lat.toFixed(5)}, ${c.lon.toFixed(5)}`;
-  $('zsGo').disabled = false; $('zsOut').innerHTML = '';
-}
-$('zsSet').addEventListener('click', () => {
-  const c = parseCoords($('zsCoord').value);
-  if (!c) return toast('Wpisz współrzędne, np. 49.8652, 18.9959');
-  setCenter({ ...c, name: 'współrzędne' }); L2.map.setView([c.lat, c.lon], 11);
-});
-$('zsGo').addEventListener('click', async () => {
-  if (!center) return;
-  const h = +$('zsH').value || 0, hr = +$('zsHr').value || 0, rk = +$('zsR').value;
-  store.set('zsH', { h, hr });
-  $('zsGo').disabled = true;
-  try {
-    const res = await losReach(center, h, hr, rk, (k, n) => { $('zsStatus').textContent = `Pobieram teren: ${k}/${n} kafelków…`; }, center.id ? 75 : 25);
-    $('zsStatus').textContent = 'Rysuję…';
-    L2.work.clearLayers();
-    fanLayer = L.layerGroup().addTo(L2.work);
-    const rings = reachFan(res);
-    L.polygon(rings.map((r) => [r]), { color: '#FF9F43', weight: 0.6, opacity: 0.6, fillColor: '#FF9F43', fillOpacity: 0.28, interactive: false }).addTo(fanLayer);
-    L.circle([res.ground.lat, res.ground.lon], { radius: res.radius, color: '#A9B8B0', weight: 1, dashArray: '4 6', fill: false, interactive: false }).addTo(fanLayer);
-    L.circleMarker([center.lat, center.lon], { radius: 8, color: '#F0F3F1', weight: 3, fillColor: '#FF9F43', fillOpacity: 1 }).addTo(L2.work);
-    if (res.max.reach > 0) {
-      const fp = geoDest(res.ground.lat, res.ground.lon, res.max.az, res.max.reach);
-      L.polyline([[res.ground.lat, res.ground.lon], fp], { color: '#F0F3F1', weight: 1.5, dashArray: '2 6', interactive: false }).addTo(fanLayer);
-      L.circleMarker(fp, { radius: 6, color: '#fff', weight: 2, fillColor: '#FF9F43', fillOpacity: 1 }).bindTooltip(`najdalej ${fmtDist(res.max.reach)}`, { permanent: true, direction: 'top', className: 'map-label' }).addTo(fanLayer);
-    }
-    L2.map.fitBounds(L.latLngBounds(rings.flat()).pad(0.05), { maxZoom: 13 });
-    const blocked = res.rays.filter((r) => r.blocked), near = blocked.length ? blocked.reduce((m, r) => (r.first < m.first ? r : m)) : null;
-    $('zsOut').innerHTML = `<div class="verdict ok">Najdalszy widoczny punkt: ${fmtDist(res.max.reach)} (azymut ${Math.round(res.max.az)}°)</div>
-      <p class="small" style="margin:6px 0">Widoczne z anteny: <b>${nf(res.share, 0)}%</b> obszaru w promieniu ${rk} km (${nf(res.area, res.area < 10 ? 1 : 0)} km²) · średnio ${fmtDist(res.avg)}${near ? ` · najbliższa przeszkoda ${fmtDist(near.first)} (${Math.round(near.az)}°)` : ''}.</p>
-      ${res.max.reach >= res.radius * 0.97 ? `<p class="muted small" style="margin:0 0 6px">To granica analizy (${rk} km) — zwiększ promień, żeby zobaczyć dalej.</p>` : ''}
-      <p class="muted small" style="margin:0">Pomarańczowe obszary są widoczne z anteny (krzywizna Ziemi K = 4/3, teren ~25–200 m na piksel). Model nie uwzględnia zabudowy, lasu ani dyfrakcji. Grunt: ${Math.round(res.ground.e)} m n.p.m.${center.id ? ' (najwyższy punkt w promieniu 75 m)' : ''} + ${h} m anteny.</p>`;
-    $('zsStatus').textContent = '';
-  } catch (e) { $('zsStatus').textContent = ''; toast('Zasięg: ' + e.message); }
-  $('zsGo').disabled = false;
-});
-
 /* chowanie panelu pod mapą — mapa zajmuje wtedy cały ekran */
 const hooks = {};
 /* inne ekrany z panelem pod mapą (Obserwator): własny opis zwiniętego panelu i dopasowanie mapy */
@@ -220,11 +160,10 @@ export function setPanel(id, open) {
   let sum = p.querySelector('.tp-sum');
   if (!open) {
     if (!sum) { sum = document.createElement('div'); sum.className = 'tp-sum'; p.appendChild(sum); }
-    if (hooks[id] && hooks[id].html) sum.innerHTML = hooks[id].sum(); else sum.textContent = hooks[id] ? hooks[id].sum() : id === 'losPanel' ? (rpt ? `${rpt.name} · ${points.length} pkt.` : 'Wybierz repeater') : (center ? `Środek: ${center.name}` : 'Dotknij mapę, żeby wybrać środek');
+    if (hooks[id] && hooks[id].html) sum.innerHTML = hooks[id].sum(); else sum.textContent = hooks[id] ? hooks[id].sum() : rpt ? `${rpt.name} · ${points.length} pkt.` : 'Wybierz repeater';
   } else if (sum) sum.remove();
   store.set(id + 'Open', open);
   if (hooks[id]) { setTimeout(() => hooks[id].resize(), 60); return; }
-  const m = id === 'losPanel' ? L1 : L2;
-  if (m) setTimeout(() => m.map.invalidateSize(), 60);
+  if (id === 'losPanel' && L1) setTimeout(() => L1.map.invalidateSize(), 60);
 }
 document.addEventListener('click', (e) => { const b = e.target.closest('.tp-toggle'); if (b) setPanel(b.dataset.tp, $(b.dataset.tp).classList.contains('collapsed')); });

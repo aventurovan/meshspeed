@@ -41,12 +41,13 @@ const TI = {
   discovery: ['M5 12a7 7 0 0 1 14 0M8 12a4 4 0 0 1 8 0M12 12v8', 'o'], trace: ['M6 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM18 9a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM8 17h5a3 3 0 0 0 3-3v-5', 'o'],
   widmo: ['M4 18V8M10 18V5M16 18v-7M21 18H3', 'b'], obserwator: ['M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z', 'b'],
   advert: ['M4 10v4h3l5 4V6L7 10zM16 9a4 4 0 0 1 0 6', 'y'], repeatery: ['M12 4v16M8 7a5 5 0 0 0 0 8M16 7a5 5 0 0 1 0 8', 'p'], zrzut: ['M12 4v10M8 10l4 4 4-4M5 19h14', 'p'], konsola: ['M5 8l4 4-4 4M12 16h7', 'p'], kopia: ['M6 4h9l3 3v13H6zM9 4v5h6M9 15h6', 'p'],
+  cotu: ['M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11zM12 7.5v3.5M12 14h.01', 'g'], nowyrpt: ['M12 4v17M8 21h8M8 6.5a5 5 0 0 0 0 7M16 6.5a5 5 0 0 1 0 7M5 4a9 9 0 0 0 0 12M19 4a9 9 0 0 1 0 12', 'g'],
   los: ['M3 18l6-9 4 5 3-4 5 8zM17 6h.01', 'g'], zasieg: ['M12 21s7-6.5 7-12a7 7 0 0 0-14 0c0 5.5 7 12 7 12zM12 11.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z', 'g'],
 };
 const GROUPS = [
   ['SIEĆ NA ŻYWO', [['discovery', 'Discovery', 'Kto słyszy mnie bezpośrednio'], ['trace', 'Trace', 'SNR na każdym hopie'], ['widmo', 'Widmo', 'Szum, ruch, zajętość eteru'], ['obserwator', 'Obserwator', 'Pakiety na żywo na mapie']]],
   ['MOJE URZĄDZENIA', [['advert', 'Advert', 'Ogłoś swój węzeł'], ['repeatery', 'Moje repeatery', 'Status, telemetria, sąsiedzi, CLI'], ['zrzut', 'Zrzut z trackera', 'Dane z firmware SF6 Mapper do bazy'], ['konsola', 'Konsola radia', 'Polecenia tekstowe do połączonego radia'], ['kopia', 'Kopia konfiguracji', 'Zapis i odczyt kanałów, kontaktów, ustawień']]],
-  ['ZASIĘG I TEREN', [['los', 'LOS do repeatera', 'Profil terenu z każdego punktu na mapie'], ['zasieg', 'Zasięg LOS', 'Obszar widoczny z repeatera lub punktu']]],
+  ['ZASIĘG I TEREN', [['los', 'LOS do repeatera', 'Profil terenu z każdego punktu na mapie'], ['zasieg', 'Zasięg LOS', 'Łączny zasięg 1–10 anten albo wspólny LOS'], ['cotu', 'Co tu słychać?', 'Które repeatery słychać w wybranym miejscu'], ['nowyrpt', 'Nowy repeater', 'Co widać z planowanego miejsca, punkty pośrednie']]],
 ];
 $('toolTiles').innerHTML = GROUPS.map(([g, items]) => `<span class="label">${g}</span><div class="card tool-group">${items.map(([k, l, d]) => `<button class="tool-row" data-tool="${k}"><span class="tic tic-${TI[k][1]}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${TI[k][0]}"/></svg></span><span class="tr-mid"><b>${l}</b><small>${d}</small></span><span class="chev" aria-hidden="true">›</span></button>`).join('')}</div>`).join('');
 $('toolTiles').addEventListener('click', (e) => {

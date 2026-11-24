@@ -23,10 +23,10 @@ export function geoDest(lat, lon, brg, d) {
   const l2 = l1 + Math.atan2(Math.sin(t) * Math.sin(dl) * Math.cos(f1), Math.cos(dl) - Math.sin(f1) * Math.sin(f2));
   return [deg(f2), ((deg(l2) + 540) % 360) - 180];
 }
-const tierZoom = (d) => (d <= 5000 ? 12 : d <= 20000 ? 11 : d <= 50000 ? 10 : 9); // ~25 · 50 · 100 · 200 m na piksel
-const stepAt = (d) => (d < 5000 ? 30 : d < 20000 ? 60 : d < 50000 ? 120 : 250);
+export const tierZoom = (d) => (d <= 5000 ? 12 : d <= 20000 ? 11 : d <= 50000 ? 10 : 9); // ~25 · 50 · 100 · 200 m na piksel
+export const stepAt = (d) => (d < 5000 ? 30 : d < 20000 ? 60 : d < 50000 ? 120 : 250);
 // próbki do wyznaczenia kafelków: gęsto (1/8 kafelka), żeby linia ścinająca róg kafelka go nie pominęła
-const tileStep = (d) => (d < 5000 ? 400 : d < 20000 ? 800 : d < 50000 ? 1600 : 3200);
+export const tileStep = (d) => (d < 5000 ? 400 : d < 20000 ? 800 : d < 50000 ? 1600 : 3200);
 export const pathZoom = (D) => (D <= 10000 ? 13 : D <= 30000 ? 12 : D <= 70000 ? 11 : 10);
 
 export const TERRAIN = {
@@ -87,14 +87,14 @@ export const TERRAIN = {
   },
 };
 
-const nearSamples = (lat, lon, z = 12) => [[lat, lon, z], ...[0, 90, 180, 270].map((a) => [...geoDest(lat, lon, a, 110), z])];
-function pathSamples(lat1, lon1, lat2, lon2, z) {
+export const nearSamples = (lat, lon, z = 12) => [[lat, lon, z], ...[0, 90, 180, 270].map((a) => [...geoDest(lat, lon, a, 110), z])];
+export function pathSamples(lat1, lon1, lat2, lon2, z) {
   const D = geoDist(lat1, lon1, lat2, lon2), br = geoBearing(lat1, lon1, lat2, lon2), step = Math.max(100, 40075e3 * Math.cos(rad(lat1)) / 2 ** z / 8), out = [];
   for (let d = 0; d < D; d += step) out.push([...geoDest(lat1, lon1, br, d), z]);
   out.push([lat2, lon2, z]); return out;
 }
 /* maszty stoją zwykle na kulminacji, a pozycje bywają przesunięte — bierzemy najwyższy punkt w promieniu 75 m */
-function groundPos(elev, lat, lon, snap = 75) {
+export function groundPos(elev, lat, lon, snap = 75) {
   const e = elev(lat, lon, 0); if (e == null) return null;
   let best = { e, lat, lon };
   for (const r of [snap / 2, snap]) for (let a = 0; a < 360; a += 45) { const [la, lo] = geoDest(lat, lon, a, r), v = elev(la, lo, r); if (v != null && v > best.e) best = { e: v, lat: la, lon: lo }; }
@@ -102,7 +102,7 @@ function groundPos(elev, lat, lon, snap = 75) {
 }
 
 /* profil terenu między repeaterem a punktem + strefa Fresnela + szacunek tłumienia */
-function profile(elev, lat1, lon1, h1, lat2, lon2, h2, n = 240, ground1 = null) {
+export function profile(elev, lat1, lon1, h1, lat2, lon2, h2, n = 240, ground1 = null) {
   const D = geoDist(lat1, lon1, lat2, lon2), brg = geoBearing(lat1, lon1, lat2, lon2), lam = lambda(), pts = [];
   for (let i = 0; i <= n; i++) {
     const d = D * i / n, [la, lo] = i === 0 ? [lat1, lon1] : i === n ? [lat2, lon2] : geoDest(lat1, lon1, brg, d), e = elev(la, lo, d);
@@ -141,11 +141,11 @@ export async function losProfile(rpt, pt, h, hr, onProgress) {
 }
 
 /* promień widoczności w kierunku brg: przedziały widoczne z anteny (z0 n.p.m.) dla odbiornika na wysokości hr */
-function ray(elev, lat, lon, brg, radius, z0, hr) {
+export function ray(elev, lat, lon, brg, radius, z0, hr, step = stepAt) {
   const drop = (d) => d * d / (2 * K_EFF * EARTH_R);
   let maxA = -Infinity, first = radius, blocked = false, farthest = 0, run = null, prev = 0;
   const runs = [], close = () => { if (run) { runs.push(run); run = null; } };
-  for (let d = stepAt(0); d <= radius + 1e-6; d += stepAt(d)) {
+  for (let d = step(0); d <= radius + 1e-6; d += step(d)) {
     const [la, lo] = geoDest(lat, lon, brg, d), e = elev(la, lo, d);
     if (e == null) break;
     const zc = e - drop(d), vis = (zc + hr - z0) / d >= maxA, aT = (zc - z0) / d;

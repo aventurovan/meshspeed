@@ -1,5 +1,20 @@
 # MeshSpeed — historia zmian
 
+### 0.37.0 — Mapper, etap 5: narzędzia LOS w Narzędziach
+- Co tu słychać? (nowe): dotknij mapę, wpisz współrzędne albo użyj swojej pozycji — repeatery słyszane w promieniu
+  1–3 km z liczbą pomiarów, najlepszym i średnim SNR oraz odległością; dotknięcie repeatera otwiera profil terenu.
+  Miejsce bez pomiarów: szacunek z rzeźby terenu (do 25 km pełna ocena, do 150 km sam status LOS) i „Gdzie postawić
+  repeater” — jedno miejsce albo para punktów łącząca to miejsce z siecią, z przejściem do „Nowy repeater”.
+- Nowy repeater (nowe): przesuwalny punkt, wysokość masztu i odbiornika, obszar widoczny z punktu, ocena łączy do
+  istniejących repeaterów (LOS, strefa Fresnela, tłumienie, profil terenu), ile zmierzonych miejsc z odpowiedzią i bez
+  widać z punktu. Punkty pośrednie: wysokie miejsca łączące nowy punkt z siecią, z dwoma profilami, „Ustaw tu nowy
+  repeater” i otwarciem w OpenStreetMap; szukane automatycznie, gdy punkt nie widzi żadnego repeatera.
+- Zasięg LOS zastąpiony wersją dla 1–10 anten: repeatery (z mapy albo wyszukiwarki) i dowolne punkty (z mapy albo ze
+  współrzędnych), wysokość anteny dla każdej (zapamiętana w telefonie, ⚠ przy domyślnej), łączny zasięg, obszar
+  z zapasem i wkład każdej anteny („tylko on”). Wspólny LOS: część wspólna, repeatery wykluczone, tryb „min. N z M”,
+  zawężenie ramką, płaty ze środkiem ciężkości, profile LOS do dotkniętego miejsca, zapis zestawów.
+- Obliczenia przeniesione z Mappera SF6 bez zmian reguł (sama rzeźba terenu, K = 4/3, bez zabudowy i lasu).
+
 ### 0.36.0 — Mapper, etap 4: Statystyki i Statystyki RPT
 - Zakładka Statystyki: przełącznik okresu (ten sam co filtr mapy), baza pomiarów (pingi, odpowiedzi, zeskanowany
   obszar, mapujący, słyszane repeatery), „Twoje pomiary” na mapie, rankingi „Najczęściej słyszane (pingi)”

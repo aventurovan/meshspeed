@@ -3,7 +3,7 @@
 import { M, repName, repPos, isCar, myUids, mapper } from './mapper.js';
 import { P, PTS, USERS, D, mapData, viewCfg, setViewCfg, PERIODS, colorFor, hexKey, distM, userNick, loadPoints } from './mapdata.js';
 import { setStatHooks, showOnMap, focusRep, farthestOnMap } from './ui-mapper.js';
-import { zasiegPreset } from './ui-los.js';
+import { zasiegPreset } from './ui-lostools.js';
 import { $, esc, nf, fmtDist, plural, store } from './util.js';
 
 let o = { toast: () => {}, go: () => {}, current: () => '' };

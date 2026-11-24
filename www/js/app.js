@@ -11,7 +11,8 @@ import { initToolsUi, renderNarzedzia, renderDiscovery, renderTrace, renderWidmo
 import { initRepeaterUi, renderRepeatery, renderRepeater } from './ui-repeater.js';
 import { initMapperUi, renderMapper, leaveMapper } from './ui-mapper.js';
 import { initMapStat } from './ui-mapstat.js';
-import { initLosUi, renderLos, renderZasieg } from './ui-los.js';
+import { initLosUi, renderLos } from './ui-los.js';
+import { initLosTools, renderZasieg, renderCotu, renderNowy } from './ui-lostools.js';
 import { initDash, applyLayout, renderWidgets, renderEdit } from './dash.js';
 import { initTrackerUi, renderZrzut, checkOnMapper } from './ui-tracker.js';
 import { initRadioUi, renderRadio } from './ui-radio.js';
@@ -31,7 +32,7 @@ import { initMapCfg, renderUstMapper } from './ui-mapcfg.js';
 import { initWyglad, renderWyglad, wallName } from './ui-wyglad.js';
 import { initWifiUi, renderPairWifi, renderUstWifi, wifiShort } from './ui-wifi.js';
 
-export const VERSION = '0.36.0';
+export const VERSION = '0.37.0';
 
 /* ---------- ikony (jedna ścieżka SVG każda) ---------- */
 const I = {
@@ -102,6 +103,8 @@ function show(name, push = true) {
   if (name === 'ustwifi') renderUstWifi();
   if (name === 'ustinfo') renderUstInfo();
   if (name === 'zasieg') renderZasieg();
+  if (name === 'cotu') renderCotu();
+  if (name === 'nowyrpt') renderNowy();
 }
 initChatUi(show);
 initExtraUi(show, (m) => toast(m));
@@ -123,6 +126,7 @@ initMapStat({ toast: (m) => toast(m), current: () => current, go: show });
 initNodesUi({ toast: (m) => toast(m), current: () => current });
 initObserwator({ toast: (m) => toast(m), current: () => current });
 initLosUi({ toast: (m) => toast(m), current: () => current });
+initLosTools({ toast: (m) => toast(m), current: () => current, go: show });
 initDash({ go: show, toast: (m) => toast(m), current: () => current });
 initTrackerUi({ toast: (m) => toast(m), current: () => current, go: show });
 initRadioUi({ toast: (m) => toast(m) });

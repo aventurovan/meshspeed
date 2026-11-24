@@ -68,7 +68,7 @@ try:
         pg.click('[data-mc-far]'); pg.wait_for_timeout(700); ok('„Pokaż najdalszy punkt”: linia z odległością', DBG(pg, 'links()') == 2 and '41 km' in pg.inner_text('#mapMap'), pg.inner_text('#mapMap .map-label >> nth=-1') if pg.locator('#mapMap .map-label').count() else '')
         pg.click('#mpCard [data-tr]'); pg.wait_for_timeout(600); ok('Trace z karty repeatera', pg.is_visible('#scr-trace') and '7C02' in pg.inner_text('#scr-trace'))
         pg.click('#scr-trace [data-go=back]'); pg.wait_for_timeout(500)
-        pg.click('[data-mc-reach]'); pg.wait_for_timeout(900); ok('„Zasięg LOS” z gotowym repeaterem', pg.is_visible('#scr-zasieg') and 'Skrzyczne' in pg.inner_text('#zsCenter'), pg.inner_text('#zsCenter')[:60])
+        pg.click('[data-mc-reach]'); pg.wait_for_timeout(900); ok('„Zasięg LOS” z gotowym repeaterem', pg.is_visible('#scr-zasieg') and 'Skrzyczne' in pg.inner_text('#zsList'), pg.inner_text('#zsList')[:60])
         pg.click('#scr-zasieg [data-go=back]'); pg.wait_for_timeout(500)
         pg.click('[data-mc-los]'); pg.wait_for_timeout(900); ok('„Profil LOS do repeatera” z mojej pozycji', pg.is_visible('#scr-los') and pg.locator('#losPts [data-lp]').count() == 1)
         pg.click('#scr-los [data-go=back]'); pg.wait_for_timeout(500)

@@ -7,7 +7,7 @@
 <meta name="color-scheme" content="dark">
 <title>MeshSpeed</title>
 <link rel="stylesheet" href="vendor/leaflet.css">
-<link rel="stylesheet" href="css/app.css?v=0.36.0">
+<link rel="stylesheet" href="css/app.css?v=0.37.0">
 </head>
 <body>
 <div id="app">
@@ -515,19 +515,46 @@
 
   <!-- ===== Zasięg LOS ===== -->
   <section class="screen" id="scr-zasieg" hidden>
-    <header class="bar"><button class="back" data-go="back" aria-label="Wróć"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><div class="bar-t"><h1>Zasięg LOS</h1><span class="sub">dotknij repeater albo dowolny punkt na mapie</span></div></header>
+    <header class="bar"><button class="back" data-go="back" aria-label="Wróć"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><div class="bar-t"><h1>Zasięg LOS</h1><span class="sub">dotknij repeatery na mapie (1–10) albo dodaj punkt</span></div></header>
     <div class="map-wrap"><div class="map map-full" id="zsMap"></div></div>
     <section class="tool-panel scroll" id="zsPanel"><button class="tp-toggle" data-tp="zsPanel" aria-expanded="true"><span class="tp-grip"></span><span class="tp-lbl">Schowaj panel</span></button>
-      <div class="tp-row"><label for="zsCoord" class="sr">Współrzędne</label><input id="zsCoord" class="search" placeholder="Współrzędne: 49.8652, 18.9959"><button class="btn" id="zsSet">Ustaw</button></div>
-      <p class="small" id="zsCenter"></p>
-      <div class="tp-grid three">
-        <label>Antena (m)<input id="zsH" type="number" inputmode="decimal" min="0" max="300" step="1"></label>
-        <label>Odbiornik (m)<input id="zsHr" type="number" inputmode="decimal" min="0" max="300" step="0.5"></label>
-        <label>Promień<select id="zsR"><option value="10">10 km</option><option value="20">20 km</option><option value="30" selected>30 km</option><option value="50">50 km</option><option value="80">80 km</option></select></label>
+      <div class="tp-row"><label for="zsFind" class="sr">Repeater</label><input id="zsFind" class="search" placeholder="Dodaj repeater — szukaj po nazwie" autocomplete="off"></div>
+      <div class="node-list" id="zsFound"></div>
+      <div class="tp-row"><label for="zsCoord" class="sr">Współrzędne punktu</label><input id="zsCoord" class="search" placeholder="Dodaj punkt: 49.8652, 18.9959"><button class="btn" id="zsSet">Dodaj</button></div>
+      <div id="zsCtl" class="lt-col"></div>
+      <p class="muted small" id="zsStatus" aria-live="polite"></p>
+      <div id="zsOut" class="lt-col"></div>
+      <div id="zsDetail" class="lt-col"></div>
+    </section>
+  </section>
+  <section class="screen" id="scr-cotu" hidden>
+    <header class="bar"><button class="back" data-go="back" aria-label="Wróć"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><div class="bar-t"><h1>Co tu słychać?</h1><span class="sub">dotknij mapę albo użyj swojej pozycji</span></div></header>
+    <div class="map-wrap"><div class="map map-full" id="ctMap"></div></div>
+    <section class="tool-panel scroll" id="ctPanel"><button class="tp-toggle" data-tp="ctPanel" aria-expanded="true"><span class="tp-grip"></span><span class="tp-lbl">Schowaj panel</span></button>
+      <div class="tp-row"><label for="ctCoord" class="sr">Współrzędne</label><input id="ctCoord" class="search" placeholder="Współrzędne: 49.8652, 18.9959"><button class="btn" id="ctSet">Sprawdź</button></div>
+      <button class="btn" id="ctMe">Sprawdź moją pozycję</button>
+      <div id="ctOut" class="lt-col"><p class="muted small" style="margin:0">Dotknij miejsce na mapie: pokażę, które repeatery były tam słyszane w pomiarach (promień 1–3 km, zależnie od zbliżenia). Gdy pomiarów nie ma — szacunek z rzeźby terenu i propozycję miejsca na nowy repeater.</p></div>
+      <p class="muted small" id="ctStatus" aria-live="polite"></p>
+      <div id="ctSites" class="lt-col"></div>
+    </section>
+  </section>
+  <section class="screen" id="scr-nowyrpt" hidden>
+    <header class="bar"><button class="back" data-go="back" aria-label="Wróć"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><div class="bar-t"><h1>Nowy repeater</h1><span class="sub" id="nrSub">dotknij mapę — punkt można przeciągać</span></div></header>
+    <div class="map-wrap"><div class="map map-full" id="nrMap"></div></div>
+    <section class="tool-panel scroll" id="nrPanel"><button class="tp-toggle" data-tp="nrPanel" aria-expanded="true"><span class="tp-grip"></span><span class="tp-lbl">Schowaj panel</span></button>
+      <div class="tp-grid four">
+        <label>Maszt (m)<input id="nrH" type="number" inputmode="decimal" min="1" max="200" step="1"></label>
+        <label>Odbiornik (m)<input id="nrHr" type="number" inputmode="decimal" min="0" max="50" step="0.5"></label>
+        <label>Zasięg<select id="nrR"><option value="30">30 km</option><option value="50">50 km</option><option value="100">100 km</option></select></label>
+        <label>Repeatery do<select id="nrNear"><option value="25">25 km</option><option value="40">40 km</option><option value="70">70 km</option><option value="100">100 km</option></select></label>
       </div>
-      <button class="btn primary" id="zsGo" disabled>Oblicz zasięg</button>
-      <p class="muted small" id="zsStatus"></p>
-      <div id="zsOut"></div>
+      <div class="tp-row"><label for="nrCoord" class="sr">Współrzędne</label><input id="nrCoord" class="search" placeholder="Współrzędne: 49.8652, 18.9959"><button class="btn" id="nrSet">Ustaw</button></div>
+      <button class="btn" id="nrMe">Postaw w mojej pozycji</button>
+      <p class="muted small" id="nrStatus" aria-live="polite"></p>
+      <div id="nrOut" class="lt-col"><p class="muted small" style="margin:0">Pokażę, co widać z wybranego miejsca (fioletowy obszar), które istniejące repeatery są w zasięgu widoczności i ile zmierzonych miejsc — także tych bez odpowiedzi — widać z nowego punktu.</p></div>
+      <div id="nrRelay" class="lt-col"></div>
+      <div id="nrDetail" class="lt-col"></div>
+      <p class="muted small" style="margin:0">Zielona linia — LOS czysta (co najmniej 60% pierwszej strefy Fresnela), żółta przerywana — LOS optyczna, ale strefa przesłonięta, czerwona kropkowana — teren zasłania. Tłumienie = wolna przestrzeń + szacunek dyfrakcji, bez zabudowy i lasu.</p>
     </section>
   </section>
 
@@ -816,6 +843,6 @@
 <script src="vendor/bluetooth-le.js"></script>
 <script src="vendor/leaflet.js"></script>
 <script src="vendor/qrcode.js"></script>
-<script type="module" src="js/app.js?v=0.36.0"></script>
+<script type="module" src="js/app.js?v=0.37.0"></script>
 </body>
 </html>

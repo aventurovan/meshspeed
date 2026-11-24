@@ -74,7 +74,7 @@ try:
         pg.screenshot(path='/tmp/claude-0/-home-claude/0d2ac63f-18f2-5dd7-b3b7-6525ceda78e7/scratchpad/s2.png', full_page=False)
         over = pg.evaluate("[...document.querySelectorAll('#rsBody *')].filter(e => e.offsetParent && e.getBoundingClientRect().right > innerWidth + 1).map(e => e.className || e.tagName).slice(0, 5)"); ok('Statystyki RPT: nic nie wystaje', not over, str(over))
         pg.click('#rsBody [data-rs-open]'); pg.wait_for_timeout(400); ok('sąsiad → jego statystyki', T('#rsTitle') == 'RPT Klimczok', T('#rsTitle'))
-        pg.click('#rsBody [data-rs=los]'); pg.wait_for_timeout(900); ok('Zasięg LOS ze statystyk', pg.is_visible('#scr-zasieg') and 'Klimczok' in T('#zsCenter')); pg.click('#scr-zasieg [data-go=back]'); pg.wait_for_timeout(500)
+        pg.click('#rsBody [data-rs=los]'); pg.wait_for_timeout(900); ok('Zasięg LOS ze statystyk', pg.is_visible('#scr-zasieg') and 'Klimczok' in T('#zsList')); pg.click('#scr-zasieg [data-go=back]'); pg.wait_for_timeout(500)
         pg.click('#rsBody [data-rs=map]'); pg.wait_for_timeout(1300); ok('Pokaż na mapie ze statystyk', pg.is_visible('#scr-mapper') and pg.is_visible('#mpCard') and 'RPT Klimczok' in T('#mpCard'))
         pg.click('#mpCard [data-mc-x]'); pg.click('#mpSeg [data-mv=stat]'); pg.wait_for_timeout(400); pg.click('#msList [data-st-rs] >> nth=0'); pg.wait_for_timeout(500); ok('Statystyki RPT z listy repeaterów', pg.is_visible('#scr-rstat'))
         pg.click('#scr-rstat [data-go=back]'); pg.wait_for_timeout(400)
