@@ -1,5 +1,11 @@
 # MeshSpeed — historia zmian
 
+### 0.38.1 — aktualizacja firmware: suwak prędkości wysyłania
+- Na ekranie aktualizacji firmware repeatera (funkcja testowa) suwak „Prędkość wysyłania” — 7 stopni, od „najwolniej”
+  do „najszybciej”. Ustawia, po ilu pakietach telefon czeka na potwierdzenie bootloadera (PRN 1–30); domyślnie
+  jak dotąd: iPhone 12, Android 8. Wolniej = pewniej, gdy wysyłanie się zrywa.
+- Po zerwanym wysyłaniu następna próba idzie automatycznie o stopień wolniej; suwak jest też przy „Wznów”.
+
 ### 0.38.0 — aktualizacja firmware repeatera przez Bluetooth (funkcja testowa)
 - Nowa wtyczka natywna MeshDfu (`plugins/meshspeed-dfu`): biblioteki Nordic DFU (iOS 4.17.0, Android 2.11.0),
   legacy DFU bootloadera Adafruit/OTAFIX.

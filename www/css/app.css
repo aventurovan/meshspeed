@@ -783,3 +783,6 @@ label.r input[type=checkbox] { width: 22px; height: 22px; accent-color: var(--ac
 #scr-rptfw .grid2 { margin-top: 10px; }
 #scr-rptfw select { max-width: 60%; }
 @media (prefers-reduced-motion: reduce) { .fw-bar div { transition: none; } }
+
+/* aktualizacja firmware: prędkość wysyłania */
+.fw-speed { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; } .fw-sp-h { display: flex; justify-content: space-between; gap: 10px; font-size: 14px; } .fw-sp-h b { font-weight: 600; text-align: right; }

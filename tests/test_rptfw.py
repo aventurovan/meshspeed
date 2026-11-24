@@ -16,7 +16,7 @@ MAN = {'version': 'v1.18.0-sf6', 'roles': {'repeater': {'version': 'v1.18.0-sf6'
 MOCK_DFU = '''window.__dfuCalls = [];
 window.__MS_MOCK_DFU = {
   scan: async (o) => { window.__scan = o; await new Promise(r => setTimeout(r, 300)); return window.__noDfuDev ? [] : [{ id: 'C0:FF:EE:00:11:22', name: 'RAK4631_OTA', rssi: -61, score: 3 }]; },
-  start: async (o, emit) => { window.__dfuCalls.push({ id: o.deviceId, len: o.b64.length });
+  start: async (o, emit) => { window.__dfuCalls.push({ id: o.deviceId, len: o.b64.length, prn: o.prn });
     const ev = window.__dfuFail ? ['connecting', 'error'] : ['connecting', 'starting', 'enabling', 10, 40, 75, 100, 'validating', 'completed'];
     let t = 0; for (const e of ev) { t += 150; setTimeout(() => emit(typeof e === 'number' ? { state: 'uploading', percent: e, speed: 9000 } : e === 'error' ? { state: 'error', message: 'DFU: urządzenie rozłączone' } : { state: e }), t); }
     if (window.__dfuFail) window.__dfuFail = false; },
@@ -62,13 +62,19 @@ try:
         pg.check('#fwOk1'); pg.check('#fwOk2')
         pg.screenshot(path='/tmp/fw2_gotowe.png', full_page=True)
         # 3) błąd wysyłania -> Wznów
+        print(('OK  ' if pg.is_visible('#fwSpeed') and 'spokojnie (domyślnie)' in pg.inner_text('#fwSpV') and 'co 8 pakietów' in pg.inner_text('#fwSpN') else 'ZLE ') + 'suwak prędkości przed startem', pg.inner_text('#fwSpV'))
+        pg.evaluate("(() => { const s = document.getElementById('fwSpeed'); s.value = 5; s.dispatchEvent(new Event('change', { bubbles: true })); })()"); pg.wait_for_timeout(200)
+        print(('OK  ' if pg.inner_text('#fwSpV') == 'szybko' and 'co 20 pakietów' in pg.inner_text('#fwSpN') else 'ZLE ') + 'suwak ustawiony na „szybko”', pg.inner_text('#fwSpV'))
         pg.evaluate("window.__dfuFail = true")
         pg.click('#fwStart'); pg.wait_for_timeout(20000)
         print('BŁĄD:', pg.inner_text('#fwBody')[:900].replace('\n', ' | '))
+        print(('OK  ' if 'Zmniejszyłem prędkość wysyłania na „standardowo”' in pg.inner_text('#fwBody') and pg.is_visible('#fwSpeed') else 'ZLE ') + 'po błędzie: wolniej i suwak przy „Wznów”')
         pg.screenshot(path='/tmp/fw3_blad.png', full_page=True)
         pg.evaluate("window.__mockCli.ver = '> v1.18.0-sf6 (Build: 20 Nov 2026)'")
         pg.click('#fwResume'); pg.wait_for_timeout(12000)
         print('KONIEC:', pg.inner_text('#fwBody')[:900].replace('\n', ' | '))
+        calls = pg.evaluate('window.__dfuCalls')
+        print(('OK  ' if [c['prn'] for c in calls] == [20, 12] else 'ZLE ') + 'prędkość: pierwsza próba wg suwaka (PRN 20), po błędzie o stopień wolniej (PRN 12)', [c['prn'] for c in calls])
         print('DFU:', pg.evaluate('window.__dfuCalls'), 'SCAN:', pg.evaluate('window.__scan && [window.__scan.mac, window.__scan.otaName]'))
         print('KOPIA:', pg.evaluate("JSON.parse(localStorage.getItem('ms.rptBackup')||'{}')") )
         pg.screenshot(path='/tmp/fw4_koniec.png', full_page=True)

@@ -126,9 +126,10 @@ async function sendTo(dev) {
     }
     setStep('scan', 'ok', `${dev.name || dev.id}${dev.rssi ? ` · ${dev.rssi} dBm` : ''}`);
     setStep('send', 'run', 'łączenie…');
-    log(`DFU → ${dev.name || ''} ${dev.id}`);
+    const prn = prnNow(); F.sending = true;
+    log(`DFU → ${dev.name || ''} ${dev.id} · prędkość: ${PRN_NAMES[prnIdx()]} (PRN ${prn})`);
     await new Promise((resolve, reject) => {
-      startDfu({ deviceId: dev.id, name: dev.name, b64: F.pkg.b64 }, (ev) => {
+      startDfu({ deviceId: dev.id, name: dev.name, b64: F.pkg.b64, prn }, (ev) => {
         if (ev.state === 'log') { log(ev.message); return; }
         if (ev.state === 'uploading' && ev.percent != null) {
           F.pct = ev.percent; F.speed = ev.speed || 0;
@@ -176,11 +177,23 @@ async function verify() {
 function fail(e) {
   keepAwake(false);
   const s = F.steps.find((x) => x.st === 'run');
+  // zerwane wysyłanie → następna próba o stopień wolniej (bootloader mógł nie nadążyć z zapisem)
+  F.slowed = false; if (s && s.k === 'send' && F.sending && prnIdx() > 0) { store.set('dfuSpeed', prnIdx() - 1); F.slowed = true; }
+  F.sending = false;
   if (s) { s.st = 'err'; s.note = e.message || String(e); }
   F.err = e.message || String(e);
   log('BŁĄD: ' + F.err);
   F.phase = 'error'; render();
 }
+
+/* ---------- prędkość wysyłania ----------
+   Nordic DFU nie ma ustawienia „KB/s”: tempo wyznacza PRN — po ilu pakietach (20 B) telefon czeka na potwierdzenie
+   bootloadera. Mniej = wolniej, ale pewniej (bootloader nadąża z zapisem do flash); ważne zwłaszcza na iPhonie. */
+const PRN_STEPS = [1, 2, 4, 8, 12, 20, 30], PRN_NAMES = ['najwolniej', 'bardzo ostrożnie', 'ostrożnie', 'spokojnie', 'standardowo', 'szybko', 'najszybciej'];
+const prnDefault = () => PRN_STEPS.indexOf(platform === 'ios' ? 12 : 8);
+const prnIdx = () => { const v = store.get('dfuSpeed', null); return Number.isInteger(v) && v >= 0 && v < PRN_STEPS.length ? v : prnDefault(); };
+const prnNow = () => PRN_STEPS[prnIdx()];
+const speedHtml = () => { const i = prnIdx(); return `<div class="card fw-speed"><div class="fw-sp-h"><span>Prędkość wysyłania</span><b id="fwSpV">${PRN_NAMES[i]}${i === prnDefault() ? ' (domyślnie)' : ''}</b></div><div class="um-rng"><small>wolno, pewnie</small><input class="range" type="range" id="fwSpeed" min="0" max="${PRN_STEPS.length - 1}" step="1" value="${i}" aria-label="Prędkość wysyłania"><small>szybko</small></div><small class="muted" id="fwSpN">potwierdzenie co ${PRN_STEPS[i]} ${plural(PRN_STEPS[i], 'pakiet', 'pakiety', 'pakietów')} · zwolnij, gdy wysyłanie się zrywa</small></div>`; };
 
 /* „Wznów”: repeater czeka w trybie aktualizacji (OTAFIX wraca do niego sam po nieudanej próbie) — szukamy i wysyłamy */
 async function resume() {
@@ -229,6 +242,7 @@ function render() {
     h.push(`<span class="label">PRZED STARTEM</span><div class="card">
       <label class="check"><input type="checkbox" id="fwOk1"${F.ok1 ? ' checked' : ''}> Jestem blisko repeatera — w zasięgu Bluetooth (najlepiej do ok. 30 m, bez ścian)</label>
       <label class="check"><input type="checkbox" id="fwOk2"${F.ok2 ? ' checked' : ''}> Nie zamknę aplikacji i nie zablokuję telefonu do końca (ok. 1–3 min)</label></div>
+      ${speedHtml()}
       <p class="muted small">Klucz i ustawienia repeatera zostają. Przed wysłaniem MeshSpeed zapisze kopię ustawień w telefonie.</p>
       <button class="btn primary" id="fwStart" ${F.ok1 && F.ok2 ? '' : 'disabled'}>Aktualizuj przez Bluetooth</button>`);
   }
@@ -242,8 +256,8 @@ function render() {
   if (F.phase === 'running' && step('send').st === 'run') h.push('<button class="btn" id="fwAbort">Przerwij</button>');
   if (F.phase === 'error') {
     const afterOta = step('ota').st === 'ok';
-    h.push(`<p class="banner"><b>Nie udało się:</b> ${esc(F.err)}${afterOta ? '<br>Repeater z OTAFIX czeka w trybie aktualizacji — podejdź bliżej i wznów. Jeśli zrezygnujesz, uruchom go ponownie.' : ''}</p>`
-      + (afterOta ? '<div class="grid2"><button class="btn primary" id="fwResume">Wznów</button><button class="btn warnbtn" id="fwReboot">Restart repeatera</button></div>' : '<button class="btn" id="fwRecheck">Sprawdź ponownie</button>'));
+    h.push(`<p class="banner"><b>Nie udało się:</b> ${esc(F.err)}${F.slowed ? `<br>Zmniejszyłem prędkość wysyłania na „${PRN_NAMES[prnIdx()]}” — następna próba pójdzie wolniej.` : ''}${afterOta ? '<br>Repeater z OTAFIX czeka w trybie aktualizacji — podejdź bliżej i wznów. Jeśli zrezygnujesz, uruchom go ponownie.' : ''}</p>`
+      + (afterOta ? speedHtml() + '<div class="grid2"><button class="btn primary" id="fwResume">Wznów</button><button class="btn warnbtn" id="fwReboot">Restart repeatera</button></div>' : '<button class="btn" id="fwRecheck">Sprawdź ponownie</button>'));
   }
   if (F.phase === 'done') h.push('<button class="btn" data-go="back">Wróć do repeatera</button>');
   if (F.phase !== 'running' && F.fw && /OTAFIX/i.test(F.info.bl || '')) h.push('<button class="row-btn" id="fwFind" style="margin-top:6px">Znajdź urządzenie w trybie aktualizacji</button>');
@@ -253,6 +267,7 @@ function render() {
 
 document.addEventListener('change', (e) => {
   if (!F) return;
+  if (e.target.id === 'fwSpeed') { store.set('dfuSpeed', +e.target.value); F.slowed = false; render(); }
   if (e.target.id === 'fwOk1') { F.ok1 = e.target.checked; render(); }
   if (e.target.id === 'fwOk2') { F.ok2 = e.target.checked; render(); }
   if (e.target.id === 'fwDev') { F.devId = e.target.value; pickFw(); render(); }
