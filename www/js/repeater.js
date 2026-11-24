@@ -6,7 +6,7 @@
  *  - sąsiedzi    [50][klucz 32][6][0][ile][od 2][kolejność][dł. prefiksu][losowe 4] → SENT [tag], potem 0x8C [0][tag 4][razem 2][ile 2][wpisy]
  *  - CLI         [2][1][próba][czas 4][prefiks 6][polecenie] → odpowiedź przychodzi jak wiadomość typu 1 */
 import { ble } from './ble.js';
-import { R, radio, ask, waitFrame } from './radio.js';
+import { R, radio, ask, waitFrame, savePath } from './radio.js';
 import { RESP } from './protocol.js';
 import { chat, syncMessages } from './chat.js';
 import { Emitter, hex, s8, store } from './util.js';
@@ -36,6 +36,7 @@ export const savedPassword = (pk) => getSecret('pw.' + pk);
 
 async function request(bytes, pushCode, matchPrefix, ms = 30000) {
   if (!R.connected) throw new Error('radio rozłączone');
+  if (bytes.length >= 33) await pinPath(hex(bytes.subarray(1, 33)));
   const r = await ask(bytes, [RESP.SENT, RESP.ERR], 5000);
   if (r[0] !== RESP.SENT) throw new Error(r[1] === 2 ? 'radio nie zna tego węzła (brak w kontaktach)' : 'radio odrzuciło polecenie');
   const est = dvOf(r).getUint32(6, true), tag = hex(r.subarray(2, 6));
@@ -48,7 +49,7 @@ const byPrefix = (pk) => (b) => hex(b.subarray(2, 8)) === pk.slice(0, 12);
 /* ---------- logowanie ---------- */
 export async function login(pk, password, remember = true) {
   if (!R.connected) throw new Error('radio rozłączone');
-  await floodPath(pk); // logowanie zawsze floodem — zapisana trasa bywa nieaktualna
+  await floodPath(pk); // logowanie floodem (zapisana trasa bywa nieaktualna) albo ustawioną ręcznie stałą trasą
   const done = waitFrame((b) => (b[0] === 0x85 || b[0] === 0x86) && hex(b.subarray(2, 8)) === pk.slice(0, 12), 30000);
   const r = await ask(Uint8Array.of(26, ...keyBytes(pk), ...enc.encode(password)), [RESP.SENT, RESP.ERR], 5000);
   if (r[0] !== RESP.SENT) throw new Error('radio nie zna tego repeatera');
@@ -153,6 +154,7 @@ export async function cli(pk, command) {
   s.cli.push({ dir: 'out', text: command, ts: Date.now() });
   rpt.emit('cli', pk);
   const ts = Math.floor(Date.now() / 1000);
+  await pinPath(pk);
   const r = await ask(Uint8Array.of(2, 1, 0, ...u32(ts), ...keyBytes(pk.slice(0, 12)), ...enc.encode(command)), [RESP.SENT, RESP.ERR], 5000);
   if (r[0] !== RESP.SENT) { s.cli.push({ dir: 'err', text: 'radio odrzuciło polecenie', ts: Date.now() }); rpt.emit('cli', pk); return; }
   // odpowiedź repeatera trafia do kolejki radia; zaglądamy tam sami (3, 8, 15 s), gdyby radio nie dało znać
@@ -186,6 +188,10 @@ export function cliAsk(pk, command, ms = 20000) {
 /* ścieżka do repeatera: przed odczytem kasujemy zapisaną trasę (CMD_RESET_PATH 13) — zapytanie idzie floodem,
    a odpowiedź sama ustali aktualną trasę */
 export async function floodPath(pk) {
+  if (await pinPath(pk)) return;
+  return resetPath(pk);
+}
+export async function resetPath(pk) {
   try { await ask(Uint8Array.of(13, ...keyBytes(pk)), [RESP.OK, RESP.ERR], 3000); } catch { /* starsze radio */ }
   const c = R.contacts.get(pk); if (c) c.outPathLen = -1;
 }
@@ -220,3 +226,25 @@ export const isRefreshing = () => refreshing;
 export const dailyDue = () => myList().length > 0 && Date.now() - store.get('rptDaily', 0) > 24 * 3600e3;
 
 ble.on('state', (st) => { if (st !== 'on') for (const s of S.values()) s.loggedIn = null; });
+
+/* ---------- stała trasa do repeatera (ustawiana ręcznie, jak w Trace) ----------
+   zapisana na stałe w telefonie; dopóki jest włączona, przed każdym zapytaniem (logowanie, status, CLI, odczyty)
+   aplikacja wpisuje ją do kontaktu w radiu zamiast kasować trasę na flood */
+export const PATH_MAX = 8;
+export const pathCfg = (pk) => ({ on: false, codes: [], ...((store.get('rptPath', {}) || {})[pk] || {}) });
+export const fixedPath = (pk) => { const p = pathCfg(pk); return p.on && p.codes.length ? p.codes : null; };
+export function setPathCfg(pk, cfg) {
+  const all = store.get('rptPath', {}) || {};
+  all[pk] = { on: !!cfg.on, codes: (cfg.codes || []).slice(0, PATH_MAX) };
+  store.set('rptPath', all);
+  sess(pk).pathFail = false;
+  rpt.emit('change', pk);
+}
+async function pinPath(pk) {
+  const codes = fixedPath(pk);
+  if (!codes || !R.contacts.has(pk)) return false;
+  const hs = (R.dev && R.dev.pathBytes) || 2;
+  const bytes = Uint8Array.from(codes.flatMap((c) => c.toLowerCase().padStart(hs * 2, '0').slice(-hs * 2).match(/../g).map((x) => parseInt(x, 16))));
+  try { await savePath(pk, { pl: ((hs - 1) << 6) | codes.length, bytes }); } catch (e) { throw new Error('nie udało się ustawić stałej trasy w radiu: ' + e.message); }
+  return true;
+}

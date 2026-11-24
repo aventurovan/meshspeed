@@ -114,6 +114,7 @@
         setTimeout(() => emit && emit(Uint8Array.from([0x89, 0, hashes.length, flags, ...tag, 0, 0, 0, 0, ...hashes, ...snrs, 22])), 1200);
         break; }
       case 26: { const k = [...b.slice(1, 33)], pw = new TextDecoder().decode(b.slice(33)); out([6, 0, ...k.slice(0, 4), ...le32(4000)]);
+        if (window.__mockNoReply) break;
         setTimeout(() => emit && emit(Uint8Array.from([pw === 'tajne' || pw === 'admin' ? 0x85 : 0x86, pw === 'admin' ? 1 : 0, ...k.slice(0, 6)])), 500);
         if (pw === 'tajne') setTimeout(() => { queue.push([16, 30, 0, 0, ...k.slice(0, 6), 0xff, 2, ...le32(now()), ...contacts[2].k.slice(0, 4), ...enc.encode('Spotkanie w sobotę')]); emit && emit(Uint8Array.from([0x83])); }, 900);
         break; }
@@ -134,7 +135,7 @@
         const e = (c, ago, snr) => [...c.k.slice(0, 4), ...le32(ago), snr & 255];
         const ents = []; for (let i = 0; i < n; i++) ents.push(...e(contacts[(off + i) * 3 % contacts.length], 60 * (off + i + 1), (20 - (off + i) * 2) & 255));
         setTimeout(() => emit && emit(Uint8Array.from([0x8c, 0, ...tag, ...le16(total), ...le16(n), ...ents])), 500); break; }
-      case 9: case 15: case 38: case 58: case 13: case 41: case 14: case 37: out([0]); window.__set = (window.__set || []).concat([b[0]]); break;
+      case 9: case 15: case 38: case 58: case 13: case 41: case 14: case 37: if (b[0] === 9) window.__f9 = Array.from(b); if (b[0] === 13) window.__n13 = (window.__n13 || 0) + 1; out([0]); window.__set = (window.__set || []).concat([b[0]]); break;
       case 59: out([25, 0x04, 0]); break;
       case 2: if (b[1] === 1) { out([6, 0, 1, 1, 1, 1, ...le32(3000)]); const cmdTxt = new TextDecoder().decode(b.slice(13)), pre = [...b.slice(7, 13)];
           const ans = (window.__mockCli && window.__mockCli[cmdTxt]) || { 'get radio': '> 869.618,62.5,6,8', ver: '> v1.17.1 (14 Aug 2026)', advert: '> OK - Advert sent', reboot: '> OK', filter: 'on; rules 0/32; chans 1/32; ratelimit advert 0h; cache 0/512; limiter 0; aborted 0', 'filter chan': '0:Public:11', 'filter key': 'keys 0/16; priv off', 'clock sync': '> OK - clock set: 19:20 - 23/11/2026 UTC', clock: (() => { const d = new Date(Date.now() + (window.__rptSkew || 0) * 1000); return `> ${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')} - ${d.getUTCDate()}/${d.getUTCMonth() + 1}/${d.getUTCFullYear()} UTC`; })() }[cmdTxt] || (cmdTxt.startsWith('set name ') ? '> OK' : '> ??: ' + cmdTxt); window.__cliLog = (window.__cliLog || []).concat([cmdTxt]); if (cmdTxt === 'clock sync') window.__rptSkew = 0;

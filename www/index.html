@@ -7,7 +7,7 @@
 <meta name="color-scheme" content="dark">
 <title>MeshSpeed</title>
 <link rel="stylesheet" href="vendor/leaflet.css">
-<link rel="stylesheet" href="css/app.css?v=0.41.0">
+<link rel="stylesheet" href="css/app.css?v=0.42.0">
 </head>
 <body>
 <div id="app">
@@ -491,7 +491,11 @@
         <span class="label">LOGOWANIE</span>
         <div class="rl-row"><label for="rpPass" class="sr">Hasło repeatera</label><input id="rpPass" type="password" placeholder="Hasło (puste = gość)"><button class="btn primary" id="rpLoginBtn">Zaloguj</button></div>
         <label class="check"><input type="checkbox" id="rpRemember" checked> Zapamiętaj hasło na tym telefonie</label>
+        <div class="rp-path" id="rpPathIn"></div>
       </section>
+      <section class="card rp-path" id="rpPathCard" hidden></section>
+      <div class="rp-pwarn" id="rpPathWarn" hidden></div>
+      <div class="rp-ppick" id="rpPathPick" hidden><span class="label">DODAJ REPEATER DO TRASY</span><label for="rpPathQ" class="sr">Szukaj repeatera</label><input id="rpPathQ" class="search" placeholder="Szukaj po nazwie lub kodzie"><div class="card node-list flat-list" id="rpPathList"></div></div>
       <section class="card rp-clock" id="rpClock" hidden></section>
       <div class="grid3" id="rpTiles"></div>
       <div class="grid2" id="rpActs"></div>

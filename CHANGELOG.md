@@ -1,5 +1,12 @@
 # MeshSpeed — historia zmian
 
+### 0.42.0 — stała trasa do repeatera
+- Ekran repeatera → „Trasa do repeatera”: Flood (automatycznie) albo Stała trasa — kody repeaterów wybierane z listy
+  jak w Trace (najwyżej 8). Trasa jest zapamiętana na stałe dla danego repeatera i używana przy logowaniu, statusie,
+  telemetrii, sąsiadach, CLI i automatycznym odświeżaniu — przed każdym zapytaniem aplikacja wpisuje ją do radia.
+- Gdy repeater nie odpowiada stałą trasą, pojawia się komunikat z wyborem „Spróbuj floodem” albo „Zmień trasę”.
+- „Resetuj ścieżkę” nie kasuje włączonej stałej trasy.
+
 ### 0.41.0 — wygląd zgodny z makietą
 - Okna opcji (rozmowa, wiadomość, węzeł, kanał, karta repeatera w Mapperze): ikona przy każdym wierszu, przycisk
   „Zamknij” na dole, bez dopisków objaśniających.

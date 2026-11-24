@@ -856,3 +856,18 @@ input, textarea, select, [contenteditable], .cli, pre, .qr-link, .selectable { -
 .btn.add-plain { border: 0; background: none; box-shadow: none; font-size: 16px; color: var(--text); }
 #widgetCat .n-act { background: var(--accent); color: var(--on-accent); border: 0; box-shadow: none; font-weight: 700; }
 #widgetCat .n-act { min-height: 34px; height: auto; padding: 0 16px; border-radius: 10px; font-size: 14px; flex: none; }
+
+/* stała trasa do repeatera */
+.rp-path:empty { display: none; }
+#rpPathIn { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+#rpPathCard { display: flex; flex-direction: column; gap: 10px; }
+.mode-seg.sm { border-radius: 14px; background: rgba(0, 0, 0, .28); box-shadow: none; } .mode-seg.sm button { min-height: 36px; border-radius: 11px; font-size: 14px; }
+.rp-pv { margin: 0; font: 400 12px var(--mono); color: var(--muted); overflow-wrap: anywhere; }
+.rp-prow { display: flex; align-items: center; gap: 10px; } .rp-prow .k { flex: 1; font-size: 15px; } .rp-prow .k small { display: block; font: 400 12px var(--mono); color: var(--muted); margin-top: 2px; }
+.rp-prow .link { color: var(--accent); font-weight: 600; min-height: 44px; padding: 0 4px; }
+.rp-pwarn { display: flex; flex-direction: column; gap: 8px; }
+.rp-pwarn[hidden], .rp-ppick[hidden] { display: none; }
+.rp-ppick { display: flex; flex-direction: column; gap: 8px; }
+#rpPathList { padding: 0; } #rpPathList .node { border-radius: 0; }
+#rpPathList .n-act { background: var(--accent); color: var(--on-accent); border: 0; box-shadow: none; font-weight: 700; min-height: 34px; padding: 0 16px; border-radius: 10px; }
+#rpPathList .n-act:disabled { opacity: .35; }

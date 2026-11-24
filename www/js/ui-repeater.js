@@ -1,7 +1,7 @@
 /* MeshSpeed — ekrany Moje repeatery i szczegóły repeatera (etap 3). */
 import { R } from './radio.js';
 import { nodeCode } from './protocol.js';
-import { rpt, sess, myList, addMine, removeMine, savedPassword, login, status, telemetry, neighbours, cli, cliAsk, floodPath } from './repeater.js';
+import { rpt, sess, myList, addMine, removeMine, savedPassword, login, status, telemetry, neighbours, cli, cliAsk, resetPath, pathCfg, fixedPath, setPathCfg, PATH_MAX } from './repeater.js';
 import { secureNative } from './secrets.js';
 import { $, esc, nf, ago, uptime, plural, store } from './util.js';
 import { openRptFw, testFeatures } from './ui-rptfw.js';
@@ -13,7 +13,7 @@ const bytes = () => (R.dev && R.dev.pathBytes) || 2;
 const contact = (pk) => R.contacts.get(pk);
 const snrCol = (s) => (s >= 5 ? 'var(--good)' : s >= 0 ? 'var(--mid)' : 'var(--bad)');
 const hhmm = (ts) => new Date(ts).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' });
-const pathTxt = (c) => (!c ? '' : c.outPathLen < 0 ? 'trasa: flood' : c.outPathLen === 0 ? 'bezpośrednio' : `${c.outPathLen & 63} ${plural(c.outPathLen & 63, 'hop', 'hopy', 'hopów')}`);
+const pathTxt = (c) => (!c ? '' : fixedPath(c.pubKey) ? 'stała trasa: ' + fixedPath(c.pubKey).join(' → ') : c.outPathLen < 0 ? 'trasa: flood' : c.outPathLen === 0 ? 'bezpośrednio' : `${c.outPathLen & 63} ${plural(c.outPathLen & 63, 'hop', 'hopy', 'hopów')}`);
 
 /* ---------- lista ---------- */
 export function renderRepeatery() {
@@ -44,7 +44,7 @@ document.addEventListener('click', (e) => {
 /* ---------- szczegóły ---------- */
 let pk = null, busy = '';
 export async function openRepeater(key) {
-  pk = key; busy = '';
+  pk = key; busy = ''; pathEdit = false;
   go('repeater');
   $('rpPass').value = (await savedPassword(pk)) || '';
   renderRepeater();
@@ -91,7 +91,51 @@ export function renderRepeater() {
   }
   renderFilter();
   renderCli();
+  renderPath();
 }
+
+/* ---------- trasa do repeatera: flood albo stała trasa ustawiona ręcznie (jak w Trace) ---------- */
+let pathEdit = false;
+const pathFailed = (e) => { if (!fixedPath(pk) || !/nie odpowiedział/.test(e.message)) return false; sess(pk).pathFail = true; return true; };
+function renderPath() {
+  const cfg = pathCfg(pk), s = sess(pk), logged = !!s.loggedIn, edit = !logged || pathEdit, c = contact(pk);
+  const name = c ? c.name : nodeCode(pk, bytes());
+  const box = `<span class="label">TRASA DO REPEATERA</span><div class="mode-seg sm"><button data-pm="0" class="${cfg.on ? '' : 'on'}">Flood (automatycznie)</button><button data-pm="1" class="${cfg.on ? 'on' : ''}">Stała trasa</button></div>`
+    + (cfg.on ? `<div class="route">${cfg.codes.length ? cfg.codes.map((x, i) => `${i ? '<span class="arr">→</span>' : ''}<button class="hopchip" data-prm="${i}">${esc(x)}<span class="x" aria-label="Usuń">×</span></button>`).join('') : '<span class="muted small">Dodaj repeatery z listy poniżej, od najbliższego.</span>'}</div>`
+      + (cfg.codes.length ? `<p class="rp-pv">Ty → ${cfg.codes.map(esc).join(' → ')} → ${esc(name)}</p>` : '') : '');
+  $('rpPathIn').innerHTML = logged ? '' : box;
+  $('rpPathCard').hidden = !logged;
+  if (logged) $('rpPathCard').innerHTML = edit ? box + '<button class="btn" data-pm="done" style="margin-top:4px">Gotowe</button>'
+    : `<div class="rp-prow"><span class="k">Trasa do repeatera<small>${cfg.on && cfg.codes.length ? 'stała · ' + cfg.codes.map(esc).join(' → ') : 'flood (automatycznie)'}</small></span><button class="link" data-pm="edit">Zmień</button></div>`;
+  $('rpPathWarn').hidden = !(s.pathFail && fixedPath(pk));
+  if (!$('rpPathWarn').hidden) $('rpPathWarn').innerHTML = `<div class="banner"><b>Stała trasa nie odpowiada.</b> Repeater nie odpowiedział przez ${cfg.codes.map(esc).join(' → ')}.</div><div class="grid2"><button class="btn primary" data-pf="flood">Spróbuj floodem</button><button class="btn" data-pf="edit">Zmień trasę</button></div>`;
+  $('rpPathPick').hidden = !(cfg.on && edit);
+  if (!$('rpPathPick').hidden) renderPathPick();
+}
+function renderPathPick() {
+  const q = $('rpPathQ').value.trim().toLowerCase(), b = bytes(), used = new Set(pathCfg(pk).codes);
+  const list = [...R.contacts.values()].filter((c) => (c.type === 2 || c.type === 3) && c.pubKey !== pk)
+    .filter((c) => !q || c.name.toLowerCase().includes(q) || c.pubKey.startsWith(q) || nodeCode(c.pubKey, b).toLowerCase().startsWith(q))
+    .sort((x, y) => (R.heard.get(nodeCode(y.pubKey, b)) ? 1 : 0) - (R.heard.get(nodeCode(x.pubKey, b)) ? 1 : 0) || (y.lastAdvert || 0) - (x.lastAdvert || 0)).slice(0, 40);
+  $('rpPathList').innerHTML = list.length ? list.map((c) => {
+    const code = nodeCode(c.pubKey, b), heard = R.heard.get(code);
+    return `<div class="node"><span class="code">${code}</span><span class="n-mid"><span class="n-name">${esc(c.name)}</span><span class="n-sub">${heard ? `<span style="color:var(--good)">w zasięgu · SNR ${nf(heard.snr, 1)}</span>` : 'advert ' + (c.lastAdvert ? ago(c.lastAdvert * 1000) : '—')}</span></span><button class="n-act" data-padd="${code}"${used.has(code) ? ' disabled' : ''}>Dodaj</button></div>`;
+  }).join('') : `<p class="empty">${R.contacts.size ? 'Brak pasujących repeaterów.' : 'Połącz radio, żeby pobrać kontakty.'}</p>`;
+}
+$('rpPathQ').addEventListener('input', renderPathPick);
+document.addEventListener('click', (e) => {
+  if (!pk || !e.target.closest('#scr-repeater')) return;
+  const cfg = pathCfg(pk), m = e.target.closest('[data-pm]'), rm = e.target.closest('[data-prm]'), add = e.target.closest('[data-padd]'), pf = e.target.closest('[data-pf]');
+  if (m) {
+    if (m.dataset.pm === 'edit') { pathEdit = true; return renderPath(); }
+    if (m.dataset.pm === 'done') { pathEdit = false; return renderPath(); }
+    setPathCfg(pk, { ...cfg, on: m.dataset.pm === '1' });
+  }
+  if (rm) { cfg.codes.splice(+rm.dataset.prm, 1); setPathCfg(pk, cfg); }
+  if (add) { if (cfg.codes.length >= PATH_MAX) return toast(`Najwyżej ${PATH_MAX} repeaterów w trasie`); cfg.codes.push(add.dataset.padd); setPathCfg(pk, cfg); }
+  if (pf && pf.dataset.pf === 'edit') { pathEdit = true; sess(pk).pathFail = false; renderPath(); $('rpPathCard').scrollIntoView({ block: 'start', behavior: 'smooth' }); }
+  if (pf && pf.dataset.pf === 'flood') { setPathCfg(pk, { ...cfg, on: false }); if (sess(pk).loggedIn) act('status'); else doLogin(false); }
+});
 function renderCli() {
   const s = sess(pk), el = $('rpCli');
   el.innerHTML = s.cli.length ? s.cli.map((l) => `<span class="${l.dir === 'out' ? 'o' : l.dir === 'in' ? 'i' : 'e'}">${l.dir === 'out' ? '&gt; ' : ''}${esc(l.text)}</span>`).join('')
@@ -151,9 +195,14 @@ async function doLogin(auto) {
     await login(pk, $('rpPass').value, $('rpRemember').checked);
     busy = '';
     toast(sess(pk).admin ? 'Zalogowano jako administrator' : 'Zalogowano jako gość');
+    sess(pk).pathFail = false; pathEdit = false;
     await act('status');
     if (sess(pk).admin) checkClock(pk).catch(() => {});
-  } catch (e) { busy = ''; renderRepeater(); if (!auto || e.message !== 'repeater nie odpowiedział') toast('Logowanie: ' + e.message); }
+  } catch (e) {
+    busy = '';
+    if (pathFailed(e)) { renderRepeater(); return; }
+    renderRepeater(); if (!auto || e.message !== 'repeater nie odpowiedział') toast('Logowanie: ' + e.message);
+  }
 }
 $('rpLoginBtn').addEventListener('click', () => doLogin(false));
 
@@ -174,7 +223,7 @@ async function act(k) {
   if (k === 'reboot' && !confirm('Uruchomić repeater ponownie? Przez chwilę nie będzie przekazywał pakietów.')) return;
   busy = k; renderRepeater();
   try {
-    if (k === 'path') { await floodPath(pk); toast('Ścieżka skasowana — następne zapytanie pójdzie floodem'); }
+    if (k === 'path') { if (fixedPath(pk)) toast('Włączona jest stała trasa — przełącz na flood w „Trasa do repeatera”'); else { await resetPath(pk); toast('Ścieżka skasowana — następne zapytanie pójdzie floodem'); } }
     if (k === 'status') await status(pk);
     if (k === 'tel') await telemetry(pk);
     if (k === 'nb') await neighbours(pk);
@@ -183,7 +232,8 @@ async function act(k) {
     if (k === 'clock') await syncClock(pk);
     if (k === 'name') { if (await renameRepeater()) toast('Nazwa zmieniona — repeater wysłał advert z nową nazwą'); }
     if (k === 'reboot') { await cli(pk, 'reboot'); toast('Wysłano polecenie restartu'); }
-  } catch (e) { toast(e.message); }
+    if (fixedPath(pk)) sess(pk).pathFail = false;
+  } catch (e) { if (!pathFailed(e)) toast(e.message); }
   busy = ''; renderRepeater();
 }
 $('rpActs').addEventListener('click', (e) => { const b = e.target.closest('[data-ra]'); if (b && !b.disabled) act(b.dataset.ra); });
