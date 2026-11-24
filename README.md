@@ -21,6 +21,9 @@ Potrzebne radio z firmware MeshCore **companion (Bluetooth)**, np. Heltec V3/V4,
 
 Aplikacja ma pięć zakładek: **Pulpit**, **Czaty**, **Węzły**, **Narzędzia** i **Mapper**.
 
+Kto chce tylko rozmawiać, może włączyć **tryb prosty** (Ustawienia → Tryb aplikacji albo wybór przy pierwszym uruchomieniu):
+zostają zakładki **Kontakty**, **Czaty** i **Ustawienia**. Zakładki Pulpit, Narzędzia i Mapper można też wyłączać osobno.
+
 ### Pulpit
 - Widżety do ułożenia po swojemu (tryb „Dostosuj”) i skróty do najczęstszych czynności.
 - Pierścienie stanu radia — dotknięcie otwiera stronę **„O radiu”**.

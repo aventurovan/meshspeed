@@ -35,7 +35,7 @@ import { initMapCfg, renderUstMapper } from './ui-mapcfg.js';
 import { initWyglad, renderWyglad, wallName } from './ui-wyglad.js';
 import { initWifiUi, renderPairWifi, renderUstWifi, wifiShort } from './ui-wifi.js';
 
-export const VERSION = '0.39.2';
+export const VERSION = '0.40.0';
 
 /* ---------- ikony (jedna ścieżka SVG każda) ---------- */
 const I = {
@@ -60,23 +60,84 @@ const SOON = {
 };
 
 /* ---------- nawigacja ---------- */
-const TABS = [['pulpit', 'Pulpit'], ['czaty', 'Czaty'], ['wezly', 'Węzły'], ['narzedzia', 'Narzędzia'], ['mapper', 'Mapper']];
+/* tryb aplikacji: trzy zakładki można wyłączyć (Pulpit, Narzędzia, Mapper). Bez Pulpitu jego rolę przejmują Węzły pod nazwą „Kontakty”
+ * (karta radia + Advert), a Ustawienia stają się zakładką. Prosty = wszystkie trzy wyłączone, Zaawansowany = wszystkie włączone. */
+const OPT_TABS = [['pulpit', 'Pulpit', 'widżety, skróty, stan radia'], ['narzedzia', 'Narzędzia', 'discovery, trace, widmo, LOS, moje repeatery'], ['mapper', 'Mapper', 'mapowanie zasięgu i statystyki']];
+const tabsOn = () => ({ pulpit: true, narzedzia: true, mapper: true, ...(store.get('tabsOn', null) || {}) });
+const modeOf = (t = tabsOn()) => (OPT_TABS.every(([k]) => !t[k]) ? 'prosty' : OPT_TABS.every(([k]) => t[k]) ? 'zaaw' : '');
+const setMode = (m) => store.set('tabsOn', { pulpit: m === 'zaaw', narzedzia: m === 'zaaw', mapper: m === 'zaaw' });
+const home = () => (tabsOn().pulpit ? 'pulpit' : 'wezly');
+const wzName = () => (tabsOn().pulpit ? 'Węzły' : 'Kontakty');
+I.kontakty = 'M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 20a6 6 0 0 1 12 0M17 11a3 3 0 1 0-1-5.8M21 20a6 6 0 0 0-4-5.6';
+I.ustawienia = 'M4 7h10M18 7h2M4 17h4M12 17h8M16 5a2 2 0 1 0 .01 0M10 15a2 2 0 1 0 .01 0';
+let TABS = [];
+function buildTabs() {
+  const t = tabsOn();
+  TABS = t.pulpit ? [['pulpit', 'Pulpit'], ['czaty', 'Czaty'], ['wezly', 'Węzły']] : [['wezly', 'Kontakty'], ['czaty', 'Czaty']];
+  if (t.narzedzia) TABS.push(['narzedzia', 'Narzędzia']);
+  if (t.mapper) TABS.push(['mapper', 'Mapper']);
+  if (!t.pulpit) TABS.push(['ustawienia', 'Ustawienia']);
+  $('tabs').innerHTML = TABS.map(([k, l]) => `<button data-go="${k}">${icon(I[k === 'wezly' && !t.pulpit ? 'kontakty' : k])}${l}</button>`).join('');
+  for (const b of $('tabs').children) b.classList.toggle('on', b.dataset.go === current);
+  $('wzTitle').textContent = wzName();
+  $('stWzName').textContent = $('uwTitle').textContent = wzName() + ' i auto-dodawanie';
+  $('scr-ustawienia').classList.toggle('as-tab', !t.pulpit);
+  for (const [go, k] of [['ustnarz', 'narzedzia'], ['repeatery', 'narzedzia'], ['dostosuj', 'pulpit']]) document.querySelector(`#scr-ustawienia .srow[data-go="${go}"]`).hidden = !t[k];
+  $('stTryb').textContent = { prosty: 'Prosty', zaaw: 'Zaawansowany' }[modeOf(t)] || 'Własny';
+  renderWzRadio();
+}
+/* karta radia na ekranie Kontakty (gdy Pulpit jest wyłączony) */
+function renderWzRadio() {
+  const el = $('wzRadio');
+  if (!el) return;
+  el.hidden = tabsOn().pulpit;
+  if (el.hidden) return;
+  const st = ble.state, s = R.self, dev = ble.device || store.get('device', null);
+  const stTxt = st === 'on' ? 'połączono' : st === 'off' ? 'rozłączono — dotknij, aby połączyć' : 'łączenie…';
+  el.innerHTML = `<button class="wr-m" id="wrMain"><span class="wr-d" style="background:${st === 'on' ? 'var(--good)' : st === 'off' ? 'var(--bad)' : 'var(--mid)'}"></span><span class="wr-t"><b>${esc((s && s.name) || (dev && dev.name) || 'Brak radia')}</b><small>${stTxt}${st === 'on' && s ? ' · ' + presetName(s) : ''}</small></span>${st === 'on' && R.battMv ? `<span class="wr-b">${battPct(R.battMv)}%</span>` : ''}</button><button class="btn" id="wrAdvert">Advert</button>`;
+}
+function renderTryb() {
+  const t = tabsOn(), m = modeOf(t);
+  for (const b of $('tbSeg').children) b.classList.toggle('on', b.dataset.mode === m);
+  $('tbRows').innerHTML = OPT_TABS.map(([k, l, d]) => `<div class="r"><span class="k">${l}<small>${d}</small></span><button class="switch" role="switch" aria-label="${l}" data-tab-on="${k}" aria-checked="${!!t[k]}"></button></div>`).join('');
+}
+let mode0 = 'prosty';
+document.addEventListener('click', (e) => {
+  const m = e.target.closest('[data-mode]'), sw = e.target.closest('[data-tab-on]'), m0 = e.target.closest('[data-mode0]');
+  if (m) { setMode(m.dataset.mode); buildTabs(); renderTryb(); }
+  if (sw) { store.set('tabsOn', { ...tabsOn(), [sw.dataset.tabOn]: sw.getAttribute('aria-checked') !== 'true' }); buildTabs(); renderTryb(); }
+  if (m0) { mode0 = m0.dataset.mode0; for (const b of document.querySelectorAll('[data-mode0]')) b.setAttribute('aria-pressed', String(b === m0)); }
+  if (e.target.id === 'mode0Go') { setMode(mode0); store.set('modeAsked', true); buildTabs(); history.length = 0; show(home(), false); }
+  if (e.target.closest('#wrAdvert')) openSheet();
+  if (e.target.closest('#wrMain')) {
+    const sv = store.get('device', null);
+    if (ble.state !== 'off') show('polaczenia');
+    else if ((ble.native || window.__MS_MOCK_BLE || sv && sv.tcp && ble.tcpAvailable()) && sv) doConnect(sv);
+    else if (ble.native || window.__MS_MOCK_BLE) show('parowanie');
+    else doConnect(null);
+  }
+});
 let current = null;
 const history = [];
 function show(name, push = true) {
+  /* nowy użytkownik: przed pierwszym wejściem na ekran główny pytanie o tryb (w testach z atrapą radia tylko na życzenie) */
+  if (name === 'pulpit' && !store.get('modeAsked', false) && (!window.__MS_MOCK_BLE || window.__MS_ASK_MODE)) { name = 'tryb0'; push = false; }
+  if (name === 'pulpit' && !tabsOn().pulpit) name = 'wezly';
   let scr = name;
   if (SOON[name]) { scr = 'wkrotce'; $('soonTitle').textContent = SOON[name][0]; $('soonText').textContent = SOON[name][1]; }
   if (push && current && current !== name) history.push(current);
   for (const s of document.querySelectorAll('.screen')) s.hidden = s.id !== 'scr-' + scr;
   current = name;
   const tabbed = TABS.some(([t]) => t === name);
-  $('tabs').hidden = ['parowanie', 'rozmowa', 'trasa'].includes(name);
+  $('tabs').hidden = ['parowanie', 'rozmowa', 'trasa', 'tryb0'].includes(name);
   for (const b of $('tabs').children) b.classList.toggle('on', b.dataset.go === (tabbed ? name : ''));
   if (name === 'parowanie') enterPairing(); else stopScan();
   if (name !== 'rozmowa' && name !== 'trasa') leaveConversation();
   closeSheets();
   if (name === 'pulpit') renderPulpit();
   if (name === 'ustawienia') renderSettings();
+  if (name === 'tryb') renderTryb();
+  if (name === 'wezly') renderWzRadio();
   if (name === 'polaczenia') renderPolaczenia();
   if (name === 'bateria') renderBateria();
   if (name === 'czaty') renderCzaty();
@@ -148,9 +209,9 @@ initRadioUi({ toast: (m) => toast(m) });
 initRadioExt({ toast: (m) => toast(m) });
 initKanalyUi({ toast: (m) => toast(m), current: () => current });
 chat.on('convs', () => { if (current === 'czaty') renderCzaty(); if (current === 'pulpit') renderPulpitChats(); });
-function back() { show(history.pop() || 'pulpit', false); }
+function back() { show(history.pop() || home(), false); }
 
-$('tabs').innerHTML = TABS.map(([k, l]) => `<button data-go="${k}">${icon(I[k])}${l}</button>`).join('');
+buildTabs();
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-go]');
   if (!b) return;
@@ -304,10 +365,10 @@ $('connBanner').addEventListener('click', (e) => {
   else doConnect(null);
 });
 
-radio.on('change', () => { renderPulpit(); if (current === 'ustawienia') renderSettings(); if (current === 'polaczenia') renderPolaczenia(); if (current === 'bateria') renderBateria(); if (current === 'wezly') renderWezlySoon(); });
+radio.on('change', () => { renderPulpit(); if (current === 'wezly') renderWzRadio(); if (current === 'ustawienia') renderSettings(); if (current === 'polaczenia') renderPolaczenia(); if (current === 'bateria') renderBateria(); if (current === 'wezly') renderWezlySoon(); });
 let wzT = 0;
 function renderWezlySoon() { clearTimeout(wzT); wzT = setTimeout(renderWezly, 500); }
-ble.on('state', () => { renderPulpit(); if (current === 'ustawienia') renderSettings(); if (current === 'polaczenia') renderPolaczenia(); });
+ble.on('state', () => { renderPulpit(); renderWzRadio(); if (current === 'ustawienia') renderSettings(); if (current === 'polaczenia') renderPolaczenia(); });
 
 /* ---------- arkusz: advert ---------- */
 function openSheet() { $('sheetBg').hidden = false; $('sheetAdvert').hidden = false; }
@@ -379,8 +440,8 @@ $('btnForget').addEventListener('click', async () => {
   if (AppPlugin) AppPlugin.addListener('backButton', () => {
     const open = [...document.querySelectorAll('.sheet')].some((s) => !s.hidden) || !$('sheetBg').hidden;
     if (open) { closeSheets(); $('sheetBg').hidden = true; for (const s of document.querySelectorAll('.sheet')) s.hidden = true; return; }
-    if (current !== 'pulpit' && current !== 'parowanie') {
-      if (history.length) back(); else show('pulpit', false);
+    if (current !== home() && current !== 'parowanie' && current !== 'tryb0') {
+      if (history.length) back(); else show(home(), false);
       return;
     }
     if (Date.now() - lastBack < 2000) { AppPlugin.minimizeApp().catch(() => AppPlugin.exitApp()); lastBack = 0; return; }
@@ -394,6 +455,7 @@ applyLayout();
 initUpdate(VERSION, () => { if (current === 'ustawienia') renderSettings(); });
 document.addEventListener('click', async (e) => { if (e.target.id === 'updCheck') { await checkUpdate(true); toast(hasUpdate() ? `Dostępna wersja ${U.latest}` : U.error ? 'Nie udało się sprawdzić: ' + U.error : `Masz najnowszą wersję (${VERSION})`); } });
 const saved = store.get('device', null);
+if (saved && store.get('modeAsked', null) === null && store.get('tabsOn', null) === null) store.set('modeAsked', true); // dotychczasowi użytkownicy zostają w trybie zaawansowanym, bez pytania
 if (saved) {
   show('pulpit');
   if ((ble.native || window.__MS_MOCK_BLE) && store.get('autoConnect', true)) doConnect(saved); // łącz przy uruchomieniu

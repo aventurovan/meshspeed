@@ -1,5 +1,13 @@
 # MeshSpeed — historia zmian
 
+### 0.40.0 — tryb prosty i zaawansowany
+- **Tryb aplikacji** (Ustawienia → Tryb aplikacji): Prosty — tylko Kontakty, Czaty i Ustawienia; Zaawansowany — jak dotąd
+  (Pulpit, Czaty, Węzły, Narzędzia, Mapper). Pod spodem trzy osobne przełączniki zakładek: Pulpit, Narzędzia, Mapper —
+  można ustawić własny zestaw. Wyłączona zakładka tylko znika z paska, dane zostają.
+- Bez Pulpitu ekranem startowym są Węzły pod nazwą „Kontakty”, z kartą radia (nazwa, stan, bateria, Advert) na górze,
+  a Ustawienia są zakładką w dolnym pasku. Zarządzanie repeaterem zostaje dostępne z karty węzła.
+- Nowi użytkownicy po pierwszym połączeniu radia wybierają tryb; dotychczasowi zostają w zaawansowanym bez pytania.
+
 ### 0.39.2 — pomarańczowe przełączniki
 - Włączone przełączniki są pomarańczowe (jak w makiecie), w całej aplikacji — wcześniej zielone.
 

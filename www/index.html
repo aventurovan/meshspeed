@@ -7,7 +7,7 @@
 <meta name="color-scheme" content="dark">
 <title>MeshSpeed</title>
 <link rel="stylesheet" href="vendor/leaflet.css">
-<link rel="stylesheet" href="css/app.css?v=0.39.2">
+<link rel="stylesheet" href="css/app.css?v=0.40.0">
 </head>
 <body>
 <div id="app">
@@ -150,12 +150,13 @@
     <header class="bar"><button class="back" data-go="back" aria-label="Wróć"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1>Ustawienia</h1></header>
     <div class="scroll pad">
       <button class="scard" data-go="polaczenia"><span class="sic" style="background:#4CAF7D"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 10v10M8.5 6.5a5 5 0 0 0 0 7M15.5 6.5a5 5 0 0 1 0 7M5.5 4a9 9 0 0 0 0 12M18.5 4a9 9 0 0 1 0 12"/></svg></span><span class="sn"><b>Połączenia</b><small id="stConn">—</small><small>Zapisane radio i łączenie</small></span><span class="chev" aria-hidden="true">›</span></button>
+      <div class="card rows sgroup"><button class="srow" data-go="tryb"><span class="sic" style="background:#F0954A"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h6"/></svg></span><span class="sn">Tryb aplikacji</span><span class="sv" id="stTryb"></span><span class="chev" aria-hidden="true">›</span></button></div>
       <span class="label">TO RADIO</span>
       <div class="card rows sgroup">
         <button class="srow" data-go="radio"><span class="sic" style="background:#F0954A"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 10v10M8.5 6.5a5 5 0 0 0 0 7M15.5 6.5a5 5 0 0 1 0 7"/></svg></span><span class="sn">Radio</span><span class="sv" id="stRadio"></span><span class="chev" aria-hidden="true">›</span></button>
         <button class="srow" data-go="ustlok"><span class="sic" style="background:#4CAF7D"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l18-8-8 18-2-8z"/></svg></span><span class="sn">Lokalizacja i udostępnianie</span><span class="sv" id="ulShort"></span><span class="chev" aria-hidden="true">›</span></button>
         <button class="srow" data-go="bateria"><span class="sic" style="background:#4CAF7D"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h15v8H3zM21 11v2M6 11h6"/></svg></span><span class="sn">Bateria</span><span class="sv" id="stBatt"></span><span class="chev" aria-hidden="true">›</span></button>
-        <button class="srow" data-go="ustwezly"><span class="sic" style="background:#3B82F6"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 20a6 6 0 0 1 12 0M17 11a3 3 0 1 0-1-5.8M21 20a6 6 0 0 0-4-5.6"/></svg></span><span class="sn">Węzły i auto-dodawanie</span><span class="sv" id="aaShort"></span><span class="chev" aria-hidden="true">›</span></button>
+        <button class="srow" data-go="ustwezly"><span class="sic" style="background:#3B82F6"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 20a6 6 0 0 1 12 0M17 11a3 3 0 1 0-1-5.8M21 20a6 6 0 0 0-4-5.6"/></svg></span><span class="sn" id="stWzName">Węzły i auto-dodawanie</span><span class="sv" id="aaShort"></span><span class="chev" aria-hidden="true">›</span></button>
         <button class="srow" data-go="ustpol"><span class="sic" style="background:#8A9399"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0v3"/></svg></span><span class="sn">Połączenie i bezpieczeństwo</span><span class="sv" id="stPol">Bluetooth</span><span class="chev" aria-hidden="true">›</span></button>
         <button class="srow" data-go="ustwifi"><span class="sic" style="background:#4CAF7D"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 9a14 14 0 0 1 19 0M5.5 12.5a9.5 9.5 0 0 1 13 0M8.5 16a5 5 0 0 1 7 0M12 19.5h.01"/></svg></span><span class="sn">WiFi radia</span><span class="sv" id="stWifi"></span><span class="chev" aria-hidden="true">›</span></button>
         <button class="srow" data-go="ustinfo"><span class="sic" style="background:#8A9399"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8h.01M11 12h1v5h1"/></svg></span><span class="sn">Informacje i firmware</span><span class="sv" id="stFw"></span><span class="chev" aria-hidden="true">›</span></button>
@@ -170,6 +171,28 @@
       </div>
       <span class="label">O APLIKACJI</span>
       <div class="card rows" id="aboutRows"></div>
+    </div>
+  </section>
+
+  <!-- ===== Ustawienia → Tryb aplikacji ===== -->
+  <section class="screen" id="scr-tryb" hidden>
+    <header class="bar"><button class="back" data-go="back" aria-label="Wróć"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1>Tryb aplikacji</h1></header>
+    <div class="scroll pad">
+      <div class="mode-seg" id="tbSeg"><button data-mode="prosty">Prosty</button><button data-mode="zaaw">Zaawansowany</button></div>
+      <p class="muted small" style="margin:0">Prosty: rozmowy i kontakty. Zaawansowany: dodatkowo narzędzia, zarządzanie repeaterami i mapper.</p>
+      <span class="label">ZAKŁADKI</span>
+      <div class="card rows" id="tbRows"></div>
+    </div>
+  </section>
+
+  <!-- ===== Pierwsze uruchomienie: wybór trybu ===== -->
+  <section class="screen" id="scr-tryb0" hidden>
+    <div class="scroll pad mode-first">
+      <h1 class="h1">Jak chcesz używać aplikacji?</h1>
+      <p class="muted" style="margin:0 0 4px">Wybierz, ile ma być widać. Zmienisz to w każdej chwili w Ustawieniach.</p>
+      <button class="mode-opt" data-mode0="prosty" aria-pressed="true"><span class="mo-h"><b>Prosty</b><i aria-hidden="true"></i></span><span>Rozmowy i kontakty.</span><small>Zakładki: Kontakty · Czaty · Ustawienia</small></button>
+      <button class="mode-opt" data-mode0="zaaw" aria-pressed="false"><span class="mo-h"><b>Zaawansowany</b><i aria-hidden="true"></i></span><span>Narzędzia sieci, zarządzanie repeaterami i mapper zasięgu.</span><small>Zakładki: Pulpit · Czaty · Węzły · Narzędzia · Mapper</small></button>
+      <button class="btn primary" id="mode0Go" style="margin-top:auto">Dalej</button>
     </div>
   </section>
 
@@ -223,9 +246,10 @@
   <!-- ===== Węzły ===== -->
   <section class="screen" id="scr-wezly" hidden>
     <div class="pad head-pad">
-      <div class="row-head"><h1 class="h1">Węzły</h1>
+      <div class="row-head"><h1 class="h1" id="wzTitle">Węzły</h1>
         <div class="head-acts"><div class="seg" id="nodeView"><button data-v="list">Lista</button><button data-v="map">Mapa</button></div>
         <button class="icon-btn" data-go="ustwezly" aria-label="Węzły i auto-dodawanie"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button></div></div>
+      <div class="card wz-radio" id="wzRadio" hidden></div>
       <div class="seg2" id="nodeTabs"><button data-t="saved">Zapisane</button><button data-t="heard">Usłyszane</button></div>
       <div class="chips" id="nodeChips"></div>
       <div class="chips toggles" id="mapLayers" hidden></div>
@@ -238,7 +262,7 @@
 
   <!-- ===== Ustawienia → Węzły i auto-dodawanie ===== -->
   <section class="screen" id="scr-ustwezly" hidden>
-    <header class="bar"><button class="back" data-go="back" aria-label="Wróć"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1>Węzły i auto-dodawanie</h1></header>
+    <header class="bar"><button class="back" data-go="back" aria-label="Wróć"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1 id="uwTitle">Węzły i auto-dodawanie</h1></header>
     <div class="scroll pad">
       <span class="label">AUTOMATYCZNE DODAWANIE</span>
       <div class="card" id="aaCard"></div>
@@ -857,6 +881,6 @@
 <script src="vendor/bluetooth-le.js"></script>
 <script src="vendor/leaflet.js"></script>
 <script src="vendor/qrcode.js"></script>
-<script type="module" src="js/app.js?v=0.39.2"></script>
+<script type="module" src="js/app.js?v=0.40.0"></script>
 </body>
 </html>
