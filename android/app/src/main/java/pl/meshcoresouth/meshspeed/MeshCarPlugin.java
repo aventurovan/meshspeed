@@ -117,6 +117,39 @@ public class MeshCarPlugin extends Plugin {
         call.resolve();
     }
 
+    /** blokada uśpienia procesora na czas mapowania (pingi i GPS działają przy zgaszonym ekranie) */
+    private android.os.PowerManager.WakeLock cpuLock;
+    @PluginMethod public void cpuLock(PluginCall call) {
+        boolean on = Boolean.TRUE.equals(call.getBoolean("on", false));
+        try {
+            if (on) {
+                if (cpuLock == null) {
+                    android.os.PowerManager pm = (android.os.PowerManager) getContext().getSystemService(Context.POWER_SERVICE);
+                    cpuLock = pm.newWakeLock(android.os.PowerManager.PARTIAL_WAKE_LOCK, "meshspeed:mapping");
+                    cpuLock.setReferenceCounted(false);
+                }
+                if (!cpuLock.isHeld()) cpuLock.acquire(8L * 60 * 60 * 1000);
+            } else if (cpuLock != null && cpuLock.isHeld()) {
+                cpuLock.release();
+            }
+            JSObject r = new JSObject();
+            r.put("held", cpuLock != null && cpuLock.isHeld());
+            call.resolve(r);
+        } catch (Exception e) {
+            call.reject("Blokada uśpienia niedostępna: " + e.getMessage());
+        }
+    }
+
+    /** krótkie piknięcie (odpowiedź repeatera podczas mapowania) — gra także przy zgaszonym ekranie */
+    private android.media.ToneGenerator tone;
+    @PluginMethod public void beep(PluginCall call) {
+        try {
+            if (tone == null) tone = new android.media.ToneGenerator(android.media.AudioManager.STREAM_MUSIC, 80);
+            tone.startTone(android.media.ToneGenerator.TONE_PROP_BEEP, 120);
+        } catch (Exception ignored) { /* brak dźwięku */ }
+        call.resolve();
+    }
+
     /** tło aplikacji = tapeta telefonu: okno i WebView przezroczyste, system rysuje tapetę pod spodem */
     @PluginMethod public void wallpaper(PluginCall call) {
         final boolean on = call.getBoolean("on", false);
@@ -144,7 +177,11 @@ public class MeshCarPlugin extends Plugin {
         try { WidgetState.set(getContext(), new JSONObject(call.getData().toString())); } catch (Exception ignored) {}
         call.resolve();
     }
-    @Override protected void handleOnDestroy() { CarState.setSink(null); instance = null; }
+    @Override protected void handleOnDestroy() {
+        try { if (cpuLock != null && cpuLock.isHeld()) cpuLock.release(); } catch (Exception ignored) { }
+        try { if (tone != null) { tone.release(); tone = null; } } catch (Exception ignored) { }
+        CarState.setSink(null); instance = null;
+    }
 
     static void createChannels(Context c) {
         if (Build.VERSION.SDK_INT < 26) return;

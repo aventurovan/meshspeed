@@ -1,5 +1,19 @@
 # MeshSpeed — historia zmian
 
+### 0.33.0 — Mapper, etap 1: rdzeń mapowania jak w Mapperze SF6
+- Ustawienia mapowania (przycisk na pasku mappera): pauza na postoju (wł./wył.), próg ruchu 10–200 m (25),
+  maks. błąd GPS 5–500 m (50), dźwięk przy odpowiedzi, „Nie wygaszaj ekranu”, profil pomiaru (antena, sposób) —
+  profil trafia do każdej próbki (`prof`), tak jak w Mapperze.
+- CAR RPT: lista wykluczonych repeaterów (własna + lista z serwera); ich odpowiedzi nie trafiają do pomiarów.
+- Ping jest pomijany z podanym powodem (brak radia, radio poza presetem, brak albo stary GPS, błąd GPS ponad limit,
+  trwa logowanie); stojący telefon: ostatni dokładny odczyt przyjmowany do 2 minut. Próg ruchu uwzględnia błąd GPS,
+  a po ruchu pingi wracają od razu. Odstęp nigdy nie jest krótszy niż ustawiony; odstępy 90 i 120 s.
+- Dziennik sesji z filtrami (Wszystkie, Błędy, DISC, SRV, SYS), kopiowaniem i czyszczeniem.
+- Serwer: po wygaśnięciu sesji ponowne logowanie i jedna powtórka paczki; komunikaty serwera w dzienniku;
+  kolejka do 3000 próbek; tolerancja częstotliwości presetu ±1 kHz (serwer może ją nadpisać).
+- Praca w tle na Androidzie: blokada uśpienia procesora na czas mapowania (pingi i GPS przy zgaszonym ekranie)
+  i natywne piknięcie; pętla pingów i kolejka są dodatkowo popychane z każdego odczytu GPS.
+
 ### 0.32.0 — etap 3: region, konsola radia, kopia konfiguracji, iPhone
 - Region (zasięg floodu): „O radiu” → Radio → Region pokazuje region ustawiony w radiu i pozwala go zmienić albo
   wyczyścić (klucz regionu liczony z nazwy, jak w repeaterach).

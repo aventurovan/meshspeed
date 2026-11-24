@@ -26,10 +26,11 @@ import { initObserwator, renderObserwator } from './ui-obserwator.js';
 import { initSignal, renderSignal } from './signal.js';
 import { initORadiu, openORadiu } from './ui-oradiu.js';
 import { initRadioMore, openKonsola, regionShort, loadRegion } from './ui-radiomore.js';
+import { initMapCfg } from './ui-mapcfg.js';
 import { initWyglad, renderWyglad, wallName } from './ui-wyglad.js';
 import { initWifiUi, renderPairWifi, renderUstWifi, wifiShort } from './ui-wifi.js';
 
-export const VERSION = '0.32.0';
+export const VERSION = '0.33.0';
 
 /* ---------- ikony (jedna ścieżka SVG każda) ---------- */
 const I = {
@@ -106,6 +107,7 @@ initToolsUi({ go: show, toast: (m) => toast(m), openAdvert: () => openSheet(), c
 initRepeaterUi({ go: show, toast: (m) => toast(m), current: () => current });
 initWyglad({ toast: (m) => toast(m) });
 initSignal();
+initMapCfg({ toast: (m) => toast(m), open: openAnySheet, close: closeSheets });
 initRadioMore({ go: show, toast: (m) => toast(m), current: () => current, open: openAnySheet, close: closeSheets });
 radio.on('otherapp', () => toast('Z tym radiem rozmawia też inna aplikacja — odpowiedzi mogą się mieszać'));
 initORadiu({ go: show, toast: (m) => toast(m), current: () => current, advert: () => openSheet(), preset: (x) => presetName(x), loc: () => locShort(), region: () => regionShort(), loadRegion: () => loadRegion() });

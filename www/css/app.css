@@ -644,3 +644,10 @@ select option { background: #1b1f26; color: var(--text); }
 .bk-text { width: 100%; min-height: 84px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line2); background: var(--field); color: var(--text); font: 400 12px var(--mono); resize: vertical; }
 label.r input[type=checkbox] { width: 22px; height: 22px; accent-color: var(--accent); flex: none; }
 #sheetRegion .search { width: 100%; }
+/* ---- 0.33: mapper — ustawienia i dziennik ---- */
+.mp-links { display: flex; gap: 14px; flex-wrap: wrap; }
+.mc-num { display: flex; align-items: center; gap: 6px; flex: none; } .mc-num input { width: 72px; height: 38px; border-radius: 8px; border: 1px solid var(--line2); background: var(--field); color: var(--text); padding: 0 8px; font: 500 14px var(--mono); text-align: right; } .mc-num small { color: var(--muted); font-size: 12px; }
+.ml-out { max-height: 52vh; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; border-radius: 14px; background: rgba(0, 0, 0, .3); padding: 8px 10px; }
+.ml-row { display: flex; gap: 8px; align-items: baseline; font-size: 12.5px; line-height: 1.45; } .ml-row .t { font: 400 11px var(--mono); color: var(--muted); flex: none; }
+.ml-row .kd { font: 600 10px var(--mono); padding: 1px 5px; border-radius: 6px; background: rgba(255, 255, 255, .12); flex: none; } .k-disc { color: var(--blue); } .k-srv { color: var(--good); } .k-sys { color: #C9A2FF; } .k-err { color: var(--bad); }
+.ml-row .m { min-width: 0; overflow-wrap: anywhere; } .ml-row.err .m { color: var(--bad); }

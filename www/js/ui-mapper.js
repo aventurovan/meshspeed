@@ -1,6 +1,6 @@
 /* MeshSpeed — ekran Mapper SF6 (etap 4). */
 import { R } from './radio.js';
-import { mapper, M, INTERVALS, effInterval, presetIssue, start, stopTap, setInterval_, loadConfig, ensureAccount, repName, repPos, pending, API, gpsSource, setGpsSource, previewGps } from './mapper.js';
+import { mapper, M, mapCfg, INTERVALS, effInterval, presetIssue, start, stopTap, setInterval_, loadConfig, ensureAccount, repName, repPos, pending, API, gpsSource, setGpsSource, previewGps } from './mapper.js';
 import { $, esc, nf, fmtDist, distBearing, store } from './util.js';
 import { darkTiles } from './util.js';
 
@@ -185,7 +185,7 @@ function draw() {
   $('mpLast').hidden = true; // wynik pingu jest na belce nad mapą
   const srv = M.srv.state === 'err' ? `<span style="color:var(--bad)">serwer: ${esc(M.srv.msg)}</span>` : M.srv.msg ? esc(M.srv.msg) : 'serwer OK';
   const acct = M.token ? `konto: ${esc(M.nick)}${M.role === 'admin' ? ' (admin)' : ''}` : M.acctErr ? `<span style="color:var(--bad)">konto: ${esc(M.acctErr)}</span>` : 'konto: logowanie…';
-  $('mpLine').innerHTML = `${acct} · ${M.queue.length ? `w kolejce ${M.queue.length} · ` : ''}${srv} · interwał ${M.interval === 20 ? `20 s wg prędkości (teraz ${effInterval()} s${M.speed != null ? ` przy ${Math.round(M.speed)} km/h` : ''})` : M.interval + ' s'} · pauza po 4 pingach bez ruchu`;
+  $('mpLine').innerHTML = `${M.running && M.note ? `<b style="color:var(--mid)">${esc(M.note)}</b> · ` : ''}${acct} · ${M.queue.length ? `w kolejce ${M.queue.length} · ` : ''}${srv} · interwał ${M.interval === 20 ? `20 s wg prędkości (teraz ${effInterval()} s${M.speed != null ? ` przy ${Math.round(M.speed)} km/h` : ''})` : M.interval + ' s'}${mapCfg().autoPause ? ' · pauza po 4 pingach bez ruchu' : ''}`;
   $('mpInt').value = String(M.interval);
   $('mpGps').value = gpsSource();
   const btn = $('mpStart');
