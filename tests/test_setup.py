@@ -54,7 +54,7 @@ try:
         print('puste miejsce: rozmów przed/po:', before, pg.evaluate("import('./js/chat.js').then(m => m.C.convs.size)"), '| pominięte:', pg.evaluate("import('./js/chat.js').then(m => m.emptySlotMsgs)"))
         # 6) trasa advertu + przycisk „moja pozycja”
         pg.evaluate("window.__advPath = [0x50, 0xb2, 0x15, 0x15]"); pg.click('#tabs [data-go=wezly]'); pg.wait_for_timeout(400)
-        pg.click('#nodeList [data-cm] >> nth=0'); pg.wait_for_timeout(900); print('kontakt:', pg.inner_text('#ctRows').split('Trasa advertu')[1].replace('\n', ' ')[:40], '| mapa:', pg.is_visible('#ctAdvMap')); pg.screenshot(path=S + 's_kontakt.png')
+        pg.click('#nodeList [data-cm] >> nth=0'); pg.wait_for_timeout(900); t = pg.inner_text('#ctAdvMap'); print('kontakt:', t.replace('\n', ' ')[:60], '| mapa:', pg.is_visible('#ctAdvMap')); assert pg.is_visible('#ctAdvMap') and '→' in t, 'trasa advertu'; pg.screenshot(path=S + 's_kontakt.png')
         pg.click('#ctAdvMap'); pg.wait_for_timeout(900); print('ekran trasy:', pg.is_visible('#scr-trasa'), '| moja pozycja na mapie trasy:', pg.locator('#traceMap .loc-btn').count())
         pg.click('#scr-trasa .back'); pg.wait_for_timeout(300); pg.click('#tabs [data-go=wezly]'); pg.click('#scr-wezly >> text=Mapa'); pg.wait_for_timeout(900); print('moja pozycja na mapie węzłów:', pg.locator('#nodeMap .loc-btn').count())
         b.close()

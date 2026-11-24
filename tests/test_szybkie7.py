@@ -38,8 +38,8 @@ try:
         print('trasa odwrotna w schowku:', pg.evaluate('navigator.clipboard.readText()'))
         # kontakt: zapomnij ostatni advert
         pg.click('#scr-rozmowa .back'); pg.click('#tabs [data-go=wezly]'); pg.wait_for_timeout(400)
-        pg.click('#nodeList [data-cm] >> nth=0'); pg.wait_for_timeout(300); print('kontakt:', pg.inner_text('#ctRows').replace('\n', ' ')[:150]); pg.screenshot(path=S + 'q_kontakt.png')
-        pg.click('[data-ct=forget]'); pg.wait_for_timeout(600); print('po zapomnieniu:', pg.inner_text('#ctRows').split('Ostatni advert')[1][:30].replace('\n', ' '), '| przycisk wyłączony:', pg.is_disabled('[data-ct=forget]'))
+        pg.click('#nodeList [data-cm] >> nth=0'); pg.wait_for_timeout(300); print('kontakt:', pg.inner_text('#ctSub')); pg.screenshot(path=S + 'q_kontakt.png')
+        pg.click('[data-ct=forget]'); pg.wait_for_timeout(600); t = pg.inner_text('#ctSub'); print('po zapomnieniu:', t, '| przycisk wyłączony:', pg.is_disabled('[data-ct=forget]')); assert 'advert zapomniany' in t and pg.is_disabled('[data-ct=forget]'), 'zapomnienie advertu'
         # strefa czasowa i wyłączenie
         pg.evaluate("document.getElementById('sheetBg').click()"); pg.evaluate("document.querySelector('[data-go=ustpol]').click()"); pg.wait_for_timeout(900)
         print('strefa widoczna:', pg.is_visible('#upTz'), '| wartość:', pg.input_value('#upTzSel')); pg.select_option('#upTzSel', '2'); pg.wait_for_timeout(500); print('radio tz =', pg.evaluate('window.__tz'))
