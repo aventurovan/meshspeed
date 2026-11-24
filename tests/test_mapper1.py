@@ -68,7 +68,7 @@ try:
         pg.click('#mpSeg [data-mv=log]'); pg.wait_for_timeout(300); n_all = pg.locator('#mlOut .ml-row').count(); pg.click('#mlChips [data-lf=err]'); pg.wait_for_timeout(100)
         ok('widok Log z dziennikiem i filtrem Błędy', n_all > 10 and 0 < pg.locator('#mlOut .ml-row').count() < n_all and 'Pominięto' in pg.inner_text('#mlOut'), f'{n_all} wierszy')
         pg.screenshot(path='/tmp/claude-0/-home-claude/0d2ac63f-18f2-5dd7-b3b7-6525ceda78e7/scratchpad/m1.png')
-        pg.click('#mpSeg [data-mv=stat]'); pg.wait_for_timeout(200); ok('Statystyki: zapowiedź', 'wkrótce' in pg.inner_text('#mpvStat'))
+        pg.click('#mpSeg [data-mv=stat]'); pg.wait_for_timeout(200); ok('Statystyki: baza pomiarów i bieżąca sesja', 'BAZA POMIARÓW' in pg.inner_text('#mpvStat') and 'TA SESJA' in pg.inner_text('#mpvStat'))
         pg.click('#scr-mapper [data-go=ustmapper]'); pg.click('#umChips [data-um=konto]'); pg.wait_for_timeout(200); ok('Ustawienia → Konto', 'zalogowano' in pg.inner_text('#umAcct'), pg.inner_text('#umAcct').replace('\n', ' ')[:80])
         pg.screenshot(path='/tmp/claude-0/-home-claude/0d2ac63f-18f2-5dd7-b3b7-6525ceda78e7/scratchpad/m4.png')
         print('BŁĘDY JS:', errors)
