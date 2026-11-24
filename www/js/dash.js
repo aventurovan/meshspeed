@@ -211,18 +211,41 @@ radio.on('ready', () => {
 export function renderEdit() {
   const l = layout(), eff = effectiveSizes(l);
   $('dashEdit').innerHTML = l.map((x, i) => `<div class="erow" data-i="${i}">
-    <span class="nm">${esc(meta(x.id).name)}${x.size === 'half' && eff[i] === 'full' && !meta(x.id).fullOnly ? '<small style="display:block;color:var(--muted);font-size:12px">½ bez pary — na całą szerokość</small>' : ''}</span>
-    <button data-mv="-1" aria-label="W górę" ${i === 0 ? 'disabled' : ''}>↑</button><button data-mv="1" aria-label="W dół" ${i === l.length - 1 ? 'disabled' : ''}>↓</button>
-    ${meta(x.id).fullOnly ? '<span class="small" style="color:var(--muted);flex:none">cały</span>' : `<button class="sz ${x.size === 'half' ? 'on' : ''}" data-sz aria-label="Szerokość">${x.size === 'half' ? '½' : 'cały'}</button>`}
+    <span class="grip" aria-label="Przeciągnij, żeby przenieść" role="button" tabindex="-1"><svg width="16" height="20" viewBox="0 0 16 20" fill="currentColor" aria-hidden="true"><circle cx="5" cy="4" r="1.6"/><circle cx="11" cy="4" r="1.6"/><circle cx="5" cy="10" r="1.6"/><circle cx="11" cy="10" r="1.6"/><circle cx="5" cy="16" r="1.6"/><circle cx="11" cy="16" r="1.6"/></svg></span>
+    <span class="nm">${esc(meta(x.id).name)}</span>
+    ${meta(x.id).fullOnly ? '<span class="szs"><button disabled>½</button><button class="on" disabled>cały</button></span>' : `<span class="szs" role="group" aria-label="Szerokość"><button data-sz="half" class="${x.size === 'half' ? 'on' : ''}">½</button><button data-sz="full" class="${x.size === 'half' ? '' : 'on'}">cały</button></span>`}
     <button class="rm" data-rm aria-label="Usuń">−</button></div>`).join('') || '<p class="empty">Pulpit jest pusty — dodaj widżet.</p>';
 }
 $('dashEdit').addEventListener('click', (e) => {
   const row = e.target.closest('.erow'); if (!row) return;
   const l = layout(), i = +row.dataset.i;
-  const mv = e.target.closest('[data-mv]');
-  if (mv) { const j = i + +mv.dataset.mv; if (j < 0 || j >= l.length) return; [l[i], l[j]] = [l[j], l[i]]; saveLayout(l); }
-  if (e.target.closest('[data-sz]')) { l[i].size = l[i].size === 'half' ? 'full' : 'half'; saveLayout(l); }
+  const sz = e.target.closest('[data-sz]');
+  if (sz) { if (l[i].size !== sz.dataset.sz) { l[i].size = sz.dataset.sz; saveLayout(l); } }
   if (e.target.closest('[data-rm]')) { l.splice(i, 1); saveLayout(l); }
+});
+/* przeciąganie za uchwyt: wiersz jedzie za palcem, pozostałe się rozsuwają, po puszczeniu nowa kolejność */
+$('dashEdit').addEventListener('pointerdown', (e) => {
+  const grip = e.target.closest('.grip'); if (!grip) return;
+  e.preventDefault();
+  const row = grip.closest('.erow'), rows = [...$('dashEdit').querySelectorAll('.erow')], from = rows.indexOf(row);
+  const rects = rows.map((r) => r.getBoundingClientRect()), h = rects[from].height + 8, y0 = e.clientY;
+  let to = from;
+  row.classList.add('drag');
+  try { grip.setPointerCapture(e.pointerId); } catch { /* nic */ }
+  const move = (ev) => {
+    const dy = ev.clientY - y0, mid = rects[from].top + rects[from].height / 2 + dy;
+    const c = (r) => r.top + r.height / 2;
+    to = dy < 0 ? Math.max(0, rects.findIndex((r) => mid < c(r))) : rects.reduce((k, r, j) => (mid > c(r) ? j : k), from);
+    if (to < 0) to = from;
+    row.style.transform = `translateY(${dy}px)`;
+    rows.forEach((r, j) => { if (r !== row) r.style.transform = from < to && j > from && j <= to ? `translateY(${-h}px)` : from > to && j >= to && j < from ? `translateY(${h}px)` : ''; });
+  };
+  const up = () => {
+    grip.removeEventListener('pointermove', move); grip.removeEventListener('pointerup', up); grip.removeEventListener('pointercancel', up);
+    rows.forEach((r) => { r.style.transform = ''; }); row.classList.remove('drag');
+    if (to !== from) { const l = layout(); const [x] = l.splice(from, 1); l.splice(to, 0, x); saveLayout(l); }
+  };
+  grip.addEventListener('pointermove', move); grip.addEventListener('pointerup', up); grip.addEventListener('pointercancel', up);
 });
 $('dashReset').addEventListener('click', () => { if (confirm('Przywrócić pulpit startowy?')) saveLayout(DEFAULT.map((x) => ({ ...x }))); });
 function renderCat() {

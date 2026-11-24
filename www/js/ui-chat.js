@@ -3,7 +3,7 @@ import { deleteConversation, setMuted, setArchived, clearChannelHistory, sendOpt
 import { chat, C, sortedConvs, getMessages, markRead, closeConv, sendText, textLimit, byteLen, openDm, isBlocked } from './chat.js';
 import { R } from './radio.js';
 import { ADV_TYPE, nodeCode } from './protocol.js';
-import { $, esc, nf, ago, plural, store } from './util.js';
+import { $, esc, nf, ago, plural, store, irow } from './util.js';
 
 let go = () => {}; // nawigacja z app.js
 export function initChatUi(navigate) { go = navigate; }
@@ -79,7 +79,7 @@ $('chatChips').innerHTML = FILTERS.map(([k, l]) => `<button data-f="${k}">${l}</
 $('chatChips').addEventListener('click', (e) => { const b = e.target.closest('[data-f]'); if (b) { filter = b.dataset.f; renderCzaty(); } });
 
 function avatar(c) {
-  if (c.kind === 'ch') return `<span class="avatar">#</span>`;
+  if (c.kind === 'ch') return `<span class="avatar ch">#</span>`;
   const ini = (c.title || '?').replace(/[^\p{L}\p{N} ]/gu, '').split(' ').filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase() || '?';
   return `<span class="avatar ${c.kind === 'room' ? 'room' : 'dm'}">${esc(ini)}</span>`;
 }
@@ -104,7 +104,7 @@ export function renderCzaty() {
   const foot = filter === 'arch' ? '<p class="muted small pad">Rozmowy z archiwum nie pokazują się w Czatach i nie wysyłają powiadomień. Wiadomości dalej się zapisują. Przytrzymaj rozmowę, żeby ją przywrócić.</p>' : '';
   for (const b of $('chatChips').children) if (b.dataset.f === 'unread') b.textContent = nUn ? `Nieprzeczytane ${nUn}` : 'Nieprzeczytane';
   const list = all.filter(inFilter);
-  $('convList').innerHTML = top + (list.length ? list.map(convRow).join('') + foot : `<p class="empty pad">${filter === 'unread' ? 'Wszystko przeczytane.' : filter === 'fav' ? 'Brak rozmów z ulubionymi kontaktami. Ulubione oznaczasz gwiazdką w Węzłach.' : R.connected ? 'Brak rozmów w tej grupie.' : 'Połącz radio, żeby pobrać kanały i wiadomości.'}</p>`);
+  $('convList').innerHTML = top + (list.length ? `<div class="conv-card">${list.map(convRow).join('')}</div>` + foot : `<p class="empty pad">${filter === 'unread' ? 'Wszystko przeczytane.' : filter === 'fav' ? 'Brak rozmów z ulubionymi kontaktami. Ulubione oznaczasz gwiazdką w Węzłach.' : R.connected ? 'Brak rozmów w tej grupie.' : 'Połącz radio, żeby pobrać kanały i wiadomości.'}</p>`);
 }
 export function renderPulpitChats() {
   const list = sortedConvs().filter((c) => c.lastTs && !c.archived).slice(0, 3);
@@ -115,14 +115,17 @@ $('convList').addEventListener('click', (e) => { const b = e.target.closest('[da
 
 /* opcje rozmowy po przytrzymaniu wiersza na liście: archiwum, wyciszenie, usunięcie */
 let cvKey = null, cvHold = null, cvFired = 0;
-function openConvSheet(key) {
+function openConvSheet(key, menu = false) {
   const c = C.convs.get(key); if (!c) return;
-  cvKey = key; cvFired = Date.now();
+  cvKey = key; if (!menu) cvFired = Date.now();
   $('cvName').textContent = c.title || key;
   $('cvSub').textContent = c.kind === 'ch' ? 'kanał' : c.kind === 'room' ? 'room' : 'rozmowa prywatna';
-  $('cvActs').innerHTML = `<button class="row-btn" data-cv="arch">${c.archived ? 'Przywróć z archiwum' : 'Przenieś do archiwum'}<small>${c.archived ? 'wraca na listę Czaty' : 'znika z listy Czaty, historia zostaje'}</small></button>
-    <button class="row-btn" data-cv="mute">${c.muted ? 'Włącz powiadomienia' : 'Wycisz powiadomienia'}</button>
-    <button class="row-btn danger" data-cv="del">Usuń rozmowę</button>`;
+  const pk = c.kind !== 'ch' ? (c.pubKey || c.key.slice(3)) : '', ct = pk && R.contacts.get(pk);
+  $('cvActs').innerHTML = irow('data-cv="arch"', c.archived ? 'unarch' : 'arch', c.archived ? 'Przywróć z archiwum' : 'Przenieś do archiwum')
+    + (ct ? irow('data-cv="fav"', 'star', ct.flags & 1 ? 'Usuń z ulubionych' : 'Dodaj do ulubionych') : '')
+    + irow('data-cv="mute"', c.muted ? 'bell' : 'mute', c.muted ? 'Włącz powiadomienia' : 'Wycisz powiadomienia')
+    + (ct ? irow('data-cv="route"', 'route', 'Znajdź trasę') : '')
+    + irow('data-cv="del"', 'trash', 'Usuń rozmowę', '', 'danger');
   sheetApi.open('sheetConv');
 }
 const cvCancel = () => { if (cvHold) { clearTimeout(cvHold.t); cvHold = null; } };
@@ -139,7 +142,13 @@ $('cvActs').addEventListener('click', async (e) => {
   sheetApi.close();
   if (b.dataset.cv === 'arch') await setArchived(cvKey, !c.archived);
   else if (b.dataset.cv === 'mute') await setMuted(cvKey, !c.muted);
-  else if (b.dataset.cv === 'del') await askDelete(cvKey);
+  else if (b.dataset.cv === 'del') { if (await askDelete(cvKey) && conv && conv.key === cvKey) { conv = null; go('czaty'); return; } }
+  else if (b.dataset.cv === 'fav' || b.dataset.cv === 'route') {
+    const pk = c.pubKey || cvKey.slice(3);
+    if (!R.connected) return toast('Najpierw połącz radio');
+    if (b.dataset.cv === 'route') return nodeApi.route(pk);
+    try { const ct = R.contacts.get(pk); await nodeApi.fav(pk, !(ct.flags & 1)); toast(ct.flags & 1 ? 'Dodano do ulubionych' : 'Usunięto z ulubionych'); } catch (err) { toast(err.message); }
+  }
   renderCzaty();
 });
 
@@ -305,6 +314,7 @@ async function askDelete(key) {
   if (!confirm(msg)) return false;
   try { await deleteConversation(key); return true; } catch (e) { alert('Nie usunięto: ' + e.message); return false; }
 }
+document.getElementById('convMore').addEventListener('click', () => { if (conv) openConvSheet(conv.key, true); });
 document.getElementById('convDel').addEventListener('click', async () => { if (conv && await askDelete(conv.key)) { conv = null; go('czaty'); } });
 let lpT = 0;
 document.getElementById('convList').addEventListener('contextmenu', (e) => { const b = e.target.closest('[data-conv]'); if (b) { e.preventDefault(); askDelete(b.dataset.conv); } });
@@ -333,6 +343,9 @@ document.getElementById('convMute').addEventListener('click', async () => {
 
 /* ---------- Nowa rozmowa: kanały z radia i kontakty (companiony, roomy), z wyszukiwaniem ---------- */
 let sheetApi = { open: () => {}, close: () => {} };
+let nodeApi = { route: () => {}, fav: async () => {} };
+export function setNodeApi(o) { nodeApi = o; }
+function toast(msg) { const t = document.getElementById('toast'); if (t) { t.textContent = msg; t.hidden = false; setTimeout(() => { t.hidden = true; }, 2200); } }
 export function initChatSheets(o) { sheetApi = o; }
 function renderNewChat() {
   const q = $('ncSearch').value.trim().toLowerCase();

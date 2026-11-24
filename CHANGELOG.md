@@ -1,5 +1,19 @@
 # MeshSpeed — historia zmian
 
+### 0.41.0 — wygląd zgodny z makietą
+- Okna opcji (rozmowa, wiadomość, węzeł, kanał, karta repeatera w Mapperze): ikona przy każdym wierszu, przycisk
+  „Zamknij” na dole, bez dopisków objaśniających.
+- Okno węzła: pod nazwą jedna linijka (typ · kod · advert · trasa) i dwa przyciski — repeater: Trace i Zarządzaj,
+  room: Wejdź i Zarządzaj; companion: Napisz.
+- Okno rozmowy: doszły „Dodaj do ulubionych” i „Znajdź trasę” (rozmowy prywatne).
+- Lista czatów w szklanej karcie, okrągłe awatary, # kanału w kolorze akcentu.
+- Rozmowa: w nagłówku „⋯” (opcje rozmowy) zamiast dzwonka i kosza; opis pod wiadomością zwykłą czcionką.
+- Mapper: na karcie kratki pomarańczowy „Profil terenu”, na karcie repeatera pomarańczowy „Trace”; wiersze karty
+  repeatera z ikonami; karta mocniej rozmywa mapę pod spodem (napisy z mapy nie prześwitują).
+- Dostosuj pulpit: kolejność zmienia się przeciągnięciem za uchwyt, szerokość przełącznikiem ½ / cały;
+  przyciski „Dodaj” w katalogu widżetów pomarańczowe.
+- Okres w statystykach: „24 h”.
+
 ### 0.40.0 — tryb prosty i zaawansowany
 - **Tryb aplikacji** (Ustawienia → Tryb aplikacji): Prosty — tylko Kontakty, Czaty i Ustawienia; Zaawansowany — jak dotąd
   (Pulpit, Czaty, Węzły, Narzędzia, Mapper). Pod spodem trzy osobne przełączniki zakładek: Pulpit, Narzędzia, Mapper —

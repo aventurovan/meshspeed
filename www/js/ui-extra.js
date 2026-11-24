@@ -1,15 +1,15 @@
 /* MeshSpeed — etap 1 cz. 2: opcje wiadomości, szybkie wiadomości, trasa na mapie, logowanie do roomu. */
 import { addLocate } from './maploc.js';
 import { C, sortedConvs, sendText, openDm, react, isBlocked, setBlocked, roomLogin, roomPassword, resend } from './chat.js';
-import { R, radio, addHeard } from './radio.js';
+import { R, radio, addHeard, setFavourite } from './radio.js';
 import { notifyInfo } from './car.js';
 import { myPos } from './mapper.js';
 import { ADV_TYPE } from './protocol.js';
-import { currentConv, currentMsgs as msgsCache, findMsg, rerenderMsgs, insertText, setOnOpen, openConversation, initChatSheets } from './ui-chat.js';
-import { initNodeSheets } from './ui-nodes.js';
+import { currentConv, currentMsgs as msgsCache, findMsg, rerenderMsgs, insertText, setOnOpen, openConversation, initChatSheets, setNodeApi } from './ui-chat.js';
+import { initNodeSheets, routeTo } from './ui-nodes.js';
 import { initSetupSheets } from './ui-setup.js';
 import { initKanalySheets } from './ui-kanaly.js';
-import { $, esc, nf, plural, store, distBearing, fmtDist, ago } from './util.js';
+import { $, esc, nf, plural, store, distBearing, fmtDist, ago, irow } from './util.js';
 import { darkTiles } from './util.js';
 
 let go = () => {}, toast = (m) => alert(m);
@@ -20,10 +20,12 @@ const SHEETS = ['sheetRegion', 'sheetConv', 'sheetRoute', 'sheetSetup', 'sheetQr
 export function openSheet(id) { SHEETS.forEach((s) => { $(s).hidden = s !== id; }); $('sheetBg').hidden = false; }
 export function closeSheets() { SHEETS.forEach((s) => { $(s).hidden = true; }); $('sheetBg').hidden = true; $('sheetAdvert').hidden = true; }
 initChatSheets({ open: openSheet, close: closeSheets });
+setNodeApi({ route: routeTo, fav: (pk, on) => setFavourite(pk, on) });
 initNodeSheets({ open: openSheet, close: closeSheets, trace: (path, name) => showTrace({ path, from: name, mine: false }, { kind: 'ch' }) });
 initSetupSheets({ open: openSheet, close: closeSheets });
 initKanalySheets({ open: openSheet, close: closeSheets });
 $('sheetBg').addEventListener('click', closeSheets);
+document.addEventListener('click', (e) => { if (e.target.closest('[data-close-sheet]')) closeSheets(); });
 
 /* ---------- opcje wiadomości ---------- */
 const REACTS = ['👍', '❤️', '😂', '😮', '🙏', '✅'];
@@ -122,14 +124,14 @@ function openMsgSheet(m) {
   $('smTrace').hidden = !(m.path && m.path.length);
   const acts = [];
   if (!m.mine) {
-    acts.push(['mention', `Wspomnij (@${m.from})`]);
-    if (conv.kind !== 'dm') acts.push(['dm', 'Napisz prywatnie']);
+    acts.push(['mention', 'at', `Wspomnij (@${m.from})`]);
+    if (conv.kind !== 'dm') acts.push(['dm', 'dm', 'Napisz prywatnie']);
   }
-  if (m.mine && (m.status === 'failed' || m.status === 'cancelled' || (m.status === 'sent' && !m.rx && Date.now() - m.ts > 15000))) acts.push(['resend', 'Wyślij ponownie']);
-  acts.push(['copy', 'Kopiuj'], ['forward', 'Przekaż dalej']);
-  if (m.path && m.path.length) acts.push(['revpath', 'Kopiuj trasę odwrotną']);
-  if (!m.mine) acts.push(['block', blk ? 'Odblokuj nadawcę' : 'Zablokuj nadawcę']);
-  $('smActions').innerHTML = acts.map(([k, l]) => `<button class="row-btn${k === 'block' && !blk ? ' warn' : ''}"${k === 'resend' ? ' style="color:var(--accent);font-weight:600"' : ''} data-act="${k}">${esc(l)}</button>`).join('');
+  if (m.mine && (m.status === 'failed' || m.status === 'cancelled' || (m.status === 'sent' && !m.rx && Date.now() - m.ts > 15000))) acts.push(['resend', 'refresh', 'Wyślij ponownie']);
+  acts.push(['copy', 'copy', 'Kopiuj'], ['forward', 'fwd', 'Przekaż dalej']);
+  if (m.path && m.path.length) acts.push(['revpath', 'rev', 'Kopiuj trasę odwrotną']);
+  if (!m.mine) acts.push(['block', 'block', blk ? 'Odblokuj nadawcę' : 'Zablokuj nadawcę']);
+  $('smActions').innerHTML = acts.map(([k, i, l]) => irow(`data-act="${k}"${k === 'resend' ? ' style="color:var(--accent);font-weight:600"' : ''}`, i, esc(l), '', k === 'block' && !blk ? 'warn' : '')).join('');
   openSheet('sheetMsg');
 }
 

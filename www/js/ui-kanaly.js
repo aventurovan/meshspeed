@@ -2,7 +2,7 @@
 import { R } from './radio.js';
 import { chat, C, addChannel, removeChannel, hashtagSecret, channelKind, PUBLIC_SECRET, setKeepDays, KEEP_DAYS } from './chat.js';
 import { shareChannel } from './ui-setup.js';
-import { $, esc } from './util.js';
+import { $, esc, irow } from './util.js';
 
 let toast = alert, current = () => '';
 export function initKanalyUi(o) { ({ toast, current } = o); }
@@ -63,10 +63,10 @@ function openChannel(idx) {
   const conv = C.convs.get(c.key), keep = (conv && conv.keepDays) || 0;
   $('chName').textContent = c.name;
   $('chRows').innerHTML = `<div class="r"><span class="k">Typ</span><span class="v">${KIND[channelKind(c)]}</span></div><div class="r"><span class="k">Miejsce w radiu</span><span class="v">${c.idx}${c.dupOf != null ? ` (duplikat kanału nr ${c.dupOf})` : ''}</span></div>`
-    + `<div class="r"><span class="k">Trzymaj wiadomości<small>starsze są usuwane z telefonu automatycznie</small></span><select id="chKeep" aria-label="Trzymaj wiadomości">${KEEP_DAYS.map((d) => `<option value="${d}" ${d === keep ? 'selected' : ''}>${KEEP_TXT[d]}</option>`).join('')}</select></div>`;
-  $('chActs').innerHTML = `<button class="row-btn" data-cha="share">Udostępnij kanał (kod QR)</button>`
-    + (channelKind(c) === 'private' ? '<button class="row-btn" data-cha="key">Kopiuj klucz</button>' : '')
-    + '<button class="row-btn danger" data-cha="del">Usuń kanał z radia</button>';
+    + `<div class="r"><span class="k">Trzymaj wiadomości</span><select id="chKeep" aria-label="Trzymaj wiadomości">${KEEP_DAYS.map((d) => `<option value="${d}" ${d === keep ? 'selected' : ''}>${KEEP_TXT[d]}</option>`).join('')}</select></div>`;
+  $('chActs').innerHTML = irow('data-cha="share"', 'qr', 'Udostępnij kanał (kod QR)')
+    + (channelKind(c) === 'private' ? irow('data-cha="key"', 'key', 'Kopiuj klucz') : '')
+    + irow('data-cha="del"', 'trash', 'Usuń kanał z radia', '', 'danger');
   sheets.open('sheetChannel');
 }
 $('khList').addEventListener('click', (e) => { const m = e.target.closest('[data-khmore]'); if (m) openChannel(+m.dataset.khmore); });

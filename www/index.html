@@ -7,7 +7,7 @@
 <meta name="color-scheme" content="dark">
 <title>MeshSpeed</title>
 <link rel="stylesheet" href="vendor/leaflet.css">
-<link rel="stylesheet" href="css/app.css?v=0.40.0">
+<link rel="stylesheet" href="css/app.css?v=0.41.0">
 </head>
 <body>
 <div id="app">
@@ -66,9 +66,9 @@
   <section class="screen" id="scr-dostosuj" hidden>
     <header class="bar"><button class="back" data-go="back" aria-label="Wróć"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1 style="flex:1">Dostosuj pulpit</h1><button class="btn primary" data-go="pulpit" style="min-height:40px">Gotowe</button></header>
     <div class="scroll pad">
-      <p class="muted small">Strzałkami zmieniasz kolejność. Dwa widżety ½ stojące po sobie trafiają obok siebie; ½ bez pary zajmuje całą szerokość. Widżety ½ mają uproszczony, mniejszy wygląd.</p>
+      <p class="muted small">Przeciągnij, żeby zmienić kolejność. ½ = dwa widżety obok siebie.</p>
       <div class="node-list" id="dashEdit"></div>
-      <button class="btn dashed" id="dashAdd">+ Dodaj widżet</button>
+      <button class="btn add-plain" id="dashAdd">+ Dodaj widżet</button>
       <button class="link" id="dashReset" style="align-self:center;color:var(--muted)">Przywróć pulpit startowy</button>
     </div>
   </section>
@@ -227,7 +227,7 @@
 
   <!-- ===== Rozmowa ===== -->
   <section class="screen" id="scr-rozmowa" hidden>
-    <header class="bar"><button class="back" data-go="back" aria-label="Wróć"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span class="back-n" id="convBackN" hidden></span></button><div class="bar-t" style="flex:1"><h1 id="convTitle"></h1><span id="convSub" class="sub"></span></div><button class="icon-btn" id="convMute" aria-label="Wycisz powiadomienia" aria-pressed="false"></button><button class="icon-btn" id="convDel" aria-label="Usuń rozmowę"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button></header>
+    <header class="bar"><button class="back" data-go="back" aria-label="Wróć"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span class="back-n" id="convBackN" hidden></span></button><div class="bar-t" style="flex:1"><h1 id="convTitle"></h1><span id="convSub" class="sub"></span></div><button class="icon-btn" id="convMore" aria-label="Opcje rozmowy"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button><button class="icon-btn" id="convMute" hidden aria-label="Wycisz powiadomienia" aria-pressed="false"></button><button class="icon-btn" id="convDel" hidden aria-label="Usuń rozmowę"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button></header>
     <div class="room-login" id="roomLogin" hidden>
       <span>Room wymaga zalogowania, żeby dostać wiadomości.</span>
       <div class="rl-row"><label for="roomPass" class="sr">Hasło roomu</label><input id="roomPass" type="password" placeholder="Hasło (puste = gość)"><button class="btn primary" id="roomLoginBtn">Zaloguj</button></div>
@@ -375,7 +375,7 @@
       </div>
       <span class="label">TŁO Z TELEFONU</span>
       <div class="card rows">
-        <button class="srow" id="wallPick"><span class="sn">Wybierz zdjęcie z galerii</span><span class="chev" aria-hidden="true">›</span></button>
+        <button class="srow" id="wallPick"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15.5 9a1 1 0 1 0 .01 0"/></svg><span class="sn">Wybierz zdjęcie z galerii<small style="display:block;color:var(--muted);font-size:12px">iPhone i Android</small></span></button>
         <div class="r" id="wallTapRow" hidden><span class="k">Użyj tapety telefonu<small>zamiast zdjęcia; tylko Android</small></span><button class="switch" id="wallTap" role="switch" aria-checked="false" aria-label="Użyj tapety telefonu"><i></i></button></div>
         <div class="r"><span class="k">Przyciemnienie <small id="wallDimV">40%</small></span><input class="range" type="range" id="wallDim" min="0" max="80" step="5" value="40" aria-label="Przyciemnienie tła z telefonu"></div>
       </div>
@@ -735,6 +735,7 @@
   <div class="grid3" id="smDetails"></div>
   <button class="btn primary" id="smTrace">Pokaż trasę na mapie</button>
   <div class="card rows" id="smActions"></div>
+  <button class="btn sheet-close" data-close-sheet>Zamknij</button>
 </div>
 <div class="sheet" id="sheetQuick" hidden role="dialog" aria-label="Szybkie wiadomości">
   <div class="handle"></div>
@@ -789,12 +790,14 @@
   <h2 id="chName"></h2>
   <div class="card rows" id="chRows"></div>
   <div class="card rows" id="chActs"></div>
+  <button class="btn sheet-close" data-close-sheet>Zamknij</button>
 </div>
 <div class="sheet" id="sheetConv" hidden role="dialog" aria-label="Opcje rozmowy">
   <div class="handle"></div>
   <h2 id="cvName"></h2>
   <p class="muted small" id="cvSub"></p>
   <div class="card rows" id="cvActs"></div>
+  <button class="btn sheet-close" data-close-sheet>Zamknij</button>
 </div>
 <div class="sheet" id="sheetNewChat" hidden role="dialog" aria-label="Nowa rozmowa">
   <div class="handle"></div>
@@ -805,11 +808,11 @@
 <div class="sheet" id="sheetContact" hidden role="dialog" aria-label="Kontakt">
   <div class="handle"></div>
   <h2 id="ctName"></h2>
-  <div class="card rows" id="ctRows"></div>
-  <div id="ctMain"></div>
+  <p class="ct-sub" id="ctSub"></p>
+  <div class="ct-main" id="ctMain"></div>
   <div id="ctTel" hidden></div>
   <div class="card rows" id="ctActs"></div>
-  <p class="muted small" id="ctHint"></p>
+  <button class="btn sheet-close" data-close-sheet>Zamknij</button>
 </div>
 <div class="sheet" id="sheetRegion" hidden role="dialog" aria-label="Region">
   <div class="handle"></div>

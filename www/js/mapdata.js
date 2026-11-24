@@ -16,7 +16,7 @@ export function setViewCfg(patch) { store.set('mapView', { ...viewCfg(), ...patc
 export function setLayer(k, on) { const c = viewCfg(); c.layers[k] = !!on; store.set('mapView', c); mapData.emit('view', ['layers', k]); }
 export const LAYER_DEFS = [['rep', 'Repeatery'], ['names', 'Nazwy repeaterów'], ['data', 'Pomiary (kratki)'], ['links', 'Linie i obrysy zasięgu'], ['covheat', 'Mapa cieplna zasięgu'], ['sf8', 'Repeatery SF8']];
 export const PROFS = [['', 'Wszystkie'], ['a1', 'Antena wbudowana'], ['a2', 'Antena zewnętrzna'], ['m1', 'Pieszo'], ['m2', 'W aucie'], ['m3', 'Na dachu auta']];
-export const PERIODS = [[0, 'Cały okres'], [1, '24 godziny'], [7, '7 dni'], [30, '30 dni']];
+export const PERIODS = [[0, 'Cały okres'], [1, '24 h'], [7, '7 dni'], [30, '30 dni']];
 
 /* ---------- skala kolorów ---------- */
 export const RAMP = {

@@ -15,8 +15,11 @@ try:
         pg.click('#tabs [data-go=pulpit]'); pg.click('[data-go=dostosuj]'); pg.wait_for_timeout(200)
         for w in ['kanal', 'rpt', 'alarmy', 'sasiedzi', 'mapa', 'szybka', 'mapper', 'nowe', 'discovery', 'log', 'telemetria']:
             pg.click('#dashAdd'); pg.click(f'[data-addw={w}]'); pg.mouse.click(195, 20)
-        pg.click('#dashEdit .erow:nth-child(5) [data-sz]'); pg.click('#dashEdit .erow:nth-child(1) [data-sz]')
-        pg.click('#dashEdit .erow:nth-child(5) [data-mv="-1"]')
+        pg.click('#dashEdit .erow:nth-child(5) [data-sz=half]'); pg.click('#dashEdit .erow:nth-child(1) [data-sz=half]')
+        n5 = pg.inner_text('#dashEdit .erow:nth-child(5) .nm'); g = pg.locator('#dashEdit .erow:nth-child(5) .grip').bounding_box(); r4 = pg.locator('#dashEdit .erow:nth-child(4)').bounding_box()
+        pg.mouse.move(g['x'] + 8, g['y'] + 20); pg.mouse.down(); pg.mouse.move(g['x'] + 8, r4['y'] + 10, steps=8); pg.mouse.up(); pg.wait_for_timeout(300)
+        assert pg.inner_text('#dashEdit .erow:nth-child(4) .nm') == n5, 'przeciąganie widżetu'
+        assert pg.get_attribute('#dashEdit .erow:nth-child(1) [data-sz=half]', 'class') == 'on', '½'
         print('EDYCJA:', pg.inner_text('#dashEdit').replace('\n', ' ')[:200]); pg.screenshot(path='/tmp/w1.png')
         pg.click('#scr-dostosuj [data-go=pulpit]'); pg.wait_for_timeout(800)
         pg.click('[data-wref=sasiedzi]'); pg.wait_for_timeout(3000)

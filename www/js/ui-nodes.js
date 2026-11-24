@@ -5,7 +5,7 @@ import { shareContact } from './ui-setup.js';
 import { addLocate } from './maploc.js';
 import { ADV_TYPE, nodeCode } from './protocol.js';
 import { API, M, loadConfig, myPos } from './mapper.js';
-import { $, esc, nf, ago, plural, store, darkTiles } from './util.js';
+import { $, esc, nf, ago, plural, store, darkTiles, irow } from './util.js';
 
 let toast = alert, current = () => '';
 export function initNodesUi(o) { ({ toast, current } = o); }
@@ -83,18 +83,20 @@ function openContact(pk) {
   if (!c) return;
   ctKey = pk;
   $('ctName').textContent = c.name || 'bez nazwy';
-  const rows = [['Typ', ADV_TYPE[c.type] || 'węzeł'], ['Kod', nodeCode(c.pubKey, bytes())], ['Klucz', `${c.pubKey.slice(0, 8)}…${c.pubKey.slice(-8)}`],
-    ['Ostatni advert', c.lastAdvert ? `${new Date(c.lastAdvert * 1000).toLocaleString('pl-PL', { dateStyle: 'short', timeStyle: 'short' })} (${ago(c.lastAdvert * 1000)})` : 'brak (zapomniany)'], ['Trasa', pathTxt(c)]];
-  $('ctRows').innerHTML = rows.map(([k, v]) => `<div class="r"><span class="k">${k}</span><span class="v">${esc(v)}</span></div>`).join('');
+  $('ctSub').textContent = [ADV_TYPE[c.type] || 'węzeł', nodeCode(c.pubKey, bytes()), c.lastAdvert ? 'advert ' + ago(c.lastAdvert * 1000) : 'advert zapomniany', pathTxt(c)].join(' · ');
   ctPath = null;
   renderCtTel(pk);
-  const fav = (c.flags & 1) === 1;
-  $('ctMain').innerHTML = c.type === 2 ? `<button class="btn primary" data-tr="${nodeCode(c.pubKey, bytes())}">Trace</button>`
-    : c.type === 3 ? `<div class="grid2"><button class="btn primary" data-dm="${c.pubKey}">Wejdź</button><button class="btn" data-rp="${c.pubKey}">Zarządzaj</button></div>`
+  const fav = (c.flags & 1) === 1, code = nodeCode(c.pubKey, bytes());
+  $('ctMain').innerHTML = c.type === 2 ? `<button class="btn primary" data-tr="${code}">Trace</button><button class="btn primary" data-rp="${c.pubKey}">Zarządzaj</button>`
+    : c.type === 3 ? `<button class="btn primary" data-dm="${c.pubKey}">Wejdź</button><button class="btn primary" data-rp="${c.pubKey}">Zarządzaj</button>`
       : c.type === 1 || !c.type ? `<button class="btn primary" data-dm="${c.pubKey}">Napisz</button>` : '';
-  $('ctActs').innerHTML = `<button class="row-btn" data-ct="fav">${fav ? 'Usuń z ulubionych' : 'Dodaj do ulubionych'}</button>`
-    + `<button class="row-btn" data-ct="tel">Odśwież telemetrię z sieci</button><button class="row-btn" data-ct="route">Znajdź trasę</button><button class="row-btn" data-ct="share">Udostępnij kontakt (kod QR)</button><button class="row-btn" data-ct="advmap" id="ctAdvMap" hidden>Pokaż trasę advertu na mapie</button><button class="row-btn" data-ct="forget"${c.lastAdvert ? '' : ' disabled'}>Zapomnij ostatni advert</button><button class="row-btn danger" data-ct="del">Usuń z kontaktów radia</button>`;
-  $('ctHint').textContent = 'Zapomnij ostatni advert: użyj, gdy pozycja, nazwa albo trasa tego kontaktu przestały się aktualizować (np. po resecie zegara w jego radiu). Radio przyjmie wtedy jego następny advert.';
+  $('ctActs').innerHTML = irow('data-ct="fav"', 'star', fav ? 'Usuń z ulubionych' : 'Dodaj do ulubionych')
+    + irow('data-ct="route"', 'route', 'Znajdź trasę')
+    + irow('data-ct="tel"', 'therm', 'Telemetria', 'odśwież z sieci')
+    + irow('data-ct="share"', 'qr', 'Udostępnij kontakt (kod QR)')
+    + irow('data-ct="advmap" id="ctAdvMap" hidden', 'map', 'Trasa advertu na mapie')
+    + irow(`data-ct="forget"${c.lastAdvert ? '' : ' disabled'}`, 'forget', 'Zapomnij ostatni advert')
+    + irow('data-ct="del"', 'trash', 'Usuń z kontaktów radia', '', 'danger');
   sheets.open('sheetContact');
   loadAdvertPath(pk);
 }
@@ -113,6 +115,7 @@ let rtRes = null;
 const hopName = (code) => { const l = [...R.contacts.values()].filter((c) => c.pubKey.startsWith(code)); const r = l.filter((c) => c.type === 2); return (r[0] || l[0] || {}).name || 'nieznany repeater'; };
 const routeHtml = (title, p, a, b) => `<span class="label">${title} · ${p.pl === 0xff ? 'BRAK' : p.codes.length ? `${p.codes.length} ${plural(p.codes.length, 'HOP', 'HOPY', 'HOPÓW')}` : 'BEZPOŚREDNIO'}</span>
   <div class="card hops"><div class="hop me"><i></i><span>${esc(a)}</span></div>${p.codes.map((c) => `<div class="hop"><i></i><code>${esc(c.toUpperCase())}</code><span>${esc(hopName(c))}</span></div>`).join('')}<div class="hop me"><i></i><span>${esc(b)}</span></div></div>`;
+export function routeTo(pk) { ctKey = pk; return findRoute(pk); }
 async function findRoute(pk) {
   const c = R.contacts.get(pk); if (!c) return;
   const me = `Ty (${(R.self && R.self.name) || 'moje radio'})`;
@@ -152,8 +155,8 @@ async function loadAdvertPath(pk) {
   if (ctKey !== pk || $('sheetContact').hidden) return;
   ctPath = p;
   const txt = !p ? 'radio jej nie pamięta' : !p.codes.length ? 'bezpośrednio (0 hopów)' : p.codes.map((x) => x.toUpperCase()).join(' → ');
-  $('ctRows').insertAdjacentHTML('beforeend', `<div class="r"><span class="k">Trasa advertu${p && p.ts ? `<small>${ago(p.ts * 1000)}</small>` : ''}</span><span class="v">${esc(txt)}</span></div>`);
   $('ctAdvMap').hidden = !(p && p.codes.length);
+  if (p && p.codes.length) $('ctAdvMap').querySelector('.rt').innerHTML = `Trasa advertu na mapie<small>${esc(txt)}${p.ts ? ' · ' + ago(p.ts * 1000) : ''}</small>`;
 }
 $('ctActs').addEventListener('click', async (e) => {
   const b = e.target.closest('[data-ct]'), c = R.contacts.get(ctKey);
@@ -163,7 +166,7 @@ $('ctActs').addEventListener('click', async (e) => {
     if (b.dataset.ct === 'share') return shareContact(c);
     if (b.dataset.ct === 'fav') { await setFavourite(ctKey, !(c.flags & 1)); toast(c.flags & 1 ? 'Dodano do ulubionych' : 'Usunięto z ulubionych'); openContact(ctKey); renderWezly(); return; }
     if (b.dataset.ct === 'route') return findRoute(ctKey);
-    if (b.dataset.ct === 'tel') { b.disabled = true; b.textContent = 'Pytam kontakt (do 30 s)…'; try { await telemetry(ctKey); toast('Telemetria odświeżona'); } catch (err) { toast(String(err.message).replace('repeater', 'kontakt')); } if (!$('sheetContact').hidden) { renderCtTel(ctKey); b.disabled = false; b.textContent = 'Odśwież telemetrię z sieci'; } return; }
+    if (b.dataset.ct === 'tel') { const lab = b.querySelector('small'); b.disabled = true; lab.textContent = 'pytam kontakt (do 30 s)…'; try { await telemetry(ctKey); toast('Telemetria odświeżona'); } catch (err) { toast(String(err.message).replace('repeater', 'kontakt')); } if (!$('sheetContact').hidden) { renderCtTel(ctKey); b.disabled = false; lab.textContent = 'odśwież z sieci'; } return; }
     if (b.dataset.ct === 'advmap') { if (ctPath && ctPath.codes.length) { sheets.close(); sheets.trace(ctPath.codes, c.name); } return; }
     if (b.dataset.ct === 'forget') { await forgetLastAdvert(ctKey); toast('Zapomniano ostatni advert — radio przyjmie następny'); openContact(ctKey); }
     if (b.dataset.ct === 'del') { if (!confirm(`Usunąć „${c.name}” z kontaktów radia?`)) return; await removeContact(ctKey); sheets.close(); toast('Usunięto z kontaktów radia'); }

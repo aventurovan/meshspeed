@@ -83,3 +83,21 @@ export const store = {
 
 /* ciemny podkład mapy: kafelki OpenStreetMap (bez klucza) przyciemnione filtrem CSS — tak jak w Mapperze SF6 */
 export const darkTiles = (L) => L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, className: 'tiles-dark', attribution: '© OpenStreetMap' });
+
+/* ikony wierszy w oknach opcji (jak w makiecie: ikona z lewej, tekst, opcjonalny dopisek) */
+export const IC = {
+  arch: 'M4 7h16v4H4zM6 11v8h12v-8M10 15h4', unarch: 'M4 7h16v4H4zM6 11v8h12v-8M12 18v-5M9.5 15.5L12 13l2.5 2.5',
+  star: 'M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z', mute: 'M4 9h4l5-4v14l-5-4H4zM17 9.5l4 5M21 9.5l-4 5',
+  bell: 'M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 20.5a2 2 0 0 0 4 0', route: 'M6 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM18 8a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM8 18h7a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h7',
+  trash: 'M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3', therm: 'M10 14V5a2 2 0 0 1 4 0v9a4 4 0 1 1-4 0zM12 10v6',
+  qr: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2.5v2.5H14zM17.5 17.5H20V20h-2.5zM14 20h2M20 14v2', refresh: 'M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5',
+  forget: 'M4 12a8 8 0 1 0 2.3-5.7M4 4v5h5M12 8v4l3 2', map: 'M9 4L3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14',
+  at: 'M16 12a4 4 0 1 1-1.2-2.8M16 8v5a2 2 0 0 0 4 0v-1a8 8 0 1 0-3 6.2', dm: 'M4 5h16v11H9l-5 4z', copy: 'M8 8h12v12H8zM4 16V4h12',
+  fwd: 'M14 5l6 6-6 6M20 11H9a5 5 0 0 0-5 5v3', rev: 'M7 7h13M7 7l3-3M7 7l3 3M17 17H4M17 17l-3-3M17 17l-3 3', block: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM5.6 5.6l12.8 12.8',
+  pin: 'M12 21s-6-5.6-6-11a6 6 0 0 1 12 0c0 5.4-6 11-6 11zM12 8a2 2 0 1 0 .01 0', los: 'M3 19l6-9 4 5 3-3 5 7z', chart: 'M4 20V10M10 20V4M16 20v-7M21 20H3',
+  far: 'M5 12h14M13 6l6 6-6 6', key: 'M8 14a4 4 0 1 1 3.5-6h9.5v4h-2v2h-3v-2h-4.5A4 4 0 0 1 8 14z', edit: 'M4 20h4L19 9l-4-4L4 16z', link: 'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1',
+  send: 'M5 12h13M13 6l6 6-6 6', lines: 'M5 19L12 5M12 5l7 14M3 12h18',
+};
+export const ico = (n, w = 20) => `<svg class="ri" width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${IC[n] || ''}"/></svg>`;
+/** wiersz okna opcji: atrybuty (np. 'data-cv="arch"'), ikona, etykieta, dopisek, dodatkowa klasa (danger / warn) */
+export const irow = (attrs, icon, label, sub = '', cls = '') => `<button class="row-btn ic${cls ? ' ' + cls : ''}" ${attrs}>${ico(icon)}<span class="rt">${label}${sub ? `<small>${sub}</small>` : ''}</span></button>`;

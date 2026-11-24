@@ -6,7 +6,7 @@ import { renderLogView } from './ui-mapcfg.js';
 import { losPreset } from './ui-los.js';
 import { zasiegPreset } from './ui-lostools.js';
 import { P, D, mapData, viewCfg, setViewCfg, setLayer, LAYER_DEFS, PROFS, PERIODS, STOPS, MISS_COLOR, h2rgb, colorAt, colorFor, metric, hexSize, hexKey, hexCenter, hexRing, filtered, pointsFor, sessionRows, userNick, heardIds, convexHull, areaKm2, distM, covHeatCells, loadPoints, SF8, loadSf8 } from './mapdata.js';
-import { $, esc, nf, fmtDist, distBearing, store } from './util.js';
+import { $, esc, nf, fmtDist, distBearing, store, irow } from './util.js';
 import { darkTiles } from './util.js';
 
 let toast = alert, current = () => '', go = () => {};
@@ -269,7 +269,7 @@ function openCell(c) {
     + stat3([[`Najlepszy ${m.unit === 'dBm' ? 'RSSI' : 'SNR'}`, c.best === null ? '—' : sgnU(c.best, mk), c.best === null ? '' : colorFor(c.best)], ['Pingi', c.pts.length], ['Bez odpowiedzi', c.miss]])
     + (list.length ? `<span class="label">REPEATERY W TEJ KRATCE</span><div class="mc-list">${list.map((e) => { const col = snrColor(e.best), rp = rpos(e.id); return `<button class="mc-r" data-mc-rep="${e.id}"><i style="background:${col}"></i><span class="lv-n"><b>${esc(repName(e.id))}</b><small>${e.n} ${plPing(e.n)}${rp ? ' · ' + fmtDist(distM(ctr, rp)) : ''}</small></span><span class="lv-snr" style="background:${col};color:${ink(col)}">${sgnU(e.best)}</span></button>`; }).join('')}</div>` : '<p class="muted small" style="margin:0">W tej kratce nie odpowiedział żaden repeater.</p>')
     + `<p class="mc-note">ostatni pomiar: ${ago(last)} · ${esc(users.slice(0, 3).join(', '))}${users.length > 3 ? ` i ${users.length - 3} innych` : ''}</p>`
-    + `<div class="mc-btns"><button class="btn" data-mc-lines aria-pressed="true"${list.some((e) => rpos(e.id)) ? '' : ' disabled'}>Linie do repeaterów</button><button class="btn" data-mc-prof${list.some((e) => rpos(e.id)) ? '' : ' disabled'}>Profil terenu</button></div>`);
+    + `<div class="mc-btns"><button class="btn" data-mc-lines aria-pressed="true"${list.some((e) => rpos(e.id)) ? '' : ' disabled'}>Linie do repeaterów</button><button class="btn primary" data-mc-prof${list.some((e) => rpos(e.id)) ? '' : ' disabled'}>Profil terenu</button></div>`);
   if (viewCfg().layers.links) showLinks(ctr, list.map((e) => e.id)); else clearLinks();
   drawRpt(); scheduleHex();
 }
@@ -293,10 +293,11 @@ function openRep(id) {
   sel.cell = null; sel.rep = id;
   showCard(`<div class="mc-h"><span><b>${esc(repName(id))}</b><small>${short(id)}${s.last ? ' · słyszany ' + ago(s.last) : ' · brak pomiarów w wybranym okresie'}</small></span><button class="mc-x" data-mc-x aria-label="Zamknij kartę">✕</button></div>`
     + stat3([['Pingi', s.n.toLocaleString('pl-PL')], ['Maks. zasięg', s.far ? fmtDist(s.far.d) : '—'], ['Praktyczny', s.practical ? fmtDist(s.practical) : '—']])
-    + `<div class="card rows flat mc-rows"><div class="r"><span class="k">Pokaż tylko ten repeater<small>kratki i obrys zasięgu</small></span><button class="switch" role="switch" aria-label="Pokaż tylko ten repeater" aria-checked="${only}" data-mc-only="${id}"></button></div>`
-    + `<button class="r mc-link" data-mc-los="${id}"${rp ? '' : ' disabled'}><span class="k">Profil LOS do repeatera<small>${rp ? 'z mojej pozycji' : 'pozycja repeatera nieznana'}</small></span><span class="v">›</span></button>`
-    + `<button class="r mc-link" data-mc-rstat="${id}"${s.n ? '' : ' disabled'}><span class="k">Statystyki RPT<small>${s.n ? 'zasięg, bilans łącza, aktywność, sąsiedzi' : 'brak pomiarów w wybranym okresie'}</small></span><span class="v">›</span></button></div>`
-    + `<div class="mc-btns three"><button class="btn" data-mc-far="${id}"${s.far ? '' : ' disabled'}>Pokaż najdalszy punkt</button><button class="btn" data-mc-reach="${id}"${rp ? '' : ' disabled'}>Zasięg LOS</button><button class="btn" data-tr="${id.slice(0, bytes * 2).toUpperCase()}">Trace</button></div>`);
+    + `<div class="card rows flat mc-rows">${irow(`data-mc-only="${id}" data-on="${only}"`, 'pin', only ? 'Pokaż wszystkie repeatery' : 'Pokaż tylko ten repeater', only ? 'wróć do wszystkich pomiarów' : 'kratki i obrys zasięgu')}`
+    + irow(`data-mc-los="${id}"${rp ? '' : ' disabled'}`, 'los', 'Profil LOS do repeatera', rp ? 'z mojej pozycji' : 'pozycja repeatera nieznana')
+    + irow(`data-mc-rstat="${id}"${s.n ? '' : ' disabled'}`, 'chart', 'Statystyki RPT', s.n ? 'zasięg, bilans łącza, aktywność, sąsiedzi' : 'brak pomiarów w wybranym okresie')
+    + irow(`data-mc-far="${id}"${s.far ? '' : ' disabled'}`, 'far', 'Pokaż najdalszy punkt') + '</div>'
+    + `<div class="mc-btns"><button class="btn" data-mc-reach="${id}"${rp ? '' : ' disabled'}>Zasięg LOS</button><button class="btn primary" data-tr="${id.slice(0, bytes * 2).toUpperCase()}">Trace</button></div>`);
   if (viewCfg().layers.links) showHeard(id); else clearLinks();
   drawRpt(); scheduleHex();
 }
@@ -324,7 +325,7 @@ document.addEventListener('click', (e) => {
   }
   if (t.closest('[data-mc-prof]') && c) { const best = cellReps(c).find((x) => rpos(x.id)), ctr = hexCenter(c.q, c.r, c.sz); if (best) { losPreset(best.id, { lat: ctr[0], lon: ctr[1] }); go('los'); } return; }
   const only = t.closest('[data-mc-only]');
-  if (only) { const on = only.getAttribute('aria-checked') !== 'true', id = only.dataset.mcOnly; closeCard(); setViewCfg({ rep: on ? id : '' }); if (on && !viewCfg().layers.data) setLayer('data', true); return toast(on ? `Pokazuję tylko: ${repName(id)} — filtr wyłączysz znakiem ✕ nad legendą` : 'Pokazuję wszystkie repeatery'); }
+  if (only) { const on = only.dataset.on !== 'true', id = only.dataset.mcOnly; closeCard(); setViewCfg({ rep: on ? id : '' }); if (on && !viewCfg().layers.data) setLayer('data', true); return toast(on ? `Pokazuję tylko: ${repName(id)} — filtr wyłączysz znakiem ✕ nad legendą` : 'Pokazuję wszystkie repeatery'); }
   const los = t.closest('[data-mc-los]');
   if (los) { const p = M.pos || myPos(); if (!p) return toast('Nie znam Twojej pozycji — włącz lokalizację w telefonie'); losPreset(los.dataset.mcLos, { lat: p.lat, lon: p.lon }); return go('los'); }
   const rst = t.closest('[data-mc-rstat]'); if (rst) return statHooks.openRstat(rst.dataset.mcRstat);
