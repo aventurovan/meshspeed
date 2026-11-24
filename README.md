@@ -80,6 +80,12 @@ Aplikacja ma pięć zakładek: **Pulpit**, **Czaty**, **Węzły**, **Narzędzia*
 - **Aktualizacja firmware przez Bluetooth** (funkcja testowa — Ustawienia → O aplikacji → „Funkcje testowe”):
   płytki nRF52 z bootloaderem **OTAFIX**; kopia ustawień, pobranie firmware SF6, wysyłanie z postępem, wznowienie
   po przerwaniu, sprawdzenie wersji po restarcie. Bez OTAFIX aktualizacja jest zablokowana.
+- **Wgraj firmware (USB)** (funkcja testowa, tylko Android, kabel OTG): wybór płytki z listy flashera, pobranie
+  firmware repeatera SF6 na telefon (potem działa bez internetu), wgranie przez port szeregowy — nRF52 i ESP32,
+  z opcją kasowania całej pamięci; dla RP2040 i STM32 zapis pliku z instrukcją.
+- **Bootloader OTAFIX (Bluetooth)** (funkcja testowa): wgranie OTAFIX do płytki nRF52 w trybie aktualizacji,
+  z ręcznym wyborem płytki i potwierdzeniami; potem firmware SF6 przez Bluetooth albo USB. Bootloader od innej
+  płytki może ją trwale unieruchomić — trzeba wiedzieć, jaka to płytka.
 
 ### Mapper SF6
 Wbudowany mapper zasięgu — następca aplikacji [Mapper SF6](https://meshcoresouth.pl/mapper/), ta sama baza pomiarów.
@@ -161,6 +167,10 @@ www/                 aplikacja (HTML/CSS/JS bez frameworka i bez budowania)
   js/ui-repeater.js  ekrany Moje repeatery i szczegóły repeatera
   js/ui-rptfw.js     aktualizacja firmware repeatera przez Bluetooth (funkcja testowa)
   js/dfu.js          manifest flashera, paczka DFU, skanowanie i start wtyczki MeshDfu
+  js/ui-fwusb.js     Wgraj firmware (USB): wybór płytki, pobranie na telefon, wgrywanie nRF52 / ESP32 (funkcja testowa)
+  js/ui-otafix.js    Bootloader OTAFIX przez Bluetooth (funkcja testowa)
+  js/usbserial.js    port szeregowy USB w kształcie Web Serial (wtyczka MeshUsb, Android)
+  js/nrf-dfu.js      serial DFU bootloadera Adafruit — kopia z flashera meshcoresouth.pl
   js/mapper.js       Mapper SF6: pingi, konto (podpis), kolejka, GPS, pauza, CAR RPT, dziennik
   js/mapdata.js      Mapper: pomiary z serwera, pamięć w telefonie (IndexedDB), filtry, siatka kratek, kolory
   js/ui-mapper.js    ekran Mapper: mapa, warstwy, legenda, karty kratki i repeatera, okno LIVE, pasek mapowania
@@ -190,10 +200,11 @@ www/                 aplikacja (HTML/CSS/JS bez frameworka i bez budowania)
   js/car.js          Android: stan dla Android Auto, powiadomienia o wiadomościach, praca w tle (wtyczka MeshCar)
   js/ui-kanaly.js    ekran Kanały w radiu (lista, duplikaty, dodawanie, usuwanie)
   js/app.js          ekrany i nawigacja
-  vendor/            Capacitor i wtyczka Bluetooth (kopie z node_modules)
+  vendor/            Capacitor i wtyczka Bluetooth (kopie z node_modules), esptool-js, programy kasujące nRF52
   fonts/             IBM Plex Sans/Mono (licencja OFL w OFL-IBM-Plex.txt)
 android/, ios/       projekty platform
 plugins/meshspeed-dfu  wtyczka natywna MeshDfu (Nordic DFU: iOS Swift, Android Java)
+plugins/meshspeed-usb  wtyczka natywna MeshUsb (port szeregowy USB, tylko Android)
 tests/               atrapa radia i testy w Playwright (nie trafiają do aplikacji)
 .github/workflows/   budowanie APK, IPA i jednorazowe utworzenie klucza
 ```

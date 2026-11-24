@@ -22,3 +22,6 @@ project(':capacitor-secure-storage-plugin').projectDir = new File('../node_modul
 
 include ':meshspeed-dfu'
 project(':meshspeed-dfu').projectDir = new File('../plugins/meshspeed-dfu/android')
+
+include ':meshspeed-usb'
+project(':meshspeed-usb').projectDir = new File('../plugins/meshspeed-usb/android')

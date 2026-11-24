@@ -7,7 +7,7 @@
 <meta name="color-scheme" content="dark">
 <title>MeshSpeed</title>
 <link rel="stylesheet" href="vendor/leaflet.css">
-<link rel="stylesheet" href="css/app.css?v=0.38.1">
+<link rel="stylesheet" href="css/app.css?v=0.39.0">
 </head>
 <body>
 <div id="app">
@@ -485,6 +485,14 @@
   </section>
 
   <!-- ===== Aktualizacja firmware repeatera (Bluetooth, nRF52 + OTAFIX) ===== -->
+  <section class="screen" id="scr-fwusb" hidden>
+    <header class="bar"><button class="back" data-go="back" aria-label="Wróć"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><div class="bar-t"><h1>Wgraj firmware (USB)</h1><span class="sub" id="fuSub">krok 1 z 2</span></div></header>
+    <div class="scroll pad fw-col" id="fuBody"></div>
+  </section>
+  <section class="screen" id="scr-otafix" hidden>
+    <header class="bar"><button class="back" data-go="back" aria-label="Wróć"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><div class="bar-t"><h1>Bootloader OTAFIX</h1><span class="sub" id="oxSub">przez Bluetooth</span></div></header>
+    <div class="scroll pad fw-col" id="oxBody"></div>
+  </section>
   <section class="screen" id="scr-rptfw" hidden>
     <header class="bar"><button class="back" data-go="back" aria-label="Wróć"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><div class="bar-t"><h1>Aktualizacja firmware</h1><span class="sub" id="fwTitle"></span></div><span class="pill">test</span></header>
     <div class="scroll pad" id="fwBody"></div>
@@ -849,6 +857,6 @@
 <script src="vendor/bluetooth-le.js"></script>
 <script src="vendor/leaflet.js"></script>
 <script src="vendor/qrcode.js"></script>
-<script type="module" src="js/app.js?v=0.38.1"></script>
+<script type="module" src="js/app.js?v=0.39.0"></script>
 </body>
 </html>

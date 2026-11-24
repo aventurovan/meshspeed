@@ -4,7 +4,7 @@ import CoreBluetooth
 import NordicDFU
 
 /// Aktualizacja firmware repeatera nRF52 przez Bluetooth: biblioteka Nordic DFU (legacy DFU bootloadera Adafruit/OTAFIX).
-/// JS: MeshDfu.start({ deviceId, zip (base64), prn }) → zdarzenia „dfu”: { state, percent, speed, message }.
+/// JS: MeshDfu.start({ deviceId, zip (base64), prn, kind: "application" | "bootloader" }) → zdarzenia „dfu”: { state, percent, speed, message }.
 @objc(MeshDfuPlugin)
 public class MeshDfuPlugin: CAPPlugin, CAPBridgedPlugin, DFUServiceDelegate, DFUProgressDelegate, LoggerDelegate {
     public let identifier = "MeshDfuPlugin"
@@ -26,7 +26,9 @@ public class MeshDfuPlugin: CAPPlugin, CAPBridgedPlugin, DFUServiceDelegate, DFU
         }
         if controller != nil { call.reject("aktualizacja już trwa"); return }
         let firmware: DFUFirmware
-        do { firmware = try DFUFirmware(zipFile: data, type: .application) }
+        // „bootloader”: paczka SoftDevice + bootloader (OTAFIX), inaczej sama aplikacja
+        let kind: DFUFirmwareType = call.getString("kind") == "bootloader" ? .softdeviceBootloader : .application
+        do { firmware = try DFUFirmware(zipFile: data, type: kind) }
         catch { call.reject("zły plik firmware: \(error.localizedDescription)"); return }
         let ini = DFUServiceInitiator(queue: nil)
         ini.delegate = self

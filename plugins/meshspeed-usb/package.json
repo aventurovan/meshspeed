@@ -1,0 +1,10 @@
+{
+  "name": "meshspeed-usb",
+  "version": "0.1.0",
+  "private": true,
+  "description": "MeshSpeed: port szeregowy USB na Androidzie (wgrywanie firmware kablem OTG) — usb-serial-for-android",
+  "main": "index.js",
+  "files": ["index.js", "android/src/main/", "android/build.gradle"],
+  "capacitor": { "android": { "src": "android" } },
+  "license": "MIT"
+}

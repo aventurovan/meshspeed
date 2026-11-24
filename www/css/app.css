@@ -786,3 +786,13 @@ label.r input[type=checkbox] { width: 22px; height: 22px; accent-color: var(--ac
 
 /* aktualizacja firmware: prędkość wysyłania */
 .fw-speed { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; } .fw-sp-h { display: flex; justify-content: space-between; gap: 10px; font-size: 14px; } .fw-sp-h b { font-weight: 600; text-align: right; }
+
+/* funkcje testowe: wgrywanie firmware przez USB, bootloader OTAFIX przez Bluetooth */
+.fw-col { display: flex; flex-direction: column; gap: 10px; } .fw-col .banner { margin: 0; } .fw-col .fw-speed { margin-top: 0; }
+.banner.ok { background: linear-gradient(140deg, rgba(111, 211, 164, .2), rgba(111, 211, 164, .07)); box-shadow: inset 0 0 0 1px rgba(111, 211, 164, .4); } .banner.ok b { color: var(--good); }
+.banner.bad { background: linear-gradient(140deg, rgba(255, 122, 102, .22), rgba(255, 122, 102, .08)); box-shadow: inset 0 0 0 1px rgba(255, 122, 102, .45); } .banner.bad b { color: var(--bad); }
+.fu-list { padding: 0; max-height: 236px; overflow-y: auto; display: flex; flex-direction: column; }
+.fu-b { display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 6px 14px; border: 0; border-bottom: 1px solid var(--line); background: none; color: inherit; font: 600 14px 'IBM Plex Sans', sans-serif; text-align: left; flex: none; }
+.fu-b:last-child { border-bottom: 0; } .fu-b span { flex: 1; min-width: 0; overflow-wrap: anywhere; } .fu-b em { font: 500 11px var(--mono); font-style: normal; color: var(--muted); border: 1px solid var(--line2); border-radius: 6px; padding: 1px 6px; flex: none; } .fu-b.on { background: rgba(255, 159, 67, .16); }
+.fu-opts { display: flex; flex-direction: column; gap: 12px; } .fu-opts .check { align-items: flex-start; color: var(--text); flex-wrap: wrap; line-height: 1.35; } .fu-opts .check input { flex: none; margin: 0; } .fu-opts .check small { flex-basis: 100%; padding-left: 28px; font-size: 12px; color: var(--muted); }
+.fw-col .rows .r .v.mono { overflow-wrap: anywhere; text-align: right; } .fw-col select { max-width: 60%; min-width: 0; height: 40px; border-radius: 12px; border: 1px solid var(--line2); background: var(--field); color: var(--text); padding: 0 8px; font: inherit; font-size: 14px; }

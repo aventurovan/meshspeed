@@ -1,5 +1,20 @@
 # MeshSpeed — historia zmian
 
+### 0.39.0 — funkcje testowe: firmware przez USB (Android) i bootloader OTAFIX przez Bluetooth
+Obie funkcje pojawiają się w Narzędzia → Moje urządzenia po włączeniu Ustawienia → O aplikacji → „Funkcje testowe”.
+- **Wgraj firmware (USB)** — tylko Android, kabel OTG. Krok 1: wybór płytki z listy flashera meshcoresouth.pl
+  (wszystkie z firmware repeatera SF6) i pobranie pliku na telefon ze sprawdzeniem sumy; plik zostaje w telefonie,
+  więc wgrywanie działa potem bez internetu. Krok 2: nRF52 — restart w tryb DFU i wysyłanie przez bootloader
+  (tak jak flasher na stronie), odczyt wersji po restarcie; ESP32 — esptool; opcja „Skasuj całą pamięć”.
+  Płytki bez wgrywania przez port (RP2040, STM32): zapis pliku i instrukcja.
+- **Bootloader OTAFIX (Bluetooth)** — dla płytki nRF52, która już jest w trybie aktualizacji. Ręczny wybór płytki,
+  ostrzeżenie o ryzyku, trzy potwierdzenia, lista urządzeń do wskazania i końcowe pytanie; kontrola sumy SHA-256
+  i zgodności SoftDevice przed wysłaniem. Po wymianie bootloadera propozycja wgrania firmware SF6 przez Bluetooth
+  albo USB. Z ekranu aktualizacji repeatera (gdy brak OTAFIX) skrót otwiera narzędzie z płytką odczytaną zdalnie.
+- Nowa wtyczka natywna MeshUsb (`plugins/meshspeed-usb`, Android, biblioteka usb-serial-for-android); wtyczka
+  MeshDfu przyjmuje rodzaj paczki (aplikacja albo SoftDevice + bootloader).
+- Suwak prędkości wysyłania jest wspólny dla aktualizacji repeatera i narzędzia OTAFIX.
+
 ### 0.38.1 — aktualizacja firmware: suwak prędkości wysyłania
 - Na ekranie aktualizacji firmware repeatera (funkcja testowa) suwak „Prędkość wysyłania” — 7 stopni, od „najwolniej”
   do „najszybciej”. Ustawia, po ilu pakietach telefon czeka na potwierdzenie bootloadera (PRN 1–30); domyślnie

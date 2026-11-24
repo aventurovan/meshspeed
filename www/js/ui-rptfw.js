@@ -6,7 +6,8 @@ import { R } from './radio.js';
 import { sess, cliAsk, cli, login, status, savedPassword } from './repeater.js';
 import { nodeCode } from './protocol.js';
 import { $, esc, nf, store, plural } from './util.js';
-import { FLASHER, boardInfo, dfuAvailable, loadManifest, fetchFirmware, scanDfu, startDfu, abortDfu, endDfu, keepAwake, platform } from './dfu.js';
+import { FLASHER, boardInfo, dfuAvailable, loadManifest, fetchFirmware, scanDfu, startDfu, abortDfu, endDfu, keepAwake, platform, PRN_NAMES, prnIdx, prnNow, setPrnIdx, speedHtml } from './dfu.js';
+import { otafixPreset } from './ui-otafix.js';
 
 let go = () => {}, toast = alert, current = () => '';
 export function initRptFw(o) { ({ go, toast, current } = o); }
@@ -178,22 +179,13 @@ function fail(e) {
   keepAwake(false);
   const s = F.steps.find((x) => x.st === 'run');
   // zerwane wysyłanie → następna próba o stopień wolniej (bootloader mógł nie nadążyć z zapisem)
-  F.slowed = false; if (s && s.k === 'send' && F.sending && prnIdx() > 0) { store.set('dfuSpeed', prnIdx() - 1); F.slowed = true; }
+  F.slowed = false; if (s && s.k === 'send' && F.sending && prnIdx() > 0) { setPrnIdx(prnIdx() - 1); F.slowed = true; }
   F.sending = false;
   if (s) { s.st = 'err'; s.note = e.message || String(e); }
   F.err = e.message || String(e);
   log('BŁĄD: ' + F.err);
   F.phase = 'error'; render();
 }
-
-/* ---------- prędkość wysyłania ----------
-   Nordic DFU nie ma ustawienia „KB/s”: tempo wyznacza PRN — po ilu pakietach (20 B) telefon czeka na potwierdzenie
-   bootloadera. Mniej = wolniej, ale pewniej (bootloader nadąża z zapisem do flash); ważne zwłaszcza na iPhonie. */
-const PRN_STEPS = [1, 2, 4, 8, 12, 20, 30], PRN_NAMES = ['najwolniej', 'bardzo ostrożnie', 'ostrożnie', 'spokojnie', 'standardowo', 'szybko', 'najszybciej'];
-const prnDefault = () => PRN_STEPS.indexOf(platform === 'ios' ? 12 : 8);
-const prnIdx = () => { const v = store.get('dfuSpeed', null); return Number.isInteger(v) && v >= 0 && v < PRN_STEPS.length ? v : prnDefault(); };
-const prnNow = () => PRN_STEPS[prnIdx()];
-const speedHtml = () => { const i = prnIdx(); return `<div class="card fw-speed"><div class="fw-sp-h"><span>Prędkość wysyłania</span><b id="fwSpV">${PRN_NAMES[i]}${i === prnDefault() ? ' (domyślnie)' : ''}</b></div><div class="um-rng"><small>wolno, pewnie</small><input class="range" type="range" id="fwSpeed" min="0" max="${PRN_STEPS.length - 1}" step="1" value="${i}" aria-label="Prędkość wysyłania"><small>szybko</small></div><small class="muted" id="fwSpN">potwierdzenie co ${PRN_STEPS[i]} ${plural(PRN_STEPS[i], 'pakiet', 'pakiety', 'pakietów')} · zwolnij, gdy wysyłanie się zrywa</small></div>`; };
 
 /* „Wznów”: repeater czeka w trybie aktualizacji (OTAFIX wraca do niego sam po nieudanej próbie) — szukamy i wysyłamy */
 async function resume() {
@@ -235,7 +227,8 @@ function render() {
   }
   if (F.phase === 'blocked') {
     const noOtafix = F.checks.some((x) => x.label === 'Bootloader OTAFIX' && !x.ok);
-    h.push(`<p class="banner">${noOtafix ? '<b>Bez bootloadera OTAFIX aktualizacja przez Bluetooth jest zablokowana.</b> Nieudana próba na zwykłym bootloaderze kończy się zdjęciem repeatera z masztu. Wgraj OTAFIX raz, przez kabel — we flasherze na meshcoresouth.pl.' : '<b>Aktualizacja niemożliwa.</b> Popraw punkty oznaczone ✕ i sprawdź ponownie.'}</p>
+    h.push(`<p class="banner">${noOtafix ? '<b>Bez bootloadera OTAFIX aktualizacja przez Bluetooth jest zablokowana.</b> Nieudana próba na zwykłym bootloaderze kończy się zdjęciem repeatera z masztu. Wgraj OTAFIX raz: przez kabel (flasher na meshcoresouth.pl) albo osobnym narzędziem „Bootloader OTAFIX (Bluetooth)” — z repeaterem na stole.' : '<b>Aktualizacja niemożliwa.</b> Popraw punkty oznaczone ✕ i sprawdź ponownie.'}</p>
+      ${noOtafix && boardInfo(F.info.board) ? '<button class="btn" id="fwOtafix">Otwórz narzędzie OTAFIX z tą płytką</button>' : ''}
       <button class="btn" id="fwRecheck">Sprawdź ponownie</button>`);
   }
   if (F.phase === 'ready') {
@@ -267,7 +260,7 @@ function render() {
 
 document.addEventListener('change', (e) => {
   if (!F) return;
-  if (e.target.id === 'fwSpeed') { store.set('dfuSpeed', +e.target.value); F.slowed = false; render(); }
+  if (e.target.id === 'fwSpeed') { setPrnIdx(+e.target.value); F.slowed = false; render(); }
   if (e.target.id === 'fwOk1') { F.ok1 = e.target.checked; render(); }
   if (e.target.id === 'fwOk2') { F.ok2 = e.target.checked; render(); }
   if (e.target.id === 'fwDev') { F.devId = e.target.value; pickFw(); render(); }
@@ -279,6 +272,7 @@ document.addEventListener('click', async (e) => {
   if (id === 'fwStart') run();
   if (id === 'fwRecheck') { F = Object.assign(reset(F.pk), { devId: F.devId, role: F.role }); render(); check(); }
   if (id === 'fwResume' || id === 'fwFind') resume();
+  if (id === 'fwOtafix') { const bi = boardInfo(F.info.board); otafixPreset(bi && bi.ids[0]); go('otafix'); }
   if (id === 'fwAbort' && confirm('Przerwać wysyłanie? Repeater z OTAFIX zostanie w trybie aktualizacji — potem „Wznów”.')) abortDfu();
   if (id === 'fwReboot') { try { await cli(F.pk, 'reboot'); toast('Wysłano restart'); } catch (err) { toast(err.message + ' — wyłącz i włącz repeater ręcznie'); } }
   const p = e.target.closest('[data-fwpick]');

@@ -83,6 +83,8 @@ public class MeshDfuPlugin extends Plugin {
                 .setPacketsReceiptNotificationsValue(call.getInt("prn", 8))
                 .setNumberOfRetries(2)
                 .setZip(Uri.fromFile(f));
+            // „bootloader”: paczka SoftDevice + bootloader (OTAFIX); domyślnie sama aplikacja
+            ini.setScope("bootloader".equals(call.getString("kind")) ? DfuServiceInitiator.SCOPE_SYSTEM_COMPONENTS : DfuServiceInitiator.SCOPE_APPLICATION);
             controller = ini.start(getContext(), DfuService.class);
             call.resolve();
         } catch (Exception e) {

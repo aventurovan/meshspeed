@@ -1,6 +1,6 @@
 {
   "name": "meshspeed",
-  "version": "0.38.1",
+  "version": "0.39.0",
   "private": true,
   "description": "MeshSpeed — aplikacja companion MeshCore (Capacitor, Android + iOS)",
   "scripts": {
@@ -16,7 +16,8 @@
     "@capacitor/ios": "^8.5.2",
     "@capacitor/local-notifications": "^8.3.1",
     "capacitor-secure-storage-plugin": "^0.13.0",
-    "meshspeed-dfu": "file:plugins/meshspeed-dfu"
+    "meshspeed-dfu": "file:plugins/meshspeed-dfu",
+    "meshspeed-usb": "file:plugins/meshspeed-usb"
   },
   "devDependencies": {
     "@capacitor/cli": "^8.5.2"

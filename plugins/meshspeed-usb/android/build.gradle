@@ -1,0 +1,27 @@
+// MeshSpeed: port szeregowy USB (CDC-ACM, CP210x, CH34x, FTDI) do wgrywania firmware kablem z telefonu
+buildscript {
+    repositories { google(); mavenCentral() }
+    dependencies { classpath 'com.android.tools.build:gradle:8.13.0' }
+}
+apply plugin: 'com.android.library'
+
+android {
+    namespace = "pl.meshcoresouth.meshspeed.usb"
+    compileSdk = project.hasProperty('compileSdkVersion') ? rootProject.ext.compileSdkVersion : 36
+    defaultConfig {
+        minSdkVersion project.hasProperty('minSdkVersion') ? rootProject.ext.minSdkVersion : 24
+        targetSdkVersion project.hasProperty('targetSdkVersion') ? rootProject.ext.targetSdkVersion : 36
+    }
+    lintOptions { abortOnError = false }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_21
+        targetCompatibility JavaVersion.VERSION_21
+    }
+}
+
+repositories { google(); mavenCentral(); maven { url 'https://jitpack.io' } }
+
+dependencies {
+    implementation project(':capacitor-android')
+    implementation 'com.github.mik3y:usb-serial-for-android:3.8.0'
+}

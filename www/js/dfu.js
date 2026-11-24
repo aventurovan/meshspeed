@@ -113,14 +113,45 @@ export async function scanDfu({ mac, otaName, ms = 20000, onSeen = () => {} } = 
   });
 }
 
+/* paczka bootloadera OTAFIX (SoftDevice + bootloader) z /flasher/otafix.json: suma SHA-256 i zawartość */
+export async function loadOtafix() {
+  const r = await fetch(FLASHER + 'otafix.json', { cache: 'no-store' });
+  if (!r.ok) throw new Error('lista bootloaderów OTAFIX niedostępna (HTTP ' + r.status + ')');
+  return r.json();
+}
+export async function fetchBootloader(b) {
+  if (!b || !b.zip) throw new Error('brak paczki bootloadera dla tej płytki');
+  const r = await fetch(FLASHER + b.zip, { cache: 'no-store' });
+  if (!r.ok) throw new Error('nie udało się pobrać bootloadera (HTTP ' + r.status + ')');
+  const buf = await r.arrayBuffer();
+  if (!b.zip_sha256) throw new Error('lista OTAFIX nie podaje sumy kontrolnej — przerwano');
+  if (crypto.subtle && (await sha256Hex(buf)) !== b.zip_sha256) throw new Error('plik bootloadera jest uszkodzony (zła suma SHA-256)');
+  const u8 = new Uint8Array(buf), names = zipNames(u8);
+  if (!names.includes('manifest.json') || !names.some((n) => n.endsWith('.dat'))) throw new Error('to nie jest paczka DFU nRF52');
+  return { size: u8.length, b64: toB64(u8), buf };
+}
+
+/* ---------- prędkość wysyłania ----------
+   Nordic DFU nie ma ustawienia „KB/s”: tempo wyznacza PRN — po ilu pakietach (20 B) telefon czeka na potwierdzenie
+   bootloadera. Mniej = wolniej, ale pewniej (bootloader nadąża z zapisem do flash); ważne zwłaszcza na iPhonie. */
+const PRN_STEPS = [1, 2, 4, 8, 12, 20, 30];
+export const PRN_NAMES = ['najwolniej', 'bardzo ostrożnie', 'ostrożnie', 'spokojnie', 'standardowo', 'szybko', 'najszybciej'];
+const prnDefault = () => PRN_STEPS.indexOf(PLATFORM === 'ios' ? 12 : 8);
+const lsGet = () => { try { return JSON.parse(localStorage.getItem('ms.dfuSpeed')); } catch { return null; } };
+export const prnIdx = () => { const v = lsGet(); return Number.isInteger(v) && v >= 0 && v < PRN_STEPS.length ? v : prnDefault(); };
+export const prnNow = () => PRN_STEPS[prnIdx()];
+export const setPrnIdx = (i) => { try { localStorage.setItem('ms.dfuSpeed', JSON.stringify(Math.max(0, Math.min(PRN_STEPS.length - 1, i | 0)))); } catch { /* */ } };
+const pl = (n) => (n === 1 ? 'pakiet' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? 'pakiety' : 'pakietów');
+export const speedHtml = (id = 'fwSpeed') => { const i = prnIdx(); return `<div class="card fw-speed"><div class="fw-sp-h"><span>Prędkość wysyłania</span><b id="${id}V">${PRN_NAMES[i]}${i === prnDefault() ? ' (domyślnie)' : ''}</b></div><div class="um-rng"><small>wolno, pewnie</small><input class="range" type="range" id="${id}" min="0" max="${PRN_STEPS.length - 1}" step="1" value="${i}" aria-label="Prędkość wysyłania"><small>szybko</small></div><small class="muted" id="${id}N">potwierdzenie co ${PRN_STEPS[i]} ${pl(PRN_STEPS[i])} · zwolnij, gdy wysyłanie się zrywa</small></div>`; };
+
 /* ---------- wgrywanie ---------- */
 let sub = null;
-export async function startDfu({ deviceId, name, b64, prn }, onEvent) {
-  if (MOCK()) return MOCK().start({ deviceId, name, b64, prn }, onEvent);
+export async function startDfu({ deviceId, name, b64, prn, kind = 'application' }, onEvent) {
+  if (MOCK()) return MOCK().start({ deviceId, name, b64, prn, kind }, onEvent);
   if (!Native) throw new Error('ta wersja aplikacji nie ma modułu aktualizacji');
   if (sub) { try { await sub.remove(); } catch { /* */ } }
   sub = await Native.addListener('dfu', onEvent);
-  await Native.start({ deviceId, name, zip: b64, prn: prn || (PLATFORM === 'android' ? 8 : 12) });
+  await Native.start({ deviceId, name, zip: b64, kind, prn: prn || (PLATFORM === 'android' ? 8 : 12) });
 }
 export async function abortDfu() {
   if (MOCK()) return MOCK().abort && MOCK().abort();

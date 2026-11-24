@@ -14,6 +14,8 @@ import { initMapperUi, renderMapper, leaveMapper } from './ui-mapper.js';
 import { initMapStat } from './ui-mapstat.js';
 import { initLosUi, renderLos } from './ui-los.js';
 import { initLosTools, renderZasieg, renderCotu, renderNowy } from './ui-lostools.js';
+import { initFwUsb, renderFwUsb } from './ui-fwusb.js';
+import { initOtafix, renderOtafix } from './ui-otafix.js';
 import { initDash, applyLayout, renderWidgets, renderEdit } from './dash.js';
 import { initTrackerUi, renderZrzut, checkOnMapper } from './ui-tracker.js';
 import { initRadioUi, renderRadio } from './ui-radio.js';
@@ -33,7 +35,7 @@ import { initMapCfg, renderUstMapper } from './ui-mapcfg.js';
 import { initWyglad, renderWyglad, wallName } from './ui-wyglad.js';
 import { initWifiUi, renderPairWifi, renderUstWifi, wifiShort } from './ui-wifi.js';
 
-export const VERSION = '0.38.1';
+export const VERSION = '0.39.0';
 
 /* ---------- ikony (jedna ścieżka SVG każda) ---------- */
 const I = {
@@ -106,6 +108,8 @@ function show(name, push = true) {
   if (name === 'ustinfo') renderUstInfo();
   if (name === 'zasieg') renderZasieg();
   if (name === 'cotu') renderCotu();
+  if (name === 'fwusb') renderFwUsb();
+  if (name === 'otafix') renderOtafix();
   if (name === 'nowyrpt') renderNowy();
 }
 initChatUi(show);
@@ -113,6 +117,8 @@ initExtraUi(show, (m) => toast(m));
 initToolsUi({ go: show, toast: (m) => toast(m), openAdvert: () => openSheet(), current: () => current });
 initRepeaterUi({ go: show, toast: (m) => toast(m), current: () => current });
 initRptFw({ go: show, toast: (m) => toast(m), current: () => current });
+initFwUsb({ go: show, toast: (m) => toast(m), current: () => current });
+initOtafix({ go: show, toast: (m) => toast(m), current: () => current });
 document.addEventListener('click', (e) => {
   if (e.target.id !== 'stTest') return;
   const on = !testFeatures();
@@ -328,7 +334,7 @@ function renderSettings() {
   $('stFw').textContent = (d && d.version) || '';
   $('stRpt').textContent = String((store.get('myRpt', []) || []).length || '');
   $('aboutRows').innerHTML = `<div class="r"><span class="k">Wersja MeshSpeed</span><span class="v">${VERSION}</span></div>`
-    + `<div class="r"><span class="k">Funkcje testowe<small>aktualizacja firmware repeatera przez Bluetooth</small></span><button class="switch" role="switch" aria-label="Funkcje testowe" id="stTest" aria-checked="${testFeatures()}"></button></div>`
+    + `<div class="r"><span class="k">Funkcje testowe<small>aktualizacja firmware repeatera przez Bluetooth, wgrywanie przez USB (Android), bootloader OTAFIX przez Bluetooth</small></span><button class="switch" role="switch" aria-label="Funkcje testowe" id="stTest" aria-checked="${testFeatures()}"></button></div>`
     + (ANDROID ? `<div class="r"><span class="k">Najnowsza na serwerze<small>${U.checked ? 'sprawdzono ' + new Date(U.checked).toLocaleString('pl-PL') : U.error || 'jeszcze nie sprawdzano'}</small></span><span class="v" style="color:${hasUpdate() ? 'var(--good)' : 'var(--muted)'}">${U.latest || '—'}</span></div>
       ${hasUpdate() ? '<button class="row-btn" data-upd-get style="color:var(--accent);font-weight:600">Pobierz nową wersję ' + U.latest + '</button>' : ''}
       <button class="row-btn" id="updCheck">Sprawdź aktualizację</button><button class="row-btn" data-upd-page>Strona z wersjami APK</button>`
