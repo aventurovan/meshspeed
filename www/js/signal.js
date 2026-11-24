@@ -28,7 +28,7 @@ export function beep() {
 export function buzz() {
   try {
     if (NATIVE) { const p = Cap.registerPlugin(Cap.getPlatform() === 'ios' ? 'MeshLive' : 'MeshCar'); p.haptic().catch(() => {}); setTimeout(() => p.haptic().catch(() => {}), 160); return; }
-    if (navigator.vibrate) navigator.vibrate([40, 80, 40]);
+    if (navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) navigator.vibrate([40, 80, 40]);
   } catch { /* brak wibracji */ }
 }
 const seen = new Set();
