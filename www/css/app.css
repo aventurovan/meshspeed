@@ -796,3 +796,8 @@ label.r input[type=checkbox] { width: 22px; height: 22px; accent-color: var(--ac
 .fu-b:last-child { border-bottom: 0; } .fu-b span { flex: 1; min-width: 0; overflow-wrap: anywhere; } .fu-b em { font: 500 11px var(--mono); font-style: normal; color: var(--muted); border: 1px solid var(--line2); border-radius: 6px; padding: 1px 6px; flex: none; } .fu-b.on { background: rgba(255, 159, 67, .16); }
 .fu-opts { display: flex; flex-direction: column; gap: 12px; } .fu-opts .check { align-items: flex-start; color: var(--text); flex-wrap: wrap; line-height: 1.35; } .fu-opts .check input { flex: none; margin: 0; } .fu-opts .check small { flex-basis: 100%; padding-left: 28px; font-size: 12px; color: var(--muted); }
 .fw-col .rows .r .v.mono { overflow-wrap: anywhere; text-align: right; } .fw-col select { max-width: 60%; min-width: 0; height: 40px; border-radius: 12px; border: 1px solid var(--line2); background: var(--field); color: var(--text); padding: 0 8px; font: inherit; font-size: 14px; }
+
+/* aplikacja, nie strona: tekstu nie zaznacza się przytrzymaniem (na iPhonie wyskakiwało systemowe „Kopiuj / Sprawdź / Tłumacz”
+   na oknie opcji wiadomości). Zaznaczać można tylko w polach do pisania, konsolach i dziennikach. */
+html, body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+input, textarea, select, [contenteditable], .cli, pre, .qr-link, .selectable { -webkit-user-select: text; user-select: text; }

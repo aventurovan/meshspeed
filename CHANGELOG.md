@@ -1,5 +1,10 @@
 # MeshSpeed — historia zmian
 
+### 0.39.1 — przytrzymanie wiadomości bez systemowego „Kopiuj / Sprawdź / Tłumacz”
+- iPhone: po przytrzymaniu wiadomości na oknie opcji nie wyskakuje już systemowy pasek zaznaczania tekstu.
+  Zaznaczanie tekstu przytrzymaniem jest wyłączone w całej aplikacji poza polami do pisania, konsolami i dziennikami;
+  tekst wiadomości kopiuje się przyciskiem „Kopiuj” w oknie opcji.
+
 ### 0.39.0 — funkcje testowe: firmware przez USB (Android) i bootloader OTAFIX przez Bluetooth
 Obie funkcje pojawiają się w Narzędzia → Moje urządzenia po włączeniu Ustawienia → O aplikacji → „Funkcje testowe”.
 - **Wgraj firmware (USB)** — tylko Android, kabel OTG. Krok 1: wybór płytki z listy flashera meshcoresouth.pl

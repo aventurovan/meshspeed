@@ -45,6 +45,19 @@ $('msgList').addEventListener('click', (e) => {
   }
 });
 
+/* iPhone potrafi zaznaczyć tekst pod przytrzymanym palcem mimo stylów — każde zaznaczenie poza polami do pisania,
+   konsolami i dziennikami jest od razu zdejmowane, więc systemowe „Kopiuj / Sprawdź / Tłumacz” się nie pokazuje */
+const SELECTABLE = 'input, textarea, [contenteditable], .cli, pre, .qr-link, .selectable';
+document.addEventListener('selectionchange', () => {
+  try {
+    const s = window.getSelection(); if (!s || s.isCollapsed || !s.rangeCount) return;
+    const ae = document.activeElement; if (ae && ae.matches && ae.matches('input, textarea, [contenteditable]')) return;
+    const n = s.anchorNode, el = n && (n.nodeType === 1 ? n : n.parentElement);
+    if (el && el.closest && el.closest(SELECTABLE)) return;
+    s.removeAllRanges();
+  } catch { /* nic */ }
+});
+
 /* Opcje wiadomości — po przytrzymaniu palcem (także na linku); zwykłe dotknięcie nic nie otwiera, link otwiera stronę. */
 const HOLD_MS = 450, HOLD_MOVE = 10;
 let hold = null, holdFired = 0;
