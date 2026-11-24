@@ -58,7 +58,11 @@ function drawRepeaters(m, sel, onPick) {
 }
 
 /* ================= LOS do repeatera ================= */
-let L1 = null, rpt = null, points = [], openIdx = -1;
+let L1 = null, rpt = null, points = [], openIdx = -1, pendLos = null, pendZs = null;
+/* wejście z karty kratki / repeatera na mapie Mappera: gotowy repeater (i punkt) */
+export function losPreset(rptId, pt) { pendLos = { rptId, pt }; }
+export function zasiegPreset(rptId) { pendZs = rptId; }
+const byId = (id) => repeaters().find((r) => r.id.slice(0, 8) === String(id).slice(0, 8));
 export function renderLos() {
   loadConfig();
   if (!L1) {
@@ -67,7 +71,15 @@ export function renderLos() {
     const h = H(); $('losH').value = h.h; $('losHr').value = h.hr;
   }
   setPanel('losPanel', store.get('losPanelOpen', true));
-  setTimeout(() => { L1.map.invalidateSize(); drawRepeaters(L1, rpt, pickRpt); }, 60);
+  setTimeout(() => {
+    L1.map.invalidateSize(); drawRepeaters(L1, rpt, pickRpt);
+    if (pendLos) {
+      const { rptId, pt } = pendLos, r = byId(rptId); pendLos = null;
+      if (!r) return toast('Ten repeater nie ma znanej pozycji');
+      points = []; openIdx = -1; L1.work.clearLayers(); pickRpt(r);
+      if (pt) { addPoint(pt.lat, pt.lon); L1.map.fitBounds(L.latLngBounds([[r.lat, r.lon], [pt.lat, pt.lon]]).pad(0.25), { maxZoom: 14 }); } else L1.map.setView([r.lat, r.lon], 11);
+    }
+  }, 60);
   renderLosPanel();
 }
 function pickRpt(r) {
@@ -147,7 +159,11 @@ export function renderZasieg() {
     const h = store.get('zsH', { h: 10, hr: 1.5 }); $('zsH').value = h.h; $('zsHr').value = h.hr;
   }
   setPanel('zsPanel', store.get('zsPanelOpen', true));
-  setTimeout(() => { L2.map.invalidateSize(); drawRepeaters(L2, center && center.id ? center : null, (r) => setCenter(r)); }, 60);
+  setTimeout(() => {
+    L2.map.invalidateSize();
+    if (pendZs) { const r = byId(pendZs); pendZs = null; if (r) { setCenter(r); L2.map.setView([r.lat, r.lon], 10); } else toast('Ten repeater nie ma znanej pozycji'); }
+    drawRepeaters(L2, center && center.id ? center : null, (r) => setCenter(r));
+  }, 60);
 }
 function setCenter(c) {
   center = c;

@@ -403,7 +403,7 @@ function finish(pd) {
   M.queue.push(...rows); save();
   M.last = { at: pd.at, pos: pd.pos, hits, n: pd.n };
   M.history.unshift(M.last); if (M.history.length > 30) M.history.length = 30;
-  M.points.push({ lat: pd.pos.lat, lon: pd.pos.lon, hit: hits.length > 0, best: hits[0] || null, hits });
+  M.points.push({ ts: Date.now(), lat: pd.pos.lat, lon: pd.pos.lon, hit: hits.length > 0, best: hits[0] || null, hits });
   if (M.points.length > 2000) M.points.shift();
   mapper.emit('ping', M.last);
   changed();

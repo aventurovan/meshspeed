@@ -1,5 +1,24 @@
 # MeshSpeed — historia zmian
 
+### 0.35.0 — Mapper, etap 3: mapa pomiarów jak w Mapperze SF6
+- Kratki: nowa tabela rozmiarów (4 m – 34 km, zależnie od zbliżenia) i suwak „Wielkość kratek” (−3…+3) z podpowiedzią,
+  ile metrów ma kratka przy bieżącym zbliżeniu. Kolor = najlepszy sygnał w kratce; szara = same pingi bez odpowiedzi.
+- Ustawienia mappera → Mapa: kolor kratek według SNR odbioru / SNR u repeatera / RSSI, pokazywanie miejsc bez
+  odpowiedzi, filtry (repeater — z obrysem zasięgu, profil pomiaru, okres: cały / 24 h / 7 dni / 30 dni), podkład
+  ciemny / jasny / standardowy, „Podążaj za moją pozycją”, legenda z liczbą pomiarów.
+- Na mapie jeden przycisk „Warstwy” zamiast dwóch: Repeatery, Nazwy repeaterów, Pomiary (kratki), Linie i obrysy
+  zasięgu, Mapa cieplna zasięgu (domyślnie wyłączona) i Repeatery SF8 z MeshCore Polska (domyślnie wyłączone).
+- Legenda nad paskiem mapowania; aktywne filtry widać nad legendą i wyłącza się je jednym dotknięciem.
+- Karta kratki (dotknij kratkę): najlepszy sygnał, pingi, braki odpowiedzi, repeatery słyszane w kratce z liczbą
+  pingów i odległością, kto i kiedy mierzył, „Linie do repeaterów”, „Profil terenu” (otwiera LOS z gotowym
+  repeaterem i punktem).
+- Karta repeatera (dotknij repeater): pingi, maksymalny i praktyczny zasięg, „Pokaż tylko ten repeater”, „Profil LOS
+  do repeatera” z mojej pozycji, „Pokaż najdalszy punkt”, „Zasięg LOS”, „Trace”; na mapie linie do miejsc, gdzie był
+  słyszany. „Statystyki RPT” dojdą w kolejnym etapie.
+- CAR RPT nie są pokazywane na mapie ani w kratkach.
+- Pomiary zostają w pamięci telefonu: po ponownym otwarciu mapa ma je od razu, a z serwera dociąga tylko nowsze
+  (odświeżanie co 30 s; po usunięciu danych przez moderatora pamięć odświeża się sama).
+
 ### 0.34.0 — Mapper, etap 2: okno LIVE, pasek mapowania, przełącznik widoków
 - Ekran mappera: u góry przełącznik Mapa / Log / Statystyki i przycisk ustawień (nie zasłania okna LIVE).
 - Okno LIVE na mapie w trzech stanach: belka z dwoma najlepszymi repeaterami ostatniego pingu, rozwinięta lista do

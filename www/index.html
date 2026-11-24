@@ -7,7 +7,7 @@
 <meta name="color-scheme" content="dark">
 <title>MeshSpeed</title>
 <link rel="stylesheet" href="vendor/leaflet.css">
-<link rel="stylesheet" href="css/app.css?v=0.34.0">
+<link rel="stylesheet" href="css/app.css?v=0.35.0">
 </head>
 <body>
 <div id="app">
@@ -554,7 +554,10 @@
     <div class="mp-view" id="mpvMap">
       <div class="map-wrap"><div class="map map-full" id="mapMap"></div>
         <div class="live" id="mpLive" hidden role="status" aria-live="polite"></div>
+        <div class="mp-layers" id="mpLayers" hidden role="dialog" aria-label="Warstwy mapy"></div>
+        <section class="mp-card" id="mpCard" hidden aria-label="Szczegóły z mapy"><div id="mpCardIn"></div></section>
         <section class="mapbar" id="mpBarB" aria-label="Pasek mapowania">
+          <div class="mp-leg" id="mpLegend" hidden></div>
           <div class="mb-h"><b>Mapper SF6</b><span class="mb-dots" id="mpDots"></span></div>
           <p class="warn-box" id="mpWarn" hidden></p>
           <div class="mb-row"><div class="mb-dial" id="mpDial"></div><span class="mb-state" id="mpState"></span><button class="btn primary big mb-btn" id="mpStart">Start</button></div>
@@ -592,9 +595,30 @@
         <p class="muted small">CAR RPT to repeatery w samochodach. Ich odpowiedzi nie trafiają do pomiarów, bo zmieniają miejsce.</p>
         <button class="row-btn" data-go="zrzut">Zrzut danych z trackera →</button>
       </div>
-      <div class="um-tab" id="umMapa" hidden><div class="card"><b>Ustawienia mapy — wkrótce</b><p class="muted small" style="margin:6px 0 0">Podkład, kolor punktów (SNR, SNR u repeatera, RSSI), filtry (repeater, profil, okres), wielkość kratek, legenda i warstwy dojdą w kolejnym etapie. Teraz kratki i repeatery włączasz przyciskami na mapie.</p></div></div>
+      <div class="um-tab" id="umMapa" hidden>
+        <span class="label">KRATKI</span>
+        <div class="card rows">
+          <div class="r um-slider"><span class="k">Wielkość kratek</span><b class="v" id="umHexV">standard</b><div class="um-rng"><small>gęste</small><input class="range" type="range" id="umHex" min="-3" max="3" step="1" value="0" aria-label="Wielkość kratek"><small>duże</small></div><small class="um-hint" id="umHexHint"></small></div>
+          <div class="r"><span class="k">Kolor kratek według</span><select id="umMetric" aria-label="Kolor kratek według"></select></div>
+          <div class="r"><span class="k">Pokaż miejsca bez odpowiedzi<small>szare kratki</small></span><button class="switch" role="switch" id="umMiss" aria-label="Pokaż miejsca bez odpowiedzi" aria-checked="true"></button></div>
+        </div>
+        <span class="label">FILTRY</span>
+        <div class="card rows">
+          <div class="r"><span class="k">Repeater<small>pokazuje też obrys jego zasięgu</small></span><select id="umRep" aria-label="Repeater"></select></div>
+          <div class="r"><span class="k">Profil pomiaru</span><select id="umProf" aria-label="Profil pomiaru"></select></div>
+          <div class="r"><span class="k">Okres</span><select id="umDays" aria-label="Okres"></select></div>
+        </div>
+        <span class="label">MAPA</span>
+        <div class="card rows">
+          <div class="r um-base"><span class="k">Podkład</span><div class="seg" id="umBase" role="radiogroup" aria-label="Podkład mapy"><button data-b="dark" role="radio">Ciemny</button><button data-b="light" role="radio">Jasny</button><button data-b="std" role="radio">Standardowy</button></div></div>
+          <div class="r"><span class="k">Podążaj za moją pozycją<small>po przesunięciu mapy palcem wraca po 15 s</small></span><button class="switch" role="switch" id="umFollow" aria-label="Podążaj za moją pozycją" aria-checked="true"></button></div>
+        </div>
+        <span class="label" id="umLegT">LEGENDA</span>
+        <div class="card um-leg"><b id="umLegN"></b><div class="lg-b" id="umLegB"></div><div class="lg-t"><span id="umLegMin"></span><span id="umLegMax"></span></div><p class="muted small" style="margin:0">Kolor kratki to najlepszy sygnał w tym miejscu. Szara kratka oznacza same pingi bez odpowiedzi.</p></div>
+        <button class="row-btn" id="umCacheClr">Wyczyść pomiary zapisane w telefonie<small>mapa pobierze je z serwera od nowa</small></button>
+      </div>
       <div class="um-tab" id="umKonto" hidden><div class="card rows" id="umAcct"></div><p class="muted small">Konto mappera to klucz publiczny Twojego radia, a nick to nazwa radia. Nick jest widoczny przy pomiarach na mapie i w rankingach.</p></div>
-      <div class="um-tab" id="umInstr" hidden><div class="card"><b>Jak mapować</b><p class="muted small" style="margin:6px 0 10px">Połącz radio z presetem SF6, wejdź w Mapper i naciśnij Start. Aplikacja co kilkanaście sekund pyta repeatery w okolicy i zapisuje, które odpowiedziały i z jakim sygnałem — brak odpowiedzi też jest zapisywany. Kolor kratki to najlepszy sygnał w tym miejscu: od czerwonego (słabo) do niebieskiego (mocno), szara oznacza brak odpowiedzi.</p><button class="btn" id="umInstrOpen">Otwórz pełną instrukcję</button></div></div>
+      <div class="um-tab" id="umInstr" hidden><div class="card"><b>Jak mapować</b><p class="muted small" style="margin:6px 0 10px">Połącz radio z presetem SF6, wejdź w Mapper i naciśnij Start. Aplikacja co kilkanaście sekund pyta repeatery w okolicy i zapisuje, które odpowiedziały i z jakim sygnałem — brak odpowiedzi też jest zapisywany. Kolor kratki to najlepszy sygnał w tym miejscu: od czerwonego (słabo) do niebieskiego (mocno), szara oznacza brak odpowiedzi. Dotknij kratkę albo repeater na mapie, żeby zobaczyć szczegóły; przycisk Warstwy włącza mapę cieplną i repeatery SF8, a wielkość kratek, kolory i filtry ustawisz w zakładce Mapa.</p><button class="btn" id="umInstrOpen">Otwórz pełną instrukcję</button></div></div>
     </div>
   </section>
 
@@ -768,6 +792,6 @@
 <script src="vendor/bluetooth-le.js"></script>
 <script src="vendor/leaflet.js"></script>
 <script src="vendor/qrcode.js"></script>
-<script type="module" src="js/app.js?v=0.34.0"></script>
+<script type="module" src="js/app.js?v=0.35.0"></script>
 </body>
 </html>

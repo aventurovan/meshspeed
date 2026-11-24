@@ -1,8 +1,10 @@
-/* MeshSpeed — ekran Mapper SF6 (etap 4). */
+/* MeshSpeed — ekran Mapper SF6: mapa pomiarów (kratki, warstwy, legenda, karty kratki i repeatera), okno LIVE, pasek mapowania. */
 import { R } from './radio.js';
-import { mapper, M, mapCfg, INTERVALS, effInterval, presetIssue, start, stopTap, setInterval_, loadConfig, ensureAccount, repName, repPos, pending, API, gpsSource, setGpsSource, previewGps, keepScreen } from './mapper.js';
+import { mapper, M, mapCfg, INTERVALS, effInterval, presetIssue, start, stopTap, setInterval_, loadConfig, ensureAccount, repName, repPos, pending, isCar, myPos, gpsSource, setGpsSource, previewGps, keepScreen } from './mapper.js';
 import { addLocate } from './maploc.js';
 import { renderLogView } from './ui-mapcfg.js';
+import { losPreset, zasiegPreset } from './ui-los.js';
+import { P, D, mapData, viewCfg, setViewCfg, setLayer, LAYER_DEFS, PROFS, PERIODS, STOPS, MISS_COLOR, h2rgb, colorAt, colorFor, metric, hexSize, hexKey, hexCenter, hexRing, filtered, pointsFor, sessionRows, userNick, heardIds, convexHull, areaKm2, distM, covHeatCells, loadPoints, SF8, loadSf8 } from './mapdata.js';
 import { $, esc, nf, fmtDist, distBearing, store } from './util.js';
 import { darkTiles } from './util.js';
 
@@ -14,119 +16,311 @@ $('mpInt').addEventListener('change', () => setInterval_(+$('mpInt').value));
 $('mpGps').addEventListener('change', () => setGpsSource($('mpGps').value));
 export function leaveMapper() { previewGps(false); }
 
-let rptLayer = null;
-let map = null, layer = null, me = null, lines = null, configured = false, follow = true, tiles = null, canvas = null, hexLayer = null, base = 'dark';
+let map = null, me = null, lines = null, configured = false, follow = true, tiles = null, canvas = null, rptSvg = null, meSvg = null;
+let hexLayer = null, rptLayer = null, linkLayer = null, covLayer = null, heatLayer = null, sf8Layer = null;
+const snrColor = (v) => colorFor(v, 'snr'); // okno LIVE i linie pingu: zawsze SNR odbioru
+const CELLS = new Map();
+const sel = { cell: null, rep: null, linksOn: true }; // otwarta karta: kratka („q:r@rozmiar”) albo repeater (id)
+const ll = (r) => (r && r.lat != null && (Math.abs(r.lat) > 1e-4 || Math.abs(r.lon) > 1e-4) ? [r.lat, r.lon] : null);
+const rpos = (id) => ll(repPos(id));
+const short = (id) => `${id.slice(0, 4)} ${id.slice(4, 8)}`.toUpperCase();
+const sgnU = (v, m) => `${v > 0 ? '+' : ''}${nf(v, m === 'rssi' ? 0 : 1)}`.replace('-', '−');
+const plPing = (n) => (n === 1 ? 'ping' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? 'pingi' : 'pingów');
+const ago = (ts) => { const s = Date.now() / 1000 - ts; return s < 90 ? 'przed chwilą' : s < 3600 ? `${Math.round(s / 60)} min temu` : s < 86400 ? `${Math.round(s / 3600)} godz. temu` : new Date(ts * 1000).toLocaleDateString('pl-PL'); };
+const linkColor = () => (viewCfg().basemap === 'dark' ? '#38bdf8' : '#0284c7');
 
-/* ---------- pomiary z bazy Mappera SF6 jako kratki sześciokątne (jak w Mapperze SF6) ---------- */
-const P = { ID: 0, TS: 1, LAT: 2, LON: 3, RPT: 4, SNR: 5, USNR: 6, RSSI: 7, USER: 8 };
-const PTS = [], USERS = new Map(); let lastId = 0, loading = false, loadedAt = 0;
-const STOPS = ['#b2182b', '#ef8a3c', '#f2d15c', '#5fb49c', '#1b6ca8'];
-const h2rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
-function colorAt(x) {
-  x = Math.max(0, Math.min(1, x)) * (STOPS.length - 1);
-  const i = Math.min(STOPS.length - 2, Math.floor(x)), f = x - i, a = h2rgb(STOPS[i]), b = h2rgb(STOPS[i + 1]);
-  return '#' + a.map((v, k) => Math.round(v + (b[k] - v) * f).toString(16).padStart(2, '0')).join('');
-}
-const snrColor = (v) => colorAt((v + 8) / 20); // skala SNR −8…12 dB jak w Mapperze SF6
-const HEX0 = { lat: 50, lon: 19 }, HEX_KX = 111320 * Math.cos(50 * Math.PI / 180), HEX_KY = 110574, SQ3 = Math.sqrt(3);
-const hexSize = (z) => (z >= 17 ? 18 : z >= 16 ? 28 : z >= 15 ? 45 : z >= 14 ? 75 : z >= 13 ? 130 : z >= 12 ? 230 : z >= 11 ? 420 : z >= 10 ? 750 : 1400);
-function hexKey(lat, lon, sz) {
-  const x = (lon - HEX0.lon) * HEX_KX, y = (lat - HEX0.lat) * HEX_KY;
-  const q = (SQ3 / 3 * x - y / 3) / sz, r = (2 / 3 * y) / sz, s3 = -q - r;
-  let rq = Math.round(q), rr = Math.round(r); const rs = Math.round(s3);
-  const dq = Math.abs(rq - q), dr = Math.abs(rr - r), ds = Math.abs(rs - s3);
-  if (dq > dr && dq > ds) rq = -rr - rs; else if (dr > ds) rr = -rq - rs;
-  return [rq, rr];
-}
-function hexCenter(q, r, sz) { const x = sz * SQ3 * (q + r / 2), y = sz * 1.5 * r; return [HEX0.lat + y / HEX_KY, HEX0.lon + x / HEX_KX]; }
-function hexRing(q, r, sz) {
-  const [la, lo] = hexCenter(q, r, sz), out = [];
-  for (let i = 0; i < 6; i++) { const a = Math.PI / 180 * (60 * i - 30); out.push([la + sz * Math.sin(a) / HEX_KY, lo + sz * Math.cos(a) / HEX_KX]); }
-  return out;
-}
-async function loadPoints() {
-  if (loading || Date.now() - loadedAt < 60000) return;
-  loading = true;
-  try {
-    for (let n = 0; n < 50; n++) {
-      const j = await (await fetch(`${API}?action=points&since=${lastId}&limit=20000`)).json();
-      if (!j.ok) break;
-      for (const [id, nick] of Object.entries(j.users || {})) USERS.set(Number(id), nick);
-      for (const p of j.points) PTS.push(p);
-      if (j.last > lastId) lastId = j.last;
-      if (!j.more) break;
-    }
-    loadedAt = Date.now();
-  } catch { /* bez sieci — tylko pomiary z tej sesji */ }
-  loading = false;
-  scheduleHex();
-}
+/* ---------- pomiary jako kratki sześciokątne: kolor = najlepszy sygnał w kratce, szara = same braki odpowiedzi ---------- */
 let hexT = 0;
-const scheduleHex = () => { clearTimeout(hexT); hexT = setTimeout(drawHex, 120); };
-function drawHex() {
+const scheduleHex = () => { clearTimeout(hexT); hexT = setTimeout(drawAll, 120); };
+function rowsNow() {
+  const c = viewCfg(), srv = c.layers.data;
+  const sess = sessionRows(srv).filter((p) => !c.rep || p[P.RPT] === c.rep);
+  return srv ? filtered().concat(sess) : sess; // warstwa pomiarów wyłączona = zostają tylko pingi bieżącej sesji
+}
+function drawAll() {
   if (!map || current() !== 'mapper') return;
-  hexLayer.clearLayers();
-  const sz = hexSize(map.getZoom()), view = map.getBounds().pad(0.2), cells = new Map();
-  const add = (lat, lon, rpt, snr, ts, who) => {
-    if (!view.contains([lat, lon])) return;
-    const [q, r] = hexKey(lat, lon, sz), k = q + ':' + r;
-    let c = cells.get(k); if (!c) cells.set(k, c = { q, r, n: 0, hits: 0, miss: 0, best: null, reps: new Map(), last: 0, who: new Set() });
-    c.n++; c.last = Math.max(c.last, ts); if (who) c.who.add(who);
-    if (rpt) { c.hits++; if (c.best === null || snr > c.best) c.best = snr; const e = c.reps.get(rpt); if (!e || snr > e) c.reps.set(rpt, snr); } else c.miss++;
-  };
-  // kratki z bieżącej sesji zawsze; przełącznik kratek dokłada wszystkie z bazy (start mapowania go wyłącza, stop włącza — można zmienić w trakcie)
-  if (store.get('mapHex', true)) for (const p of PTS) add(p[P.LAT], p[P.LON], p[P.RPT], p[P.SNR], p[P.TS], USERS.get(p[P.USER]));
-  for (const p of M.points) { if (p.hits.length) p.hits.forEach((h) => add(p.lat, p.lon, h.id, h.dn, Date.now() / 1000, M.nick)); else add(p.lat, p.lon, null, null, Date.now() / 1000, M.nick); }
-  for (const c of [...cells.values()].sort((a, b) => (a.best ?? -1e9) - (b.best ?? -1e9))) {
-    const style = c.best === null ? { renderer: canvas, stroke: false, fillColor: '#8a99a3', fillOpacity: 0.3 }
-      : { renderer: canvas, color: '#fff', weight: 0.6, opacity: 0.7, fillColor: snrColor(c.best), fillOpacity: c.hits > 1 ? 0.8 : 0.6 };
-    const reps = [...c.reps.entries()].sort((a, b) => b[1] - a[1]);
-    L.polygon(hexRing(c.q, c.r, sz), style).bindPopup(
-      (c.best === null ? '<b>Brak odpowiedzi w tej kratce</b>' : `<b style="color:${snrColor(c.best)}">Najlepszy sygnał: ${nf(c.best, 1)} dB</b>`)
-      + `<br>${c.n} ${c.n === 1 ? 'ping' : 'pingów'} · ${c.hits} z odpowiedzią · ${c.miss} bez`
-      + reps.slice(0, 8).map(([id, s]) => `<br>${esc(repName(id))}: ${nf(s, 1)} dB`).join('')
-      + `<br><small>ostatni: ${new Date(c.last * 1000).toLocaleString('pl-PL')}${c.who.size ? ' · ' + esc([...c.who].slice(0, 3).join(', ')) : ''}</small>`).addTo(hexLayer);
+  const c = viewCfg(), m = metric(), z = map.getZoom(), rows = rowsNow();
+  D.zoom = z;
+  hexLayer.clearLayers(); covLayer.clearLayers(); CELLS.clear();
+  const sz = hexSize(z), view = map.getBounds().pad(0.2);
+  const edge = sz / (156543 * Math.cos(map.getCenter().lat * Math.PI / 180) / 2 ** z) >= 7; // obwódka tylko gdy kratka jest duża na ekranie
+  for (const p of rows) {
+    if (!view.contains([p[P.LAT], p[P.LON]])) continue;
+    const miss = p[P.RPT] === null, hit = !miss && p[m.key] != null;
+    if (!hit && !(miss && c.showMiss)) continue;
+    const [q, r] = hexKey(p[P.LAT], p[P.LON], sz), k = q + ':' + r;
+    let cell = CELLS.get(k); if (!cell) CELLS.set(k, cell = { k, q, r, sz, pts: [], best: null, hits: 0, miss: 0 });
+    cell.pts.push(p);
+    if (hit) { cell.hits++; if (cell.best === null || p[m.key] > cell.best) cell.best = p[m.key]; } else cell.miss++;
+  }
+  if (!sel.rep) { // karta repeatera pokazuje tylko jego punkty i linie
+    for (const cell of [...CELLS.values()].sort((a, b) => (a.best ?? -1e9) - (b.best ?? -1e9))) { // mocniejsze na wierzchu
+      const isSel = sel.cell === cell.k + '@' + sz, dim = sel.cell && !isSel && sel.linksOn;
+      const style = cell.best === null
+        ? { renderer: canvas, stroke: isSel, color: '#fff', weight: 2.5, fillColor: MISS_COLOR, fillOpacity: dim ? 0.14 : edge ? 0.3 : 0.45 }
+        : { renderer: canvas, stroke: isSel || edge, color: '#fff', weight: isSel ? 2.5 : 0.6, opacity: isSel ? 1 : dim ? 0.25 : 0.7, fillColor: colorFor(cell.best), fillOpacity: dim ? 0.22 : cell.hits > 1 ? 0.8 : 0.6 };
+      L.polygon(hexRing(cell.q, cell.r, sz), style).on('click', (e) => { L.DomEvent.stopPropagation(e); openCell(cell); }).addTo(hexLayer);
+    }
+    if (c.rep && c.layers.links) { const cov = coverageOf(c.rep); if (cov) cov.layer.addTo(covLayer); }
+  }
+  drawHeat(rows);
+  drawLegend(rows.length);
+}
+
+/* obrys zasięgu repeatera z pomiarów: otoczka wypukła bez 5% najdalszych punktów (odsiewa błędy GPS); za mało punktów → koło */
+function coverageOf(id) {
+  const rp = rpos(id), pts = pointsFor(id);
+  if (!rp || !pts.length) return null;
+  const ds = pts.map((q) => distM(rp, [q[P.LAT], q[P.LON]]));
+  let keep = pts.map((q, i) => [q, ds[i]]);
+  if (keep.length >= 20) { const sorted = ds.slice().sort((x, y) => x - y), lim = sorted[Math.floor(sorted.length * 0.95) - 1]; keep = keep.filter(([, d]) => d <= lim); }
+  const uniq = new Map();
+  for (const [q] of keep) uniq.set(q[P.LON].toFixed(5) + ',' + q[P.LAT].toFixed(5), [q[P.LON], q[P.LAT]]);
+  uniq.set(rp[1].toFixed(5) + ',' + rp[0].toFixed(5), [rp[1], rp[0]]);
+  const style = { renderer: canvas, color: '#a78bfa', weight: 3, opacity: 0.95, dashArray: '9 6', fillColor: '#a78bfa', fillOpacity: 0.14, interactive: false };
+  const hull = convexHull([...uniq.values()]);
+  if (hull.length >= 3) { const pl = hull.map(([lo, la]) => [la, lo]), km2 = areaKm2(pl); if (km2 > 0.001) return { layer: L.polygon(pl, style), km2 }; }
+  const r = Math.max(100, ...ds);
+  return { layer: L.circle(rp, { ...style, radius: r }), km2: Math.PI * (r / 1000) ** 2 };
+}
+
+/* mapa cieplna zasięgu: gładkie pole z median kratek (jądro Gaussa ok. 1,6 kratki), liczone w obniżonej rozdzielczości */
+function drawHeat(rows) {
+  heatLayer.clearLayers();
+  if (!viewCfg().layers.covheat || !map.getSize().x) return;
+  const z = map.getZoom(), cellM = z >= 15 ? 100 : z >= 12 ? 200 : 400, b = map.getBounds(), size = map.getSize();
+  const cells = covHeatCells(rows, b, cellM, metric());
+  if (!cells.length) return;
+  const F = 3, W = Math.ceil(size.x / F), H = Math.ceil(size.y / F);
+  const sw = new Float32Array(W * H), sv = new Float32Array(W * H), sc = new Float32Array(W * H), sm = new Float32Array(W * H);
+  const p0 = map.latLngToContainerPoint([cells[0].la1, cells[0].lo1]), p1 = map.latLngToContainerPoint([cells[0].la2, cells[0].lo2]);
+  const cellG = Math.max(0.6, Math.abs(p1.x - p0.x) / F), sig = Math.max(0.9, cellG * 0.75), s2 = 2 * sig * sig, R0 = Math.ceil(sig * 2.2);
+  for (const c of cells) {
+    const q = map.latLngToContainerPoint([(c.la1 + c.la2) / 2, (c.lo1 + c.lo2) / 2]), cx = q.x / F, cy = q.y / F;
+    if (cx < -R0 || cy < -R0 || cx > W + R0 || cy > H + R0) continue;
+    for (let y = Math.max(0, Math.floor(cy - R0)); y <= Math.min(H - 1, Math.ceil(cy + R0)); y++) for (let x = Math.max(0, Math.floor(cx - R0)); x <= Math.min(W - 1, Math.ceil(cx + R0)); x++) {
+      const dx = x + 0.5 - cx, dy = y + 0.5 - cy, k = Math.exp(-(dx * dx + dy * dy) / s2);
+      if (k < 0.03) continue; const i = y * W + x;
+      if (c.med == null) sm[i] += k * c.miss / (c.miss + 1); else { sw[i] += k; sv[i] += k * c.med; sc[i] += k * c.conf; }
+    }
+  }
+  try {
+    const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    const ctx = cv.getContext('2d'), img = ctx.createImageData(W, H), lut = [];
+    for (let i = 0; i <= 100; i++) lut.push(h2rgb(colorAt(i / 100)));
+    for (let i = 0; i < W * H; i++) {
+      const w = sw[i]; if (w < 0.06) continue;
+      const cov = Math.min(1, w / 0.9), conf = sc[i] / w, quiet = w / (w + sm[i]), a = cov * (0.3 + 0.55 * conf) * quiet; if (a < 0.04) continue;
+      const col = lut[Math.round(sv[i] / w * 100)], o = i * 4;
+      img.data[o] = col[0]; img.data[o + 1] = col[1]; img.data[o + 2] = col[2]; img.data[o + 3] = Math.round(a * 230);
+    }
+    ctx.putImageData(img, 0, 0);
+    L.imageOverlay(cv.toDataURL(), b, { pane: 'covHeat', interactive: false, className: 'covheat' }).addTo(heatLayer);
+  } catch { /* brak płótna — bez mapy cieplnej */ }
+}
+
+/* ---------- linie punkt ↔ repeater ---------- */
+function clearLinks() { linkLayer.clearLayers(); }
+function showLinks(from, ids) {
+  linkLayer.clearLayers();
+  const light = viewCfg().basemap !== 'dark';
+  for (const id of ids) {
+    const rp = rpos(id); if (!rp) continue;
+    if (light) L.polyline([from, rp], { renderer: canvas, color: '#fff', weight: 7, opacity: 0.85, interactive: false }).addTo(linkLayer);
+    L.polyline([from, rp], { renderer: canvas, color: linkColor(), weight: 4, opacity: 1, dashArray: '10 7', interactive: false })
+      .bindTooltip(fmtDist(distM(from, rp)), { permanent: true, direction: 'center', className: 'map-label' }).addTo(linkLayer);
   }
 }
-const col = (snr) => snrColor(snr);
+const pointPopup = (p) => `<b>${esc(repName(p[P.RPT]))}</b><br>SNR odbioru: ${sgnU(p[P.SNR])} dB<br>SNR u repeatera: ${p[P.USNR] == null ? '—' : sgnU(p[P.USNR])} dB<br>RSSI: ${p[P.RSSI] == null ? '—' : sgnU(p[P.RSSI], 'rssi')} dBm<br>${new Date(p[P.TS] * 1000).toLocaleString('pl-PL')}<br>${esc(userNick(p[P.USER]))}`;
+/* przerywane linie od repeatera do miejsc, gdzie był słyszany (w kolorze sygnału) + kropki na końcach */
+function showHeard(id) {
+  clearLinks();
+  const rp = rpos(id), pts = pointsFor(id);
+  if (!rp || !pts.length) return;
+  const light = viewCfg().basemap !== 'dark', ds = pts.map((q) => distM(rp, [q[P.LAT], q[P.LON]]));
+  let far = 0; ds.forEach((d, i) => { if (d > ds[far]) far = i; });
+  const byCol = new Map(), step = Math.ceil(pts.length / 1500);
+  pts.forEach((q, i) => { if (i % step) return; const c = snrColor(q[P.SNR]); if (!byCol.has(c)) byCol.set(c, []); byCol.get(c).push([rp, [q[P.LAT], q[P.LON]]]); });
+  if (light) L.polyline([...byCol.values()].flat(), { renderer: canvas, color: '#fff', weight: 5.2, opacity: 0.7, interactive: false }).addTo(linkLayer);
+  for (const [c, ss] of byCol) L.polyline(ss, { renderer: canvas, color: c, weight: 2.8, opacity: 0.95, dashArray: '6 5', interactive: false }).addTo(linkLayer);
+  const step2 = Math.ceil(pts.length / 2500);
+  pts.forEach((q, i) => {
+    if (i % step2) return;
+    L.circleMarker([q[P.LAT], q[P.LON]], { renderer: canvas, radius: 3.5, weight: 1, color: light ? '#0f2a3a' : '#fff', opacity: 0.8, fillColor: snrColor(q[P.SNR]), fillOpacity: 1, bubblingMouseEvents: false }).bindPopup(() => pointPopup(q)).addTo(linkLayer);
+  });
+  L.polyline([rp, [pts[far][P.LAT], pts[far][P.LON]]], { renderer: canvas, color: linkColor(), weight: 2.8, opacity: 0.95, dashArray: '8 7', interactive: false })
+    .bindTooltip(`najdalej ${fmtDist(ds[far])}`, { permanent: true, direction: 'center', className: 'map-label' }).addTo(linkLayer);
+}
+function fitVisible(b, maxZoom) {
+  if (!b.isValid()) return;
+  const lv = $('mpLive'), card = $('mpCard'), bar = $('mpBarB');
+  const top = lv && !lv.hidden ? lv.offsetTop + lv.offsetHeight : 0, bottom = !card.hidden ? card.offsetHeight + 12 : bar ? bar.offsetHeight + 12 : 0;
+  map.fitBounds(b, { paddingTopLeft: [24, top + 24], paddingBottomRight: [64, bottom + 24], maxZoom });
+}
 
-/* warstwa repeaterów: baza MeshCore Południe + kontakty radia z pozycją; nazwy od przybliżenia 11 */
+/* ---------- repeatery: baza MeshCore Południe + kontakty radia; CAR RPT nie są pokazywane ---------- */
+function repList() {
+  const out = new Map();
+  for (const r of M.reps.values()) if (ll(r)) out.set(r.id.slice(0, 8), { id: r.id, name: r.name || r.id.slice(0, 4).toUpperCase(), pos: ll(r) });
+  for (const c of R.contacts.values()) if (c.type === 2 && ll(c) && !out.has(c.pubKey.slice(0, 8))) out.set(c.pubKey.slice(0, 8), { id: c.pubKey.slice(0, 16), name: c.name, pos: ll(c) });
+  return [...out.values()].filter((r) => !isCar(r.id));
+}
 function drawRpt() {
   if (!map || !rptLayer) return;
   rptLayer.clearLayers();
-  const labels = map.getZoom() >= 11, seen = new Set();
-  const add = (id, name, lat, lon) => {
-    if (seen.has(id) || lat == null) return; seen.add(id);
-    const m = L.circleMarker([lat, lon], { pane: 'rpt', radius: 6, color: '#0E1512', weight: 2, fillColor: '#F0F3F1', fillOpacity: 1 }).bindPopup(`<b>${esc(name)}</b><br>${id.slice(0, 4).toUpperCase()} · repeater`).addTo(rptLayer);
-    if (labels) m.bindTooltip(esc(name), { permanent: true, direction: 'right', offset: [6, 0], className: 'map-label' });
-  };
-  for (const r of M.reps.values()) add(r.id.slice(0, 8), r.name || r.id.slice(0, 4).toUpperCase(), r.lat, r.lon);
-  for (const c of R.contacts.values()) if (c.type === 2 && (c.lat || c.lon)) add(c.pubKey.slice(0, 8), c.name, c.lat, c.lon);
+  const c = viewCfg(), labels = c.layers.names && map.getZoom() >= 11;
+  for (const r of repList()) {
+    if (c.rep && !r.id.startsWith(c.rep.slice(0, 8))) continue; // filtr „Repeater”: tylko wybrany
+    const on = sel.rep && r.id.startsWith(sel.rep.slice(0, 8));
+    const mk = L.circleMarker(r.pos, { renderer: rptSvg, radius: on ? 8 : 6, color: on ? '#F0F3F1' : '#0E1512', weight: 2, fillColor: on ? '#FF9F43' : '#F0F3F1', fillOpacity: 1 }).addTo(rptLayer);
+    if (labels || on) mk.bindTooltip(esc(r.name), { permanent: true, direction: 'right', offset: [6, 0], className: 'map-label' });
+    const open = (e) => { L.DomEvent.stop(e); openRep(r.id); };
+    mk.on('click', open);
+    L.circleMarker(r.pos, { renderer: rptSvg, radius: 18, stroke: false, fillOpacity: 0, fillColor: '#000' }).on('click', open).addTo(rptLayer); // większe pole dotyku
+  }
 }
-mapper.on('change', () => { if (rptLayer && !rptLayer.getLayers().length && M.reps.size) drawRpt(); });
+function drawSf8() {
+  sf8Layer.clearLayers();
+  for (const n of SF8.nodes) {
+    const std = Math.abs((n.f || 0) - 869.618) < 0.01 && Math.abs((n.bw || 0) - 62.5) < 0.1;
+    L.circleMarker([n.lat, n.lon], { renderer: canvas, radius: 5, weight: 2, color: '#a78bfa', fillColor: std ? '#c4b5fd' : '#fff', fillOpacity: 0.95, bubblingMouseEvents: false })
+      .bindPopup(`<b>${esc(n.name || 'repeater')}</b><br>sieć SF8 · MeshCore Polska<br>${n.f ? nf(n.f, 3) + ' MHz' : '—'} · BW ${n.bw != null ? nf(n.bw, n.bw % 1 ? 1 : 0) : '—'} · SF8<br>klucz ${esc(String(n.id || '').slice(0, 8).toUpperCase())}${n.la > 0 ? ` · ostatni advert ${new Date(n.la * 1000).toLocaleDateString('pl-PL')}` : ''}`).addTo(sf8Layer);
+  }
+}
+
+/* ---------- warstwy, podkład, legenda ---------- */
+function applyView() {
+  if (!map) return;
+  const c = viewCfg(), L0 = c.layers, set = (lg, on) => { if (on && !map.hasLayer(lg)) lg.addTo(map); else if (!on && map.hasLayer(lg)) map.removeLayer(lg); };
+  set(rptLayer, L0.rep); set(linkLayer, L0.links); set(lines, L0.links); set(covLayer, L0.links); set(heatLayer, L0.covheat); set(sf8Layer, L0.sf8);
+  if (L0.sf8 && !SF8.loaded && !SF8.loading) loadSf8();
+  const el = map.getContainer();
+  for (const b of ['dark', 'light', 'std']) el.classList.toggle('base-' + b, c.basemap === b);
+  const btn = $('mpLayBtn'); if (btn) btn.classList.toggle('on', !$('mpLayers').hidden);
+  drawRpt(); drawLayers(); scheduleHex();
+}
+function drawLayers() {
+  const box = $('mpLayers'); if (!box || box.hidden) return;
+  const c = viewCfg();
+  box.innerHTML = '<b>Warstwy</b>' + LAYER_DEFS.map(([k, name]) => `<div class="ly-r"><span>${name}${k === 'sf8' ? `<small>${esc(c.layers.sf8 && SF8.status ? SF8.status : 'MeshCore Polska')}</small>` : ''}</span><button class="switch" role="switch" aria-label="${name}" aria-checked="${!!c.layers[k]}" data-ly="${k}"${k === 'names' && !c.layers.rep ? ' disabled' : ''}></button></div>`).join('');
+}
+function drawLegend(n) {
+  const el = $('mpLegend'); if (!el) return;
+  const c = viewCfg(), m = metric(), f = [];
+  if (c.rep) f.push(repName(c.rep)); if (c.prof) f.push((PROFS.find((x) => x[0] === c.prof) || [])[1]); if (+c.days) f.push((PERIODS.find((x) => x[0] === +c.days) || [])[1]);
+  el.hidden = !$('mpCard').hidden || !(n || f.length);
+  el.innerHTML = (f.length ? `<button class="lg-f" id="mpFiltX" aria-label="Wyłącz filtry: ${esc(f.join(', '))}"><span>${esc(f.join(' · '))}</span><i>✕</i></button>` : '')
+    + `<div class="lg-b" style="background:linear-gradient(90deg,${STOPS.join(',')})"></div><div class="lg-t"><span>${sgnU(m.min, 'rssi')} ${m.unit} słabo</span><span>${sgnU(m.max, 'rssi')} ${m.unit} mocno</span></div>`;
+}
+
+/* ---------- karta kratki ---------- */
+const stat3 = (a) => `<div class="mc-st">${a.map(([k, v, col]) => `<div><span>${k}</span><b${col ? ` style="color:${col}"` : ''}>${v}</b></div>`).join('')}</div>`;
+function showCard(html) { $('mpCardIn').innerHTML = html; $('mpCard').hidden = false; $('mpBarB').hidden = true; $('mpLegend').hidden = true; }
+function closeCard(keepLines) {
+  if ($('mpCard').hidden && !sel.cell && !sel.rep) { if (!keepLines) clearLinks(); return; }
+  sel.cell = null; sel.rep = null; $('mpCard').hidden = true; $('mpBarB').hidden = false;
+  if (!keepLines) clearLinks();
+  drawRpt(); scheduleHex();
+}
+function cellReps(c) {
+  const reps = new Map();
+  for (const p of c.pts) { if (p[P.RPT] === null) continue; const id = p[P.RPT], e = reps.get(id) || { id, n: 0, best: null }; e.n++; if (e.best === null || p[P.SNR] > e.best) e.best = p[P.SNR]; reps.set(id, e); }
+  return [...reps.values()].sort((x, y) => y.best - x.best);
+}
+function openCell(c) {
+  const m = metric(), mk = viewCfg().metric, ctr = hexCenter(c.q, c.r, c.sz), list = cellReps(c);
+  sel.rep = null; sel.cell = c.k + '@' + c.sz; sel.cur = c; sel.linksOn = true;
+  const last = Math.max(...c.pts.map((p) => p[P.TS])), users = [...new Set(c.pts.map((p) => userNick(p[P.USER])))];
+  showCard(`<div class="mc-h"><span><b>Kratka pomiarów</b><small>ok. ${fmtDist(c.sz)} · ${ctr[0].toFixed(4)} N ${ctr[1].toFixed(4)} E</small></span><button class="mc-x" data-mc-x aria-label="Zamknij kartę">✕</button></div>`
+    + stat3([[`Najlepszy ${m.unit === 'dBm' ? 'RSSI' : 'SNR'}`, c.best === null ? '—' : sgnU(c.best, mk), c.best === null ? '' : colorFor(c.best)], ['Pingi', c.pts.length], ['Bez odpowiedzi', c.miss]])
+    + (list.length ? `<span class="label">REPEATERY W TEJ KRATCE</span><div class="mc-list">${list.map((e) => { const col = snrColor(e.best), rp = rpos(e.id); return `<button class="mc-r" data-mc-rep="${e.id}"><i style="background:${col}"></i><span class="lv-n"><b>${esc(repName(e.id))}</b><small>${e.n} ${plPing(e.n)}${rp ? ' · ' + fmtDist(distM(ctr, rp)) : ''}</small></span><span class="lv-snr" style="background:${col};color:${ink(col)}">${sgnU(e.best)}</span></button>`; }).join('')}</div>` : '<p class="muted small" style="margin:0">W tej kratce nie odpowiedział żaden repeater.</p>')
+    + `<p class="mc-note">ostatni pomiar: ${ago(last)} · ${esc(users.slice(0, 3).join(', '))}${users.length > 3 ? ` i ${users.length - 3} innych` : ''}</p>`
+    + `<div class="mc-btns"><button class="btn" data-mc-lines aria-pressed="true"${list.some((e) => rpos(e.id)) ? '' : ' disabled'}>Linie do repeaterów</button><button class="btn" data-mc-prof${list.some((e) => rpos(e.id)) ? '' : ' disabled'}>Profil terenu</button></div>`);
+  if (viewCfg().layers.links) showLinks(ctr, list.map((e) => e.id)); else clearLinks();
+  drawRpt(); scheduleHex();
+}
+
+/* ---------- karta repeatera ---------- */
+function repStats(id) {
+  const rp = rpos(id), pts = pointsFor(id), good = []; let far = null, last = 0;
+  for (const p of pts) {
+    last = Math.max(last, p[P.TS]);
+    if (!rp) continue;
+    const d = distM(rp, [p[P.LAT], p[P.LON]]);
+    if (!far || d > far.d) far = { d, p };
+    if (p[P.SNR] >= -5) good.push(d);
+  }
+  good.sort((a, b) => a - b);
+  return { n: pts.length, far, last, practical: good.length >= 5 ? good[Math.floor(good.length * 0.75)] : null }; // praktyczny: 3/4 odpowiedzi z SNR ≥ −5 dB jest bliżej
+}
+function openRep(id) {
+  const full = [...heardIds()].find((x) => x.startsWith(id.slice(0, 8))) || id; id = full;
+  const s = repStats(id), rp = rpos(id), only = viewCfg().rep === id, bytes = (R.dev && R.dev.pathBytes) || 2;
+  sel.cell = null; sel.rep = id;
+  showCard(`<div class="mc-h"><span><b>${esc(repName(id))}</b><small>${short(id)}${s.last ? ' · słyszany ' + ago(s.last) : ' · brak pomiarów w wybranym okresie'}</small></span><button class="mc-x" data-mc-x aria-label="Zamknij kartę">✕</button></div>`
+    + stat3([['Pingi', s.n.toLocaleString('pl-PL')], ['Maks. zasięg', s.far ? fmtDist(s.far.d) : '—'], ['Praktyczny', s.practical ? fmtDist(s.practical) : '—']])
+    + `<div class="card rows flat mc-rows"><div class="r"><span class="k">Pokaż tylko ten repeater<small>kratki i obrys zasięgu</small></span><button class="switch" role="switch" aria-label="Pokaż tylko ten repeater" aria-checked="${only}" data-mc-only="${id}"></button></div>`
+    + `<button class="r mc-link" data-mc-los="${id}"${rp ? '' : ' disabled'}><span class="k">Profil LOS do repeatera<small>${rp ? 'z mojej pozycji' : 'pozycja repeatera nieznana'}</small></span><span class="v">›</span></button>`
+    + '<div class="r mc-off"><span class="k">Statystyki RPT<small>w kolejnym etapie</small></span><span class="v">›</span></div></div>'
+    + `<div class="mc-btns three"><button class="btn" data-mc-far="${id}"${s.far ? '' : ' disabled'}>Pokaż najdalszy punkt</button><button class="btn" data-mc-reach="${id}"${rp ? '' : ' disabled'}>Zasięg LOS</button><button class="btn" data-tr="${id.slice(0, bytes * 2).toUpperCase()}">Trace</button></div>`);
+  if (viewCfg().layers.links) showHeard(id); else clearLinks();
+  drawRpt(); scheduleHex();
+}
+function showFarthest(id) {
+  const s = repStats(id), rp = rpos(id); if (!s.far || !rp) return;
+  const p = s.far.p, at = [p[P.LAT], p[P.LON]];
+  if (!viewCfg().layers.links) setLayer('links', true);
+  showLinks(at, [id]);
+  L.circleMarker(at, { renderer: canvas, radius: 9, weight: 3, color: '#fff', fillColor: snrColor(p[P.SNR]), fillOpacity: 1, bubblingMouseEvents: false }).bindPopup(pointPopup(p)).addTo(linkLayer);
+  fitVisible(L.latLngBounds([rp, at]).pad(0.15), 15);
+}
+document.addEventListener('click', (e) => {
+  const t = e.target;
+  if (t.closest('#mpFiltX')) { setViewCfg({ rep: '', prof: '', days: 0 }); return toast('Filtry mapy wyłączone'); }
+  const ly = t.closest('[data-ly]'); if (ly) return setLayer(ly.dataset.ly, ly.getAttribute('aria-checked') !== 'true');
+  if (!t.closest('#mpCard')) return;
+  if (t.closest('[data-mc-x]')) return closeCard(true); // ✕ zostawia linie — znikają po dotknięciu mapy
+  const rep = t.closest('[data-mc-rep]'); if (rep) return openRep(rep.dataset.mcRep);
+  const c = sel.cur;
+  if (t.closest('[data-mc-lines]') && c) {
+    sel.linksOn = !sel.linksOn; t.closest('[data-mc-lines]').setAttribute('aria-pressed', sel.linksOn);
+    if (sel.linksOn) { if (!viewCfg().layers.links) setLayer('links', true); showLinks(hexCenter(c.q, c.r, c.sz), cellReps(c).map((x) => x.id)); } else clearLinks();
+    return scheduleHex();
+  }
+  if (t.closest('[data-mc-prof]') && c) { const best = cellReps(c).find((x) => rpos(x.id)), ctr = hexCenter(c.q, c.r, c.sz); if (best) { losPreset(best.id, { lat: ctr[0], lon: ctr[1] }); go('los'); } return; }
+  const only = t.closest('[data-mc-only]');
+  if (only) { const on = only.getAttribute('aria-checked') !== 'true', id = only.dataset.mcOnly; closeCard(); setViewCfg({ rep: on ? id : '' }); if (on && !viewCfg().layers.data) setLayer('data', true); return toast(on ? `Pokazuję tylko: ${repName(id)} — filtr wyłączysz znakiem ✕ nad legendą` : 'Pokazuję wszystkie repeatery'); }
+  const los = t.closest('[data-mc-los]');
+  if (los) { const p = M.pos || myPos(); if (!p) return toast('Nie znam Twojej pozycji — włącz lokalizację w telefonie'); losPreset(los.dataset.mcLos, { lat: p.lat, lon: p.lon }); return go('los'); }
+  const far = t.closest('[data-mc-far]'); if (far) return showFarthest(far.dataset.mcFar);
+  const reach = t.closest('[data-mc-reach]'); if (reach) { zasiegPreset(reach.dataset.mcReach); return go('zasieg'); }
+});
+
 function ensureMap() {
   if (map || !window.L) return;
   map = L.map('mapMap', { zoomControl: false, preferCanvas: true });
   tiles = darkTiles(L).addTo(map);
   canvas = L.canvas({ padding: 0.3 });
-  hexLayer = L.layerGroup().addTo(map); layer = L.layerGroup(); lines = L.layerGroup().addTo(map);
-  map.setView(M.pos ? [M.pos.lat, M.pos.lon] : [49.8, 19.0], M.pos ? 14 : 9); // środek z GPS telefonu (radio tylko jako źródło wybrane ręcznie)
-  // mapa zawsze śledzi pozycję; po przesunięciu palcem wraca do śledzenia po 15 s
-  let ft = 0;
-  map.on('dragstart', () => { follow = false; clearTimeout(ft); ft = setTimeout(() => { follow = true; if (M.pos) map.panTo([M.pos.lat, M.pos.lon]); }, 15000); });
-  map.on('moveend zoomend', () => scheduleHex());
+  map.createPane('covHeat').style.zIndex = 340; map.getPane('covHeat').style.pointerEvents = 'none';
   map.createPane('me').style.zIndex = 650; // kropka GPS zawsze nad kratkami
+  map.getPane('me').style.pointerEvents = 'none';
   map.createPane('rpt').style.zIndex = 640; // repeatery nad kratkami, pod kropką GPS
-  // przyciski warstw jako ikony (jak w Mapperze SF6): kratki pomiarów i repeatery
-  const iconBtn = (title, svg, key, layer) => L.Control.extend({ options: { position: 'topright' }, onAdd: () => {
-    const b = L.DomUtil.create('button', 'map-ico'); b.type = 'button'; b.title = title; b.setAttribute('aria-label', title); b.innerHTML = svg;
-    const upd = () => { const on = store.get(key, true); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); if (!layer) { scheduleHex(); return; } if (on) map.addLayer(layer); else map.removeLayer(layer); };
-    L.DomEvent.on(b, 'click', (e) => { L.DomEvent.stop(e); store.set(key, !store.get(key, true)); upd(); });
-    setTimeout(upd); return b; } });
+  rptSvg = L.svg({ pane: 'rpt' }); meSvg = L.svg({ pane: 'me' }); // SVG, nie płótno: płótno na wierzchu zabierałoby dotknięcia kratek
+  heatLayer = L.layerGroup(); covLayer = L.layerGroup(); hexLayer = L.layerGroup().addTo(map); linkLayer = L.layerGroup(); lines = L.layerGroup(); rptLayer = L.layerGroup(); sf8Layer = L.layerGroup();
+  map.setView(M.pos ? [M.pos.lat, M.pos.lon] : [49.8, 19.0], M.pos ? 14 : 9); // środek z GPS telefonu (radio tylko jako źródło wybrane ręcznie)
+  // mapa śledzi pozycję (ustawienie „Podążaj za moją pozycją”); po przesunięciu palcem wraca do śledzenia po 15 s
+  let ft = 0;
+  map.on('dragstart', () => { follow = false; clearTimeout(ft); ft = setTimeout(() => { follow = true; if (M.pos && viewCfg().follow && $('mpCard').hidden) map.panTo([M.pos.lat, M.pos.lon]); }, 15000); });
+  map.on('moveend zoomend', () => scheduleHex());
+  map.on('zoomend', () => drawRpt());
+  map.on('click', () => { if (!$('mpLayers').hidden) { $('mpLayers').hidden = true; applyView(); } closeCard(); });
   L.control.zoom({ position: 'topright', zoomInTitle: 'Przybliż', zoomOutTitle: 'Oddal' }).addTo(map);
-  rptLayer = L.layerGroup();
-  map.addControl(new (iconBtn('Kratki pomiarów', '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M7 3.5l4 2.3v4.6l-4 2.3-4-2.3V5.8zM17 9.3l4 2.3v4.6l-4 2.3-4-2.3v-4.6zM7 13.5l4 2.3v4.6l-4 2.3-4-2.3v-4.6z"/></svg>', 'mapHex', null))()); // wyłączone = tylko kratki z pingów bieżącej sesji
-  map.addControl(new (iconBtn('Repeatery', '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 9v12M8.5 21h7M8 6.5a5 5 0 0 0 0 7M16 6.5a5 5 0 0 1 0 7M5 4a9 9 0 0 0 0 12M19 4a9 9 0 0 1 0 12"/><circle cx="12" cy="10" r="1.5"/></svg>', 'mapRpt', rptLayer))());
+  const Lay = L.Control.extend({ options: { position: 'topright' }, onAdd: () => {
+    const b = L.DomUtil.create('button', 'map-ico'); b.type = 'button'; b.id = 'mpLayBtn'; b.title = 'Warstwy'; b.setAttribute('aria-label', 'Warstwy mapy');
+    b.innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5 9-5zM3 12.5l9 5 9-5M3 17l9 5 9-5"/></svg>';
+    L.DomEvent.on(b, 'click', (e) => { L.DomEvent.stop(e); $('mpLayers').hidden = !$('mpLayers').hidden; b.setAttribute('aria-expanded', !$('mpLayers').hidden); applyView(); });
+    return b; } });
+  map.addControl(new Lay());
   const loc = addLocate(L, map, toast); loc.setPosition('topright');
   // licznik sesji: zielony = pingi z odpowiedzią, czerwony = bez
   const Cnt = L.Control.extend({ options: { position: 'topright' }, onAdd: () => { const d = L.DomUtil.create('div', 'mp-cnt'); d.id = 'mpCnt'; d.setAttribute('aria-label', 'Pingi tej sesji: z odpowiedzią i bez'); d.innerHTML = '<b class="g">0</b><b class="r">0</b>'; return d; } });
@@ -137,8 +331,15 @@ function ensureMap() {
     L.DomEvent.on(b, 'click', (e) => { L.DomEvent.stop(e); setLive(liveState() === 'off' ? 'min' : 'off'); });
     return b; } });
   map.addControl(new Live());
-  map.on('zoomend', () => drawRpt());
+  for (const id of ['mpLayers', 'mpCard', 'mpLegend']) { L.DomEvent.disableClickPropagation($(id)); L.DomEvent.disableScrollPropagation($(id)); }
+  applyView();
 }
+mapper.on('change', () => { if (rptLayer && M.reps.size && rptLayer.getLayers().length < 2) drawRpt(); });
+mapData.on('points', () => scheduleHex());
+mapData.on('sf8', () => { if (map) { drawSf8(); drawLayers(); } });
+mapData.on('view', () => { if (!map) return; if (sel.rep) { if (viewCfg().layers.links) showHeard(sel.rep); } applyView(); });
+setInterval(() => { if (current() === 'mapper' && document.visibilityState === 'visible') loadPoints(); }, 30000);
+window.__mapDbg = { cells: () => [...CELLS.values()].map((c) => ({ k: c.k, n: c.pts.length, best: c.best, miss: c.miss, at: hexCenter(c.q, c.r, c.sz), sz: c.sz })), pt: (lat, lon) => { const p = map.latLngToContainerPoint([lat, lon]), r = map.getContainer().getBoundingClientRect(); return [r.left + p.x, r.top + p.y]; }, view: (lat, lon, z) => map.setView([lat, lon], z, { animate: false }), links: () => linkLayer.getLayers().length, cov: () => covLayer.getLayers().length, heat: () => heatLayer.getLayers().length, sf8: () => sf8Layer.getLayers().length, rpt: () => rptLayer.getLayers().length, zoom: () => map.getZoom() }; // podgląd dla testów
 
 export function renderMapper() {
   ensureMap();
@@ -146,7 +347,7 @@ export function renderMapper() {
   if (R.connected && !M.token && !M.acctErr) ensureAccount();
   setTimeout(() => { if (map) { map.invalidateSize(); scheduleHex(); } }, 50);
   loadPoints();
-  drawRpt();
+  applyView();
   previewGps(true);
   draw();
 }
@@ -159,7 +360,7 @@ const sgn = (v) => `${v > 0 ? '+' : ''}${nf(v, 1)}`.replace('-', '−');
 const tm = (ts) => new Date(ts).toLocaleTimeString('pl-PL');
 function setLive(st) {
   store.set('mapLive', st); draw();
-  if (follow && M.pos) setTimeout(() => centerOn([M.pos.lat, M.pos.lon], true), 40); // mapa wraca na środek widocznej części
+  if (follow && viewCfg().follow && M.pos) setTimeout(() => centerOn([M.pos.lat, M.pos.lon], true), 40); // mapa wraca na środek widocznej części
 }
 const liveRow = (pg, h, big) => { const c = snrColor(h.dn); return `<div class="lv-row${big ? ' big' : ''}"><i style="background:${c}"></i><span class="lv-n"><b>${esc(repName(h.id))}</b>${big ? `<small>${h.id.slice(0, 4).toUpperCase()} ${h.id.slice(4, 8).toUpperCase()}</small>` : ''}</span><span class="lv-snr" style="background:${c};color:${ink(c)}">${sgn(h.dn)}</span><span class="lv-d"><b>${km(pg.pos, repPos(h.id))}</b>${big ? `<small>u rpt ${sgn(h.up)}</small>` : ''}</span></div>`; };
 function drawLive() {
@@ -195,7 +396,8 @@ document.addEventListener('click', (e) => {
 function centerOn(ll, animate = false) {
   if (!map) return;
   const lv = $('mpLive'), bar = $('mpBarB');
-  const top = lv && !lv.hidden ? lv.offsetTop + lv.offsetHeight : 0, bottom = bar ? bar.offsetHeight + 8 : 0;
+  const card = $('mpCard');
+  const top = lv && !lv.hidden ? lv.offsetTop + lv.offsetHeight : 0, bottom = card && !card.hidden ? card.offsetHeight + 8 : bar ? bar.offsetHeight + 8 : 0;
   const target = map.unproject(map.project(ll).subtract([0, (top - bottom) / 2]));
   map.panTo(target, { animate });
 }
@@ -252,9 +454,9 @@ function draw() {
     drawLive();
     if (map && M.pos) {
       const ll = [M.pos.lat, M.pos.lon];
-      if (!me) { me = L.circleMarker(ll, { pane: 'me', radius: 8, color: '#F0F3F1', weight: 3, fillColor: '#6CB6FF', fillOpacity: 1, interactive: false }).addTo(map); map.setView(ll, Math.max(map.getZoom(), 14)); }
+      if (!me) { me = L.circleMarker(ll, { renderer: meSvg, radius: 8, color: '#F0F3F1', weight: 3, fillColor: '#6CB6FF', fillOpacity: 1, interactive: false }).addTo(map); map.setView(ll, Math.max(map.getZoom(), 14)); }
       else me.setLatLng(ll);
-      if (follow) centerOn(ll);
+      if (follow && viewCfg().follow && $('mpCard').hidden) centerOn(ll);
     }
   }
   if (view === 'log') {
@@ -288,12 +490,11 @@ mapper.on('ping', (last) => {
 let wasRunning = false;
 mapper.on('change', () => {
   if (M.running !== wasRunning) {
-    wasRunning = M.running; store.set('mapHex', !M.running); syncHexBtn(); scheduleHex();
+    wasRunning = M.running; setLayer('data', !M.running); // start chowa kratki z bazy (zostają pingi tej sesji), stop je przywraca — można zmienić w Warstwach
     if (M.running) { store.set('mapLive', 'min'); if (follow && M.pos) setTimeout(() => centerOn([M.pos.lat, M.pos.lon], true), 60); }  // każdy start otwiera belkę LIVE
   }
   if (current() === 'mapper') draw();
 });
-function syncHexBtn() { const b = document.querySelector('#mapMap .map-ico'); if (b) { const on = store.get('mapHex', true); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); } }
 setInterval(() => { if (current() === 'mapper' && M.running) draw(); }, 1000);
 
 $('mpStart').addEventListener('click', async () => {

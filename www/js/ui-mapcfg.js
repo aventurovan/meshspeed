@@ -1,7 +1,8 @@
 /* MeshSpeed — Mapper: ustawienia mapowania (jak w Mapperze SF6) i dziennik sesji. */
 import { mapper, M, mapCfg, setMapCfg, ANT, MNT, carList, carAdd, carRemove, hitBeep, repName, keepScreen, ensureAccount } from './mapper.js';
 import { R } from './radio.js';
-import { $, esc, store } from './util.js';
+import { $, esc, store, fmtDist } from './util.js';
+import { D, mapData, viewCfg, setViewCfg, RAMP, STOPS, PROFS, PERIODS, HEX_M, hexSize, filtered, heardIds, clearPointCache, loadPoints } from './mapdata.js';
 
 let o = { toast: () => {}, open: () => {}, close: () => {}, current: () => '' };
 const sw = (k, on, label) => `<button class="switch" role="switch" aria-label="${label}" aria-checked="${on}" data-mc="${k}"></button>`;
@@ -31,6 +32,28 @@ function renderLog() {
 }
 
 export function renderLogView() { renderLog(); }
+
+/* ---------- zakładka „Mapa”: kratki, filtry, podkład, legenda ---------- */
+const opt = (list, val) => list.map(([v, l]) => `<option value="${v}"${String(v) === String(val) ? ' selected' : ''}>${esc(l)}</option>`).join('');
+const sg = (v) => `${v > 0 ? '+' : ''}${v}`.replace('-', '−');
+function renderMapa() {
+  const c = viewCfg(), z = D.zoom || 13, m = RAMP[c.metric] || RAMP.snr, st = Math.max(-3, Math.min(3, Math.round(+c.hexStep || 0)));
+  $('umHex').value = st; $('umHexV').textContent = st === 0 ? 'standard' : sg(st);
+  $('umHexHint').textContent = `przy tym zbliżeniu kratka ma ok. ${fmtDist(hexSize(z, st))}` + (st ? ` (standard: ${fmtDist(hexSize(z, 0))})` : '') + ` · zakres ${fmtDist(HEX_M[0])}–${fmtDist(HEX_M[HEX_M.length - 1])} zależnie od zbliżenia`;
+  $('umMetric').innerHTML = opt(Object.entries(RAMP).map(([k, r]) => [k, r.label]), c.metric);
+  $('umMiss').setAttribute('aria-checked', !!c.showMiss); $('umFollow').setAttribute('aria-checked', !!c.follow);
+  const ids = heardIds(); if (c.rep) ids.add(c.rep);
+  const unnamed = (id) => repName(id) === id.slice(0, 4).toUpperCase(); // bez nazwy — na koniec listy
+  const list = [...ids].sort((a, b) => (unnamed(a) - unnamed(b)) || repName(a).localeCompare(repName(b), 'pl'));
+  $('umRep').innerHTML = opt([['', 'Wszystkie'], ...list.map((id) => [id, `${repName(id)} (${id.slice(0, 4).toUpperCase()})`])], c.rep);
+  $('umProf').innerHTML = opt(PROFS, c.prof); $('umDays').innerHTML = opt(PERIODS, c.days);
+  for (const b of $('umBase').children) { b.classList.toggle('on', b.dataset.b === c.basemap); b.setAttribute('aria-checked', b.dataset.b === c.basemap); }
+  const n = filtered().length;
+  $('umLegT').textContent = 'LEGENDA · ' + m.label.toUpperCase();
+  $('umLegN').textContent = D.loading && !n ? 'pobieram pomiary…' : `${n.toLocaleString('pl-PL')} ${n === 1 ? 'pomiar' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? 'pomiary' : 'pomiarów'}` + (D.err ? ' · bez sieci' : '');
+  $('umLegB').style.background = `linear-gradient(90deg,${STOPS.join(',')})`;
+  $('umLegMin').textContent = `${sg(m.min)} ${m.unit} słabo`; $('umLegMax').textContent = `${sg(m.max)} ${m.unit} mocno`;
+}
 let umTab = 'map';
 function renderAcct() {
   const key = R.self ? R.self.pubKey : '';
@@ -46,6 +69,7 @@ export function renderUstMapper() {
   for (const [k, id] of [['map', 'umMap'], ['mapa', 'umMapa'], ['konto', 'umKonto'], ['instr', 'umInstr']]) $(id).hidden = k !== umTab;
   if (umTab === 'map') render();
   if (umTab === 'konto') renderAcct();
+  if (umTab === 'mapa') { renderMapa(); loadPoints(); }
 }
 export function initMapCfg(opts) {
   o = { ...o, ...opts };
@@ -60,6 +84,17 @@ export function initMapCfg(opts) {
     const s = e.target.closest('[data-mcs]'); if (s) { setMapCfg({ [s.dataset.mcs]: +s.value }); return; }
     const n = e.target.closest('[data-mcn]'); if (n) { setMapCfg({ [n.dataset.mcn]: +n.value }); render(); }
   });
+  $('umHex').addEventListener('input', () => setViewCfg({ hexStep: +$('umHex').value }));
+  $('umMetric').addEventListener('change', () => setViewCfg({ metric: $('umMetric').value }));
+  $('umRep').addEventListener('change', () => setViewCfg({ rep: $('umRep').value }));
+  $('umProf').addEventListener('change', () => setViewCfg({ prof: $('umProf').value }));
+  $('umDays').addEventListener('change', () => setViewCfg({ days: +$('umDays').value }));
+  $('umMiss').addEventListener('click', () => setViewCfg({ showMiss: !viewCfg().showMiss }));
+  $('umFollow').addEventListener('click', () => setViewCfg({ follow: !viewCfg().follow }));
+  $('umBase').addEventListener('click', (e) => { const b = e.target.closest('[data-b]'); if (b) setViewCfg({ basemap: b.dataset.b }); });
+  $('umCacheClr').addEventListener('click', async () => { await clearPointCache(); o.toast('Pamięć pomiarów wyczyszczona — pobieram od nowa'); loadPoints(true); });
+  const mapaLive = () => { if (o.current() === 'ustmapper' && umTab === 'mapa') renderMapa(); };
+  mapData.on('view', mapaLive); mapData.on('points', mapaLive);
   $('umAcct').addEventListener('click', async (e) => {
     if (e.target.closest('#umRelog')) { o.toast('Loguję kluczem radia…'); await ensureAccount(true); renderAcct(); o.toast(M.token ? 'Zalogowano' : 'Logowanie nieudane: ' + (M.acctErr || '')); }
     if (e.target.closest('#umKey') && R.self) { try { await navigator.clipboard.writeText(R.self.pubKey); o.toast('Klucz skopiowany'); } catch { o.toast('Nie udało się skopiować'); } }
