@@ -891,3 +891,9 @@ input, textarea, select, [contenteditable], .cli, pre, .qr-link, .selectable { -
 .rt-row.on { background: var(--og); box-shadow: inset 0 0 0 1.5px var(--rc); }
 .rt-row.dim { opacity: .5; }
 .rt-det { display: flex; flex-direction: column; gap: 6px; }
+
+/* długie trasy i treści nie rozpychają ekranu w poziomie; strona jako całość nigdy się nie przewija */
+.msg { min-width: 0; } .msg .bubble, .meta span { overflow-wrap: anywhere; } .meta { max-width: 100%; }
+.msgs, #scr-rozmowa .scroll { overflow-x: hidden; }
+html, body { overflow: hidden; }
+#app { overflow: hidden; }

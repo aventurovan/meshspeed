@@ -1,5 +1,11 @@
 # MeshSpeed — historia zmian
 
+### 0.45.1 — długie trasy i przesunięty ekran
+- Pod wiadomością trasa dłuższa niż 5 hopów jest skracana (dwa pierwsze → … → dwa ostatnie kody; całość w menu
+  wiadomości). Długie trasy i bardzo długie słowa nie rozpychają już ekranu rozmowy w poziomie.
+- iPhone: po schowaniu klawiatury aplikacja wraca na miejsce (wcześniej potrafiła „podjechać” do góry razem z paskiem
+  zakładek). Strona jako całość nie daje się już przewinąć.
+
 ### 0.45.0 — wszystkie trasy wiadomości
 - Kanały: aplikacja zapamiętuje trasę każdej kopii wiadomości (do 8, przez 3 minuty od pierwszej). W menu wiadomości
   „Wszystkie trasy (n)” — mapa z trasami w różnych kolorach (wspólne odcinki jako kolorowe paski), lista tras z kodami,

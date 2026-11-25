@@ -23,11 +23,13 @@ function shortTime(ts) {
 }
 const hopsTxt = (h) => (h == null ? null : h === 0 ? 'bezpośrednio' : `${h} ${plural(h, 'hop', 'hopy', 'hopów')}`);
 
+/* trasa pod wiadomością: przy długich (powyżej 5 hopów) pierwsze dwa i ostatnie dwa kody — całość w menu wiadomości */
+const traceTxt = (p) => { const c = p.map((x) => esc(String(x).toUpperCase())); return c.length > 5 ? `${c.slice(0, 2).join('→')}→…→${c.slice(-2).join('→')}` : c.join('→'); };
 function metaHtml(m, cfg = metaCfg()) {
   const parts = [`<span>${hhmm(m.ts)}</span>`];
   if (!m.mine) {
     if (cfg.hops) { const h = m.direct ? 'trasa stała' : hopsTxt(m.hops); if (h) parts.push(`<span>${h}</span>`); }
-    if (cfg.trace && m.path && m.path.length) parts.push(`<span>${m.path.map((x) => esc(x.toUpperCase())).join('→')}</span>`);
+    if (cfg.trace && m.path && m.path.length) parts.push(`<span>${traceTxt(m.path)}</span>`);
     if (cfg.rx && m.rx) parts.push(`<span class="acc">×${m.rx}</span>`);
     if (cfg.snr && m.snr != null) parts.push(`<span class="${m.snr >= 5 ? 'ok' : m.snr >= 0 ? 'warn' : 'bad'}">SNR ${nf(m.snr, 1)}</span>`);
   } else {
@@ -40,7 +42,7 @@ function metaHtml(m, cfg = metaCfg()) {
       delivered: ['ok', m.rtt ? `Doręczono · ${nf(m.rtt / 1000, 1)} s` : 'Doręczono'],
       failed: ['bad', 'Nie doręczono · dotknij, by wysłać ponownie'],
     }[m.status] || ['', ''];
-    if (cfg.trace && m.path && m.path.length) parts.push(`<span>${m.path.map((x) => esc(x.toUpperCase())).join('→')}</span>`);
+    if (cfg.trace && m.path && m.path.length) parts.push(`<span>${traceTxt(m.path)}</span>`);
     parts.push(`<span class="${st[0]}">${st[1]}</span>`);
     if ((m.status === 'sending' || m.status === 'retry') && (m.tries || 1) > 1 && m.id != null) parts.push(`<button class="mini-btn" data-cancel="${m.id}">Anuluj</button>`);
     if (m.status === 'cancelled' && m.id != null) parts.push(`<button class="mini-btn acc" data-resend="${m.id}">Wyślij ponownie</button>`);
