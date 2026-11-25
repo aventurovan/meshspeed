@@ -4,7 +4,7 @@
  * Paczka bootloadera jest inna dla każdej płytki; zła = płytka do programatora SWD. Dlatego: ręczny, świadomy wybór
  * płytki, trzy potwierdzenia, lista urządzeń do wskazania i końcowe pytanie. Po wymianie bootloadera firmware znika —
  * narzędzie proponuje od razu wgranie firmware SF6 (Bluetooth albo, na Androidzie, USB). */
-import { loadManifest, loadOtafix, fetchBootloader, fetchFirmware, scanDfu, startDfu, abortDfu, endDfu, keepAwake, dfuAvailable, platform, PRN_NAMES, prnIdx, prnNow, setPrnIdx, speedHtml } from './dfu.js';
+import { loadManifest, loadOtafix, fetchBootloader, fetchFirmware, scanDfu, startDfu, abortDfu, endDfu, keepAwake, dfuAvailable, platform, PRN_NAMES, prnIdx, prnNow, setPrnIdx, speedHtml, linkStart, linkEvent, linkHtml } from './dfu.js';
 import { usbAvailable } from './usbserial.js';
 import { fwusbPreset } from './ui-fwusb.js';
 import { $, esc, nf } from './util.js';
@@ -33,6 +33,7 @@ export async function renderOtafix() {
   }
 }
 function fail(e) {
+  clearInterval(O.tick); if (O.link) O.link.st = 'lost';
   keepAwake(false); endDfu();
   O.slowed = false; if (O.sending && prnIdx() > 0) { setPrnIdx(prnIdx() - 1); O.slowed = true; } // zwalniamy tylko po zerwanym wysyłaniu
   O.sending = false;
@@ -61,16 +62,18 @@ async function scan(mode) {
 async function send(d) {
   const b = board(), bl = O.mode === 'bl';
   if (bl && !confirm(`Wgrać bootloader OTAFIX dla płytki:\n\n${devName(O.id)}\n\ndo urządzenia „${d.name || d.id}”?\n\nBootloader od innej płytki może ją trwale unieruchomić. Firmware zostanie usunięte.`)) return;
-  O.phase = 'send'; O.pct = 0; O.msg = ''; O.note = 'pobieram…'; keepAwake(true); render();
+  O.phase = 'send'; O.pct = 0; O.msg = ''; O.note = 'pobieram…'; O.link = null; keepAwake(true); render();
+  clearInterval(O.tick); O.tick = setInterval(() => { if (O.phase === 'send' && O.link) render(); else clearInterval(O.tick); }, 1000);
   try {
     let pkg;
     if (bl) { pkg = await fetchBootloader(b); log(`Bootloader ${O.otx.version} · SoftDevice ${b.sd} · ${nf(pkg.size / 1024, 0)} KB · suma SHA-256 zgodna`); O.note = 'sprawdzam zgodność SoftDevice…'; render(); await checkSd(b); }
     else { const fw = fwOf(); if (!fw) throw new Error('brak firmware SF6 dla tej płytki we flasherze'); pkg = O.fwPkg || await fetchFirmware(fw); }
     const prn = prnNow(); log(`DFU → ${d.name || ''} ${d.id} · ${bl ? 'SoftDevice + bootloader' : 'firmware'} · prędkość: ${PRN_NAMES[prnIdx()]} (PRN ${prn})`);
-    O.note = 'łączenie…'; O.sending = true; render();
+    O.note = 'łączenie…'; O.sending = true; O.link = linkStart(d.rssi); render();
     await new Promise((resolve, reject) => {
       startDfu({ deviceId: d.id, name: d.name, b64: pkg.b64, prn, kind: bl ? 'bootloader' : 'application' }, (ev) => {
         if (ev.state === 'log') return log(ev.message);
+        linkEvent(O.link, ev);
         if (ev.state === 'uploading' && ev.percent != null) { O.pct = ev.percent; O.note = `${ev.percent}%${ev.speed ? ` · ${nf(ev.speed / 1024, 1)} KB/s` : ''}`; return render(); }
         if (ev.state === 'completed') return resolve();
         if (ev.state === 'aborted') return reject(new Error('przerwano'));
@@ -111,9 +114,11 @@ function render() {
       h.push(speedHtml('oxSpeed') + '<button class="btn" id="oxRescan">Szukaj ponownie</button>');
     }
     if (O.phase === 'send') {
+      h.push(linkHtml(O.link));
       h.push(`<span class="label">PRZEBIEG</span><div class="card rows"><div class="r"><span class="k"><b style="color:var(--accent);display:inline-block;width:18px">◌</b>${O.mode === 'bl' ? 'Wysyłanie SoftDevice + bootloader' : 'Wysyłanie firmware SF6'}<small>${esc(O.note)}</small></span></div></div><div class="fw-bar" aria-hidden="true"><div style="width:${O.pct}%"></div></div><button class="btn" id="oxAbort">Przerwij</button><p class="banner">Nie zamykaj aplikacji i nie odsuwaj telefonu od płytki do końca.</p>`);
     }
     if (O.phase === 'error') {
+      if (O.link) h.push(linkHtml(O.link));
       h.push(`<p class="banner"><b>Nie udało się:</b> ${esc(O.msg)}${O.slowed ? `<br>Zmniejszyłem prędkość wysyłania na „${PRN_NAMES[prnIdx()]}” — następna próba pójdzie wolniej.` : ''}<br>${O.mode === 'bl' && !O.blDone ? 'Stary bootloader zostaje na miejscu. Wprowadź płytkę ponownie w tryb aktualizacji i spróbuj jeszcze raz albo wgraj przez USB.' : 'Płytka z OTAFIX czeka w trybie aktualizacji — można powtórzyć.'}</p>`);
       h.push(speedHtml('oxSpeed') + `<button class="btn primary" id="${O.mode === 'bl' && !O.blDone ? 'oxRetryBl' : 'oxFw'}">Spróbuj ponownie</button>`);
     }

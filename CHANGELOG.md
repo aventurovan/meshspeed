@@ -1,5 +1,10 @@
 # MeshSpeed — historia zmian
 
+### 0.43.4 — wskaźnik połączenia Bluetooth w OTAFIX
+- Narzędzie „Bootloader OTAFIX (Bluetooth)”: podczas wgrywania karta stanu połączenia z płytką — łączenie,
+  połączono z prędkością, „brak danych od … s” (żółty od 5 s, czerwony od 15 s), połączenie zerwane — oraz siła
+  sygnału z wyszukiwania (paski). W trakcie wysyłania systemy nie podają bieżącego RSSI.
+
 ### 0.43.3 — karta Mappera tylko w zakładce Mapper
 - Karta na ekranie blokady / zegarku (i powiadomienie Mappera na Androidzie) pokazuje Mappera tylko wtedy, gdy jesteś
   w zakładce Mapper albo trwa mapowanie. Po wyjściu z zakładki (bez mapowania) wraca zwykła karta radia i rozmów.

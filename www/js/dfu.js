@@ -162,3 +162,28 @@ export async function endDfu() { if (sub) { try { await sub.remove(); } catch { 
 /* ekran nie gaśnie w trakcie aktualizacji */
 const KA = NATIVE && C.registerPlugin ? C.registerPlugin('KeepAwake') : null;
 export const keepAwake = (on) => { if (KA) (on ? KA.keepAwake() : KA.allowSleep()).catch(() => {}); };
+
+/* wskaźnik połączenia Bluetooth z płytką podczas wgrywania (DFU). Stan z biblioteki Nordic DFU; siła sygnału
+   to odczyt z wyszukiwania (w trakcie wysyłania systemy nie podają RSSI), a „brak danych” liczony od ostatniego postępu */
+const LINK_ST = { connecting: ['Łączenie…', 'mid'], starting: ['Połączono', 'good'], enabling: ['Połączono · tryb aktualizacji', 'good'],
+  up: ['Połączono', 'good'], validating: ['Połączono · sprawdzanie', 'good'], disconnecting: ['Rozłączanie (koniec)', 'muted'],
+  done: ['Rozłączono — zakończone', 'muted'], lost: ['Połączenie zerwane', 'bad'] };
+export function linkStart(rssi) { return { st: 'connecting', rssi: rssi == null ? null : +rssi, t: Date.now(), speed: 0 }; }
+export function linkEvent(L, ev) {
+  if (!L || !ev) return;
+  if (ev.state === 'uploading') { L.st = 'up'; L.t = Date.now(); if (ev.speed) L.speed = ev.speed; return; }
+  if (ev.state === 'error' || ev.state === 'aborted') { L.st = 'lost'; return; }
+  if (ev.state === 'completed') { L.st = 'done'; return; }
+  if (LINK_ST[ev.state]) { L.st = ev.state; L.t = Date.now(); }
+}
+export function linkHtml(L) {
+  if (!L) return '';
+  const stall = L.st === 'up' ? Math.floor((Date.now() - L.t) / 1000) : 0;
+  let [txt, col] = LINK_ST[L.st] || ['…', 'muted'];
+  if (stall >= 5) { txt = `Brak danych od ${stall} s`; col = stall >= 15 ? 'bad' : 'mid'; }
+  else if (L.st === 'up' && L.speed) txt += ` · ${(L.speed / 1024).toFixed(1).replace('.', ',')} KB/s`;
+  const r = L.rssi, bars = r == null ? 0 : r > -60 ? 4 : r > -70 ? 3 : r > -80 ? 2 : 1;
+  const bc = bars >= 3 ? 'var(--good)' : bars === 2 ? 'var(--mid)' : 'var(--bad)';
+  const sig = `<span class="bt-bars" aria-hidden="true">${[1, 2, 3, 4].map((i) => `<i style="height:${4 + i * 3}px;background:${i <= bars ? bc : 'rgba(255,255,255,.18)'}"></i>`).join('')}</span>`;
+  return `<div class="card bt-link" role="status"><span class="bt-dot ${col}${L.st === 'connecting' || (L.st === 'up' && stall < 5) ? ' pulse' : ''}"></span><span class="bt-t"><b>${txt}</b><small>Bluetooth · ${r == null ? 'sygnał nieznany' : `sygnał przy wyszukiwaniu ${String(r).replace('-', '−')} dBm`}</small></span>${sig}</div>`;
+}

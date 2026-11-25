@@ -871,3 +871,13 @@ input, textarea, select, [contenteditable], .cli, pre, .qr-link, .selectable { -
 #rpPathList { padding: 0; } #rpPathList .node { border-radius: 0; }
 #rpPathList .n-act { background: var(--accent); color: var(--on-accent); border: 0; box-shadow: none; font-weight: 700; min-height: 34px; padding: 0 16px; border-radius: 10px; }
 #rpPathList .n-act:disabled { opacity: .35; }
+
+/* wskaźnik połączenia Bluetooth przy wgrywaniu */
+.bt-link { display: flex; align-items: center; gap: 12px; padding: 12px 14px; }
+.bt-link .bt-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; } .bt-link .bt-t b { font-size: 14px; } .bt-link .bt-t small { font-size: 12px; color: var(--muted); }
+.bt-dot { width: 12px; height: 12px; border-radius: 6px; flex: none; background: var(--muted); }
+.bt-dot.good { background: var(--good); } .bt-dot.mid { background: var(--mid); } .bt-dot.bad { background: var(--bad); }
+.bt-dot.pulse { animation: btpulse 1.2s ease-in-out infinite; }
+@keyframes btpulse { 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .bt-dot.pulse { animation: none; } }
+.bt-bars { display: flex; align-items: flex-end; gap: 3px; height: 16px; flex: none; } .bt-bars i { width: 4px; border-radius: 1px; display: block; }
