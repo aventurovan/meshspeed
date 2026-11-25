@@ -51,7 +51,7 @@ const TI = {
 const GROUPS = [
   ['SIEĆ NA ŻYWO', [['discovery', 'Discovery', 'Kto słyszy mnie bezpośrednio'], ['trace', 'Trace', 'SNR na każdym hopie'], ['widmo', 'Widmo', 'Szum, ruch, zajętość eteru'], ['obserwator', 'Obserwator', 'Pakiety na żywo na mapie']]],
   ['MOJE URZĄDZENIA', [['advert', 'Advert', 'Ogłoś swój węzeł'], ['repeatery', 'Moje repeatery', 'Status, telemetria, sąsiedzi, CLI'], ['zrzut', 'Zrzut z trackera', 'Dane z firmware SF6 Mapper do bazy'], ['konsola', 'Konsola radia', 'Polecenia tekstowe do połączonego radia'], ['kopia', 'Kopia konfiguracji', 'Zapis i odczyt kanałów, kontaktów, ustawień']]],
-  ['ZASIĘG I TEREN', [['los', 'LOS do repeatera', 'Profil terenu z każdego punktu na mapie'], ['zasieg', 'Zasięg LOS', 'Łączny zasięg 1–10 anten albo wspólny LOS'], ['cotu', 'Co tu słychać?', 'Które repeatery słychać w wybranym miejscu'], ['nowyrpt', 'Nowy repeater', 'Co widać z planowanego miejsca, punkty pośrednie']]],
+  ['ZASIĘG I TEREN', [['los', 'LOS do repeatera', 'Profil terenu z każdego punktu na mapie'], ['zasieg', 'Zasięg LOS', 'Łączny zasięg 1–10 anten albo wspólny LOS'], ['cotu', 'Sprawdź zasięg', 'Najbliższe repeatery dla companiona 2 m'], ['nowyrpt', 'Nowy repeater', 'Co widać z planowanego miejsca, punkty pośrednie']]],
 ];
 /* funkcje testowe (Ustawienia → O aplikacji): wgrywanie firmware kablem (tylko Android) i OTAFIX przez Bluetooth */
 const TEST_TOOLS = () => (store.get('testFeatures', false) ? [...(usbAvailable() ? [['fwusb', 'Wgraj firmware (USB)', 'Firmware SF6 repeatera kablem z telefonu · test']] : []), ['otafix', 'Bootloader OTAFIX (Bluetooth)', 'Dla płytki nRF52 w trybie aktualizacji · test']] : []);
@@ -97,7 +97,8 @@ tools.on('discovery', () => { if (current() === 'discovery') renderDiscovery(); 
 
 /* ---------- Trace ---------- */
 let route = [];
-export function setTraceRoute(codes) { route = codes.slice(0, 8); }
+export const TRACE_MAX = 32;
+export function setTraceRoute(codes) { route = codes.slice(0, TRACE_MAX); }
 function renderRoute() {
   $('trRoute').innerHTML = route.length
     ? route.map((c, i) => `${i ? '<span class="arr">→</span>' : ''}<button class="hopchip" data-rm="${i}">${esc(c)}<span class="x" aria-label="Usuń">×</span></button>`).join('')
@@ -204,7 +205,7 @@ $('trRoute').addEventListener('click', (e) => { const b = e.target.closest('[dat
 $('trPick').addEventListener('click', (e) => {
   const b = e.target.closest('[data-add]');
   if (!b) return;
-  if (route.length >= 8) return toast('Najwyżej 8 repeaterów w trasie');
+  if (route.length >= TRACE_MAX) return toast(`Najwyżej ${TRACE_MAX} repeaterów w trasie`);
   route.push(b.dataset.add); renderRoute();
 });
 $('trSearch').addEventListener('input', renderPick);
@@ -214,7 +215,7 @@ export function parseRoute(txt, bytes) {
   if (!parts.length) return { error: 'wklej kody repeaterów, np. c2c2,bebe,0c8b' };
   const bad = parts.filter((x) => !/^[0-9a-f]+$/i.test(x) || x.length < bytes * 2);
   if (bad.length) return { error: `niepoprawne kody: ${bad.join(', ')} (każdy kod to ${bytes * 2} znaki hex)` };
-  if (parts.length > 8) return { error: 'najwyżej 8 repeaterów w trasie' };
+  if (parts.length > TRACE_MAX) return { error: `najwyżej ${TRACE_MAX} repeaterów w trasie` };
   return { codes: parts.map((x) => x.slice(0, bytes * 2).toUpperCase()) };
 }
 function applyPaste() {

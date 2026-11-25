@@ -1,5 +1,11 @@
 # MeshSpeed — historia zmian
 
+### 0.48.0 — Sprawdź zasięg, trace do 32 repeaterów
+- Narzędzie „Co tu słychać?” → „Sprawdź zasięg”: companion z anteną 2 m. Punkt z mapy, współrzędne albo moja pozycja.
+  Najpierw najbliższe możliwe repeatery z rzeźby terenu (do 8 w promieniu 25 km, dalej do 150 km tylko z LOS), z oceną,
+  odległością i szacowanym tłumieniem; linie na mapie z km. Pomiary Mappera z okolicy — osobna sekcja pod spodem.
+  Bez czystej LOS — propozycja miejsca na nowy repeater. „LOS do repeatera” bez zmian.
+- Trace: do 32 repeaterów w trasie (wcześniej 8). Gdy radio utnie odpowiedź za długiej trasy — czytelny komunikat.
 ### 0.47.0 — trace z odległościami i na mapie
 - Wynik trace: obok godziny czas pakietu w ms (od wysłania do powrotu), przy „Ty” — „odebrano po … ms”.
 - Odległość w km między kolejnymi hopami oraz suma: w jedną stronę, tam i z powrotem, najdłuższy skok. Pozycje

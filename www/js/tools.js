@@ -64,6 +64,7 @@ export async function trace(codes) {
       setTimeout(() => { if (tpend && tpend.tag === tag) { tpend = null; rej(new Error('trace nie wrócił — któryś hop nie odpowiedział')); } }, Math.max(8000, Math.min(60000, est * 1.5)));
     });
     const pl = b[2], flags = b[3], sz = 1 << (flags & 3), n = pl / sz;
+    if (b.length < 12 + pl + n + 1) throw new Error('odpowiedź radia ucięta — trasa za długa dla tego radia, spróbuj krótszej');
     const hops = [];
     for (let i = 0; i < n; i++) {
       const code = hex(b.subarray(12 + i * sz, 12 + (i + 1) * sz)).toUpperCase();

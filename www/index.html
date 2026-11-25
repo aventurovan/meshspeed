@@ -7,7 +7,7 @@
 <meta name="color-scheme" content="dark">
 <title>MeshSpeed</title>
 <link rel="stylesheet" href="vendor/leaflet.css">
-<link rel="stylesheet" href="css/app.css?v=0.47.0">
+<link rel="stylesheet" href="css/app.css?v=0.48.0">
 </head>
 <body>
 <div id="app">
@@ -572,12 +572,12 @@
     </section>
   </section>
   <section class="screen" id="scr-cotu" hidden>
-    <header class="bar"><button class="back" data-go="back" aria-label="Wróć"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><div class="bar-t"><h1>Co tu słychać?</h1><span class="sub">dotknij mapę albo użyj swojej pozycji</span></div></header>
+    <header class="bar"><button class="back" data-go="back" aria-label="Wróć"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><div class="bar-t"><h1>Sprawdź zasięg</h1><span class="sub">companion 2 m · punkt z mapy albo współrzędne</span></div></header>
     <div class="map-wrap"><div class="map map-full" id="ctMap"></div></div>
     <section class="tool-panel scroll" id="ctPanel"><button class="tp-toggle" data-tp="ctPanel" aria-expanded="true"><span class="tp-grip"></span><span class="tp-lbl">Schowaj panel</span></button>
       <div class="tp-row"><label for="ctCoord" class="sr">Współrzędne</label><input id="ctCoord" class="search" placeholder="Współrzędne: 49.8652, 18.9959"><button class="btn" id="ctSet">Sprawdź</button></div>
-      <button class="btn" id="ctMe">Sprawdź moją pozycję</button>
-      <div id="ctOut" class="lt-col"><p class="muted small" style="margin:0">Dotknij miejsce na mapie: pokażę, które repeatery były tam słyszane w pomiarach (promień 1–3 km, zależnie od zbliżenia). Gdy pomiarów nie ma — szacunek z rzeźby terenu i propozycję miejsca na nowy repeater.</p></div>
+      <button class="btn" id="ctMe">Moja pozycja</button>
+      <div id="ctOut" class="lt-col"><p class="muted small" style="margin:0">Dotknij miejsce na mapie albo wpisz współrzędne.</p></div>
       <p class="muted small" id="ctStatus" aria-live="polite"></p>
       <div id="ctSites" class="lt-col"></div>
     </section>

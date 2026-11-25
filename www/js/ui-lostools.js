@@ -33,7 +33,7 @@ async function ensurePoints() { if (!D.loadedOnce) { try { await loadPoints(true
 const herePos = () => { const p = myPos(); if (!p) toast('Nie znam Twojej pozycji — włącz lokalizację w telefonie'); return p; };
 function openUrl(url) { const Cap = window.Capacitor; if (Cap && Cap.isNativePlatform && Cap.isNativePlatform()) Cap.registerPlugin(Cap.getPlatform() === 'ios' ? 'MeshLive' : 'MeshCar').openUrl({ url }).catch(() => window.open(url, '_blank')); else window.open(url, '_blank', 'noopener'); }
 
-/* ================= Co tu słychać? ================= */
+/* ================= Sprawdź zasięg (dawniej „Co tu słychać?”) ================= */
 let C = null, ctTok = 0, ctPt = null, ctPend = null;
 export function cotuPreset(pt) { ctPend = pt; }
 export function renderCotu() {
@@ -43,46 +43,62 @@ export function renderCotu() {
   setTimeout(() => { C.map.invalidateSize(); drawReps(C, null, null); if (ctPend) { const p = ctPend; ctPend = null; C.map.setView([p.lat, p.lon], 13); whoHere(p); } }, 60);
 }
 function whoRadius(lat) { const mpp = 156543.03392 * Math.cos(lat * Math.PI / 180) / 2 ** C.map.getZoom(); return Math.max(1000, Math.min(3000, Math.round(mpp * 28 / 100) * 100)); }
+/* „Sprawdź zasięg”: companion zawsze z anteną 2 m. Najpierw szacunek z rzeźby terenu — najbliższe możliwe repeatery
+   (do 8 w promieniu 25 km, dalej do 150 km tylko z LOS) — potem, jeśli są, pomiary Mappera z okolicy. */
+const CT_HR = 2;
 async function whoHere(pt) {
   const tok = ++ctTok, alive = () => tok === ctTok && current() === 'cotu';
   ctPt = pt; C.work.clearLayers(); C.sites.clearLayers(); $('ctSites').innerHTML = ''; $('ctStatus').textContent = '';
-  if (!D.loadedOnce) { $('ctOut').innerHTML = '<p class="muted small" style="margin:0">Pobieram pomiary…</p>'; await ensurePoints(); if (!alive()) return; }
-  const R0 = whoRadius(pt.lat), agg = new Map(); let miss = 0, total = 0;
-  for (const p of filtered()) {
-    if (distM([pt.lat, pt.lon], [p[P.LAT], p[P.LON]]) > R0) continue;
-    total++;
-    if (p[P.RPT] === null) { miss++; continue; }
-    let a = agg.get(p[P.RPT]); if (!a) agg.set(p[P.RPT], a = { n: 0, best: -1e9, sum: 0 });
-    a.n++; a.sum += p[P.SNR]; a.best = Math.max(a.best, p[P.SNR]);
-  }
-  const list = [...agg].sort((a, b) => b[1].best - a[1].best), rTxt = R0 % 1000 === 0 ? R0 / 1000 + ' km' : nf(R0 / 1000, 1) + ' km';
-  L.circle([pt.lat, pt.lon], { radius: R0, color: '#a78bfa', weight: 1.5, dashArray: '4 5', fillColor: '#a78bfa', fillOpacity: 0.06, interactive: false }).addTo(C.work);
   L.marker([pt.lat, pt.lon], { icon: pin('?'), interactive: false, keyboard: false }).addTo(C.work);
-  for (const [id] of list.slice(0, 8)) { const r = repBy(id); if (r) L.polyline([[pt.lat, pt.lon], [r.lat, r.lon]], { color: '#38bdf8', weight: 4, dashArray: '10 7', interactive: false }).bindTooltip(fmtDist(geoDist(pt.lat, pt.lon, r.lat, r.lon)), { permanent: true, direction: 'center', className: 'map-label' }).addTo(C.work); }
-  let h = list.length ? verdict('ok', `${list.length} ${plural(list.length, 'repeater słyszany', 'repeatery słyszane', 'repeaterów słyszanych')} w promieniu ${rTxt} · ${total} ${plural(total, 'pomiar', 'pomiary', 'pomiarów')}${miss ? `, ${miss} bez odpowiedzi` : ''}`)
-    : verdict('warn', total ? `W promieniu ${rTxt}: ${miss} ${plural(miss, 'pomiar', 'pomiary', 'pomiarów')} bez odpowiedzi — nic tu nie słychać.` : `Brak pomiarów w promieniu ${rTxt}.`);
-  if (list.length) h += `<div class="card lt-list">${list.slice(0, 8).map(([id, a]) => { const r = repBy(id); return row(colorFor(a.best, 'snr'), esc(repName(id)), `${a.n} ${plural(a.n, 'pomiar', 'pomiary', 'pomiarów')} · śr. ${sgn(a.sum / a.n)} dB${r ? ' · ' + fmtDist(geoDist(pt.lat, pt.lon, r.lat, r.lon)) : ''}`, `${sgn(a.best)} dB`, r ? `data-ct-los="${id}"` : 'disabled'); }).join('')}</div>${list.length > 8 ? `<p class="muted small" style="margin:0">+${list.length - 8} innych</p>` : ''}<p class="muted small" style="margin:0">Liczone z pomiarów w wybranym okresie, profilu i filtrze repeatera (Ustawienia mappera → Mapa). Dotknij repeater, żeby zobaczyć profil terenu do tego miejsca.</p>`;
-  $('ctOut').innerHTML = h;
-  if (list.length) { fit(C, [[pt.lat, pt.lon], ...list.slice(0, 8).map(([id]) => repBy(id)).filter(Boolean).map((r) => [r.lat, r.lon])]); return; }
-  // miejsce bez zasięgu w pomiarach: szacunek z rzeźby terenu
-  $('ctStatus').textContent = 'Szukam najbliższego repeatera z dobrym sygnałem…';
-  const hr = store.get('losH', { hr: 2 }).hr || 2, draw = (S) => {
-    const top = S.near.slice(0, 3); let x = '';
-    if (top.length) x += `<span class="label">SZACUNEK Z RZEŹBY TERENU (DO ${WHO_LOS_KM} KM)</span><div class="card lt-list">${top.map((r) => row(r.prof.verdict, esc(r.name), `${fmtDist(r.D)} · ${verdictName(r.prof.verdict)}`, `≈ ${nf(r.loss, 0)} dB`, `data-ct-los="${r.id}"`)).join('')}</div>`;
-    else x += `<p class="muted small" style="margin:0">${S.hasAny ? (S.nearCount ? 'Nie udało się policzyć LOS dla pobliskich repeaterów.' : `Brak znanych repeaterów w promieniu ${WHO_LOS_KM} km.`) : `Brak znanych repeaterów w promieniu ${WHO_FAR_KM} km.`}</p>`;
-    if (top.length && tier(top[0].prof.verdict) === 0) x += `<p class="muted small" style="margin:0">Żaden znany repeater w promieniu ${WHO_LOS_KM} km nie ma optycznej LOS z tego miejsca.</p>`;
-    if (S.far.length) x += `<span class="label">DALEJ W ZASIĘGU (DO ${WHO_FAR_KM} KM)</span><div class="card lt-list">${S.far.map((r) => row(r.verdict, esc(r.name), `${fmtDist(r.D)} · ${verdictName(r.verdict)}`, '', 'disabled')).join('')}</div>`;
-    x += '<p class="muted small" style="margin:0">Szacunek z rzeźby terenu (bez zabudowy i lasu), odbiornik ' + nf(hr, 1) + ' m — sprawdź w terenie.</p>';
-    $('ctOut').innerHTML = h + x;
-    for (const r of [...top, ...S.far]) L.polyline([[pt.lat, pt.lon], [r.lat, r.lon]], { interactive: false, ...LST[r.prof ? r.prof.verdict : r.verdict] }).addTo(C.work);
+  const lines = L.layerGroup().addTo(C.work);
+  $('ctOut').innerHTML = '<p class="muted small" style="margin:0">Liczę zasięg z anteny 2 m…</p>';
+  let est = '', meas = '';
+  const show = () => { if (alive()) $('ctOut').innerHTML = est + meas; };
+  const draw = (S) => {
+    lines.clearLayers();
+    const near = S.near.slice(0, 8), okN = near.filter((r) => r.prof.verdict === 'ok').length;
+    let x = '';
+    if (near.length) {
+      const best = near[0];
+      x += okN ? verdict('ok', `<b>${okN} ${plural(okN, 'repeater', 'repeatery', 'repeaterów')} z czystą LOS</b> · najbliższy ${esc(near.filter((r) => r.prof.verdict === 'ok').sort((a2, b2) => a2.D - b2.D)[0].name)}, ${fmtDist(near.filter((r) => r.prof.verdict === 'ok').sort((a2, b2) => a2.D - b2.D)[0].D)}`)
+        : verdict(tier(best.prof.verdict) === 1 ? 'warn' : 'bad', tier(best.prof.verdict) === 1 ? `<b>Bez czystej LOS</b> — najlepiej: ${esc(best.name)}, ${fmtDist(best.D)} (strefa Fresnela przesłonięta)` : `<b>Żaden repeater do ${WHO_LOS_KM} km nie ma LOS</b> z anteny 2 m. Najbliższy: ${esc(near.slice().sort((a2, b2) => a2.D - b2.D)[0].name)}, ${fmtDist(Math.min(...near.map((r) => r.D)))}.`);
+      x += `<span class="label">NAJBLIŻSZE MOŻLIWE REPEATERY · DO ${WHO_LOS_KM} KM</span><div class="card lt-list">${near.map((r) => row(r.prof.verdict, esc(r.name), `${fmtDist(r.D)} · ${verdictName(r.prof.verdict)}`, r.prof.verdict === 'bad' ? '' : `≈ ${nf(r.loss, 0)} dB`, `data-ct-los="${r.id}"`)).join('')}</div>`;
+    } else x += verdict('bad', S.hasAny ? (S.nearCount ? 'Nie udało się policzyć LOS dla pobliskich repeaterów.' : `Brak znanych repeaterów w promieniu ${WHO_LOS_KM} km.`) : `Brak znanych repeaterów w promieniu ${WHO_FAR_KM} km.`);
+    if (S.far.length) x += `<span class="label">DALEJ, Z LOS (DO ${WHO_FAR_KM} KM)</span><div class="card lt-list">${S.far.map((r) => row(r.verdict, esc(r.name), `${fmtDist(r.D)} · ${verdictName(r.verdict)}`, '', `data-ct-los="${r.id}"`)).join('')}</div>`;
+    est = x;
+    for (const r of [...near, ...S.far]) {
+      const v = r.prof ? r.prof.verdict : r.verdict;
+      L.polyline([[pt.lat, pt.lon], [r.lat, r.lon]], { interactive: false, ...LST[v] }).bindTooltip(fmtDist(r.D), { permanent: true, direction: 'center', className: 'map-label' }).addTo(lines);
+    }
+    show();
   };
+  // pomiary Mappera z okolicy (promień 1–3 km, zależnie od zbliżenia) — osobna sekcja pod szacunkiem
+  const measure = async () => {
+    if (!D.loadedOnce) { await ensurePoints(); if (!alive()) return; }
+    const R0 = whoRadius(pt.lat), agg = new Map(); let miss = 0, total = 0;
+    for (const p of filtered()) {
+      if (distM([pt.lat, pt.lon], [p[P.LAT], p[P.LON]]) > R0) continue;
+      total++;
+      if (p[P.RPT] === null) { miss++; continue; }
+      let a = agg.get(p[P.RPT]); if (!a) agg.set(p[P.RPT], a = { n: 0, best: -1e9, sum: 0 });
+      a.n++; a.sum += p[P.SNR]; a.best = Math.max(a.best, p[P.SNR]);
+    }
+    if (!total) return;
+    const list = [...agg].sort((a, b) => b[1].best - a[1].best), rTxt = R0 % 1000 === 0 ? R0 / 1000 + ' km' : nf(R0 / 1000, 1) + ' km';
+    meas = `<span class="label">Z POMIARÓW MAPPERA · PROMIEŃ ${rTxt.toUpperCase()} · ${total} ${plural(total, 'POMIAR', 'POMIARY', 'POMIARÓW')}</span>`
+      + (list.length ? `<div class="card lt-list">${list.slice(0, 8).map(([id, a]) => { const r = repBy(id); return row(colorFor(a.best, 'snr'), esc(repName(id)), `${a.n} ${plural(a.n, 'pomiar', 'pomiary', 'pomiarów')} · śr. ${sgn(a.sum / a.n)} dB${r ? ' · ' + fmtDist(geoDist(pt.lat, pt.lon, r.lat, r.lon)) : ''}`, `${sgn(a.best)} dB`, r ? `data-ct-los="${id}"` : 'disabled'); }).join('')}</div>`
+        : `<p class="muted small" style="margin:0">${miss} ${plural(miss, 'pomiar', 'pomiary', 'pomiarów')} bez odpowiedzi — nic tu nie słychać.</p>`);
+    show();
+  };
+  measure();
   try {
-    const S = await whoSuggest(pt, reps(), hr, alive, (part) => { draw(part); $('ctStatus').textContent = `Sprawdzam repeatery dalej (do ${WHO_FAR_KM} km)…`; });
+    const S = await whoSuggest(pt, reps(), CT_HR, alive, (part) => { draw(part); $('ctStatus').textContent = `Sprawdzam repeatery dalej (do ${WHO_FAR_KM} km)…`; });
     if (!S || !alive()) return;
-    C.work.eachLayer((l) => { if (l instanceof L.Polyline && !(l instanceof L.Circle)) C.work.removeLayer(l); });
     draw(S); $('ctStatus').textContent = '';
-    if (S.needSites) sites(pt, hr, tok, alive);
-  } catch (e) { if (alive()) $('ctStatus').textContent = 'Nie udało się sprawdzić repeaterów: ' + e.message; }
+    const pts = [[pt.lat, pt.lon], ...S.near.slice(0, 8).map((r) => [r.lat, r.lon]), ...S.far.map((r) => [r.lat, r.lon])];
+    if (pts.length > 1) fit(C, pts);
+    if (!S.near.some((r) => r.prof.verdict === 'ok')) sites(pt, CT_HR, tok, alive);
+  } catch (e) { if (alive()) { $('ctStatus').textContent = 'Nie udało się sprawdzić repeaterów: ' + e.message; } }
 }
 async function sites(pt, hr, tok, alive) {
   const H = Math.max(2, +store.get('nrCfg', {}).h || 10), box = $('ctSites'), HEAD = '<span class="label">GDZIE POSTAWIĆ REPEATER</span>';
