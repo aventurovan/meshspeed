@@ -19,6 +19,7 @@ export const R = {
   gpsVar: undefined, // '1' | '0' | undefined (radio bez GPS)
   contacts: new Map(), // klucz → kontakt
   contactsCount: null,
+  contactsOk: false,
   heard: new Map(), // kod sąsiada → {ts, snr}
   lastAdvert: store.get('lastAdvert', null),
   heardAdv: new Map(store.get('heardAdv', [])), // usłyszane adverty węzłów, których nie ma w kontaktach radia
@@ -95,7 +96,7 @@ ble.on('frame', (b) => {
     case RESP.CONTACTS_START: R.contactsCount = new DataView(b.buffer, b.byteOffset).getUint32(1, true); changed(); break;
     case RESP.CONTACT: {
       const c = parseContact(b);
-      if (c) { c.raw = b.slice(); R.contacts.set(c.pubKey, c); for (const k of [...R.heardAdv.keys()]) if (c.pubKey.startsWith(k)) R.heardAdv.delete(k); changed(); }
+      if (c) { c.raw = b.slice(); R.contacts.set(c.pubKey, c); if (R.contacts.size > (R.contactsCount || 0)) R.contactsCount = R.contacts.size; for (const k of [...R.heardAdv.keys()]) if (c.pubKey.startsWith(k)) R.heardAdv.delete(k); changed(); }
       break;
     }
     case PUSH.NEW_ADVERT: { // advert węzła spoza kontaktów (radio go nie zapisało — dodawanie ręczne)
@@ -169,12 +170,21 @@ export function nearCount(now = Date.now()) {
 /* ---------- powitanie i odczyty ---------- */
 async function quiet(fn) { try { await fn(); } catch { /* radio nie zna komendy albo nie odpowiedziało */ } }
 
+/* Pobranie kontaktów. Pytanie idzie kolejką (ERR innego pytania nie kończy pobierania), po CONTACTS_START czekamy już tylko
+ * na END_OF_CONTACTS — czas rośnie z liczbą kontaktów. R.contactsOk = lista w aplikacji jest pełna (warunek automatycznego usuwania). */
 async function syncContacts() {
-  R.contacts.clear();
-  const done = waitFrame((b) => b[0] === RESP.END_OF_CONTACTS || b[0] === RESP.ERR, 20000);
-  await send(cmd.contacts());
-  await done;
-  R.contactsCount = R.contacts.size;
+  R.contacts.clear(); R.contactsOk = false;
+  const end = waitFrame((b) => b[0] === RESP.END_OF_CONTACTS, 600000);
+  let r;
+  try { r = await ask(cmd.contacts(), [RESP.CONTACTS_START, RESP.ERR], 5000); } catch (e) { end.cancel(); throw e; }
+  if (r[0] !== RESP.CONTACTS_START) { end.cancel(); throw new Error('radio odrzuciło pobieranie kontaktów'); }
+  const total = new DataView(r.buffer, r.byteOffset).getUint32(1, true);
+  let t;
+  await Promise.race([end, new Promise((res) => { t = setTimeout(res, 20000 + total * 150); })]);
+  clearTimeout(t); end.cancel();
+  R.contactsOk = R.contacts.size >= total;
+  R.contactsCount = Math.max(R.contacts.size, total);
+  if (!R.contactsOk) log(`Pobrano ${R.contacts.size} z ${total} kontaktów`);
   changed();
 }
 
@@ -350,12 +360,20 @@ export async function setAutoAdd({ mode, types = [], overwrite = false, maxHops 
   if (r[0] !== RESP.OK) throw new Error('radio odrzuciło ustawienia');
   R.autoadd = { manual, config: bits, maxHops }; if (R.self) R.self.manualAdd = manual; changed();
 }
-/* automatyczne usuwanie: kontakty bez advertu od X dni (oprócz ulubionych) */
+/* automatyczne usuwanie: kontakty bez advertu od X dni (oprócz ulubionych). Czas advertu pochodzi z zegara nadawcy
+ * (repeater po restarcie bez ustawionej godziny wysyła datę sprzed lat), więc rozstrzyga lastmod — czas radia, kiedy węzeł
+ * ostatnio się odezwał. Bez lastmod, z niewiarygodną datą albo przy niepełnej liście nic nie usuwamy. */
+const SANE = 1735689600; // 2025-01-01
+export function pruneable(c, limit) {
+  if (c.flags & 1) return false;
+  if (!c.lastMod || c.lastMod < SANE) return false;
+  return c.lastMod < limit && (!c.lastAdvert || c.lastAdvert < limit);
+}
 export async function autoPrune() {
   const cfg = store.get('prune', { on: false, days: 30 });
-  if (!cfg.on || !R.connected) return 0;
+  if (!cfg.on || !R.connected || !R.contactsOk) return 0;
   const limit = Date.now() / 1000 - cfg.days * 86400;
-  return removeMany((c) => !(c.flags & 1) && c.lastAdvert && c.lastAdvert < limit);
+  return removeMany((c) => pruneable(c, limit));
 }
 
 /* pozycja z GPS radia: świeży SELF_INFO (bez przerywania pobierania kontaktów) */

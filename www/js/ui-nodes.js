@@ -12,7 +12,7 @@ export function initNodesUi(o) { ({ toast, current } = o); }
 
 const bytes = () => (R.dev && R.dev.pathBytes) || 2;
 const TYPE_COL = { 1: '#6CB6FF', 2: '#6FD3A4', 3: '#C9A2FF', 4: '#F2C27A' };
-const FILTERS = [['all', 'Wszystkie'], ['1', 'Kontakty'], ['2', 'Repeatery'], ['3', 'Roomy']];
+const FILTERS = [['all', 'Wszystkie'], ['1', 'Klient'], ['2', 'Repeatery'], ['3', 'Roomy']];
 let tab = 'saved', filter = 'all', view = 'list';
 const layersOn = () => store.get('nodeLayers', { saved: true, heard: true, base: true });
 

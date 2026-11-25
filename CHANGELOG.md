@@ -1,5 +1,12 @@
 # MeshSpeed — historia zmian
 
+### 0.45.2 — kontakty
+- Pobieranie kontaktów przy łączeniu nie urywa się, gdy w tym samym czasie radio odrzuci inne pytanie (wcześniej lista
+  mogła skończyć się po kilku kontaktach, a licznik na Pulpicie pokazywał np. 5 zamiast 210).
+- Automatyczne usuwanie węzłów liczy wiek po czasie radia, kiedy węzeł ostatnio się odezwał, a nie po dacie z jego
+  advertu (repeater po restarcie bez ustawionej godziny wysyła datę sprzed lat i był kasowany, choć słychać go na bieżąco).
+  Usuwanie działa tylko przy pełnej liście kontaktów; bez tej informacji (starszy firmware) nic nie usuwa.
+- Węzły: filtr „Kontakty” nazywa się teraz „Klient”.
 ### 0.45.1 — długie trasy i przesunięty ekran
 - Pod wiadomością trasa dłuższa niż 5 hopów jest skracana (dwa pierwsze → … → dwa ostatnie kody; całość w menu
   wiadomości). Długie trasy i bardzo długie słowa nie rozpychają już ekranu rozmowy w poziomie.

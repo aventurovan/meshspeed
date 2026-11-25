@@ -36,7 +36,7 @@ import { initMapCfg, renderUstMapper } from './ui-mapcfg.js';
 import { initWyglad, renderWyglad, wallName } from './ui-wyglad.js';
 import { initWifiUi, renderPairWifi, renderUstWifi, wifiShort } from './ui-wifi.js';
 
-export const VERSION = '0.45.1';
+export const VERSION = '0.45.2';
 
 /* ---------- ikony (jedna ścieżka SVG każda) ---------- */
 const I = {
@@ -437,7 +437,7 @@ $('btnForget').addEventListener('click', async () => {
   if (!confirm('Zapomnieć to radio? Przy następnym uruchomieniu wybierzesz je ponownie.')) return;
   await disconnect();
   for (const k of ['device', 'self', 'dev', 'lastAdvert']) store.del(k);
-  R.self = R.dev = R.lastAdvert = null; R.contactsCount = null; R.battMv = null; R.contacts.clear(); R.heard.clear();
+  R.self = R.dev = R.lastAdvert = null; R.contactsCount = null; R.contactsOk = false; R.battMv = null; R.contacts.clear(); R.heard.clear();
   show('parowanie');
 });
 

@@ -94,7 +94,7 @@
       case 63: if (b.length >= 48) { const raw = b.slice(1, 32), e = raw.indexOf(0); window.__region = new TextDecoder().decode(raw.slice(0, e < 0 ? 31 : e)); window.__regionKey = [...b.slice(32, 48)].map((x) => x.toString(16).padStart(2, '0')).join(''); } else window.__region = null; out([0]); break;
       case 5: out([9, ...le32(now() + (window.__clockSkew || 0))]); break;
       case 40: out([21, ...enc.encode('gps:1,gps_interval:0')]); break;
-      case 4: out([2, ...le32(contacts.length)]); contacts.forEach((c, i) => setTimeout(() => emit && emit(Uint8Array.from(contactFrame(3, c))), 20 + i)); setTimeout(() => emit && emit(Uint8Array.from([4, ...le32(now())])), 40 + contacts.length); break;
+      case 4: if (window.__errInContacts) setTimeout(() => emit && emit(Uint8Array.from([1, 2])), 25); out([2, ...le32(contacts.length)]); contacts.forEach((c, i) => setTimeout(() => emit && emit(Uint8Array.from(contactFrame(3, c))), 20 + i)); setTimeout(() => emit && emit(Uint8Array.from([4, ...le32(now())])), 40 + contacts.length); break;
       case 7: out([0]); window.__adverts = (window.__adverts || 0) + 1; break;
       case 32: { const nm = new TextDecoder().decode(b.slice(2, 34)).replace(/\0.*$/, ''), sx = [...b.slice(34, 50)].map((x) => x.toString(16).padStart(2, '0')).join('');
         if (!nm && /^0+$/.test(sx)) delete CHS[b[1]]; else CHS[b[1]] = [nm, sx]; out([0]); break; }
