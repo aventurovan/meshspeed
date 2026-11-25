@@ -3,7 +3,9 @@ import { ble } from './ble.js';
 import { radio, R, pollRadioStats, packetsPerMin, airtimePct, nearCount } from './radio.js';
 import { ADV_TYPE, nodeCode } from './protocol.js';
 import { tools, D, T, discover, trace, discoveryLive, roundTrip } from './tools.js';
-import { $, esc, nf, ago, plural, battPct, distBearing, fmtDist, store } from './util.js';
+import { $, esc, nf, ago, plural, battPct, distBearing, fmtDist, store, darkTiles } from './util.js';
+import { M, myPos, loadConfig } from './mapper.js';
+import { addLocate } from './maploc.js';
 import { usbAvailable } from './usbserial.js';
 
 let go = () => {}, toast = alert, openAdvert = () => {}, current = () => '';
@@ -104,14 +106,86 @@ function renderRoute() {
   $('trBtn').disabled = !route.length || T.running || !R.connected;
   $('trBtn').textContent = T.running ? 'Czekam na powrót…' : 'Wyślij trace';
 }
+/* pozycje hopów: kontakty radia z pozycją, potem baza MeshCore Płd.; przy kilku pasujących — najbliższy poprzedniemu punktowi */
+const hasPos = (o) => o && o.lat != null && (o.lat || o.lon);
+function hopPos(code, prev) {
+  const k = code.toLowerCase();
+  const cand = [...R.contacts.values()].filter((c) => c.pubKey.startsWith(k) && hasPos(c)).map((c) => ({ lat: c.lat, lon: c.lon, name: c.name }));
+  for (const r of M.reps.values()) if (r.id.startsWith(k) && hasPos(r) && !cand.some((c) => Math.abs(c.lat - r.lat) < 1e-4 && Math.abs(c.lon - r.lon) < 1e-4)) cand.push({ lat: r.lat, lon: r.lon, name: r.name });
+  if (cand.length > 1 && prev) cand.sort((a, b) => distBearing(prev, a).dist - distBearing(prev, b).dist);
+  return cand[0] || null;
+}
+/* geometria trace: punkty trasy w jedną stronę (Ty + hopy) i odcinki z km oraz SNR tam / z powrotem */
+function traceGeo(r) {
+  const k = r.route ? (r.route.length + 1) / 2 : Math.ceil(r.hops.length / 2);
+  const fwd = r.hops.slice(0, k), me = myPos();
+  const pts = [{ code: 'Ty', pos: me ? { lat: me.lat, lon: me.lon } : null }];
+  let prev = pts[0].pos;
+  for (const h of fwd) { const pos = hopPos(h.code, prev); pts.push({ code: h.code, name: h.name, pos }); if (pos) prev = pos; }
+  const segs = [];
+  for (let s = 0; s < k; s++) {
+    const a = pts[s], b = pts[s + 1], back = 2 * k - s - 1;
+    segs.push({ s, a, b, km: a.pos && b.pos ? distBearing(a.pos, b.pos).dist / 1000 : null, tam: r.hops[s].snr, wstecz: back < r.hops.length ? r.hops[back].snr : r.finalSnr });
+  }
+  const known = segs.filter((x) => x.km != null), one = known.reduce((t, x) => t + x.km, 0);
+  return { k, pts, segs, one, partial: known.length < segs.length, longest: known.length ? Math.max(...known.map((x) => x.km)) : null, missing: pts.filter((p) => !p.pos).map((p) => p.code) };
+}
+const kmTxt = (v) => (v == null ? '—' : fmtDist(v * 1000));
+let trView = 'list', trSel = null, trMap = null, trLayer = null, trAt = 0;
 function renderTraceResult() {
   const r = T.last;
   if (!r) { $('trResult').innerHTML = ''; return; }
   if (r.error) { $('trResult').innerHTML = `<div class="card"><p class="empty" style="color:var(--bad)">${esc(r.error)}</p></div>`; return; }
-  const rows = r.hops.map((h, i) => `<div class="hop"><span class="n">${i + 1}</span><span class="c"><b>${esc(h.code)}</b><span>${esc(h.name || 'nieznany')}${h.type ? ' · ' + esc(h.type) : ''} · odebrał z SNR</span></span><span style="font:500 13px var(--mono);color:${snrCol(h.snr)}">${nf(h.snr, 1)} dB</span></div>`);
-  rows.push(`<div class="hop"><span class="n">${r.hops.length + 1}</span><span class="c"><b>Ty</b><span>powrót po ${nf(r.ms / 1000, 1)} s</span></span><span style="font:500 13px var(--mono);color:${snrCol(r.finalSnr)}">${nf(r.finalSnr, 1)} dB</span></div>`);
-  $('trResult').innerHTML = `<div class="trres"><span class="label">WYNIK · ${tms(r.at)}</span>${rows.join('')}</div>`;
+  if (r.at !== trAt) { trAt = r.at; trSel = null; }
+  const g = traceGeo(r), ge = g.partial ? '≥ ' : '';
+  // odległość przed wierszem: od poprzedniego punktu pełnej trasy (tam i z powrotem po tych samych odcinkach)
+  const segOf = (j) => (j < g.k ? g.segs[j] : g.segs[2 * g.k - 1 - j]);
+  const dist = (j) => { const x = segOf(j); return x ? `<div class="tr-dist">↕ ${x.km != null ? kmTxt(x.km) : 'brak pozycji'}</div>` : ''; };
+  const rows = r.hops.map((h, i) => `${dist(i)}<div class="hop"><span class="n">${i + 1}</span><span class="c"><b>${esc(h.code)}</b><span>${esc(h.name || 'nieznany')}${h.type ? ' · ' + esc(h.type) : ''} · odebrał z SNR</span></span><span style="font:500 13px var(--mono);color:${snrCol(h.snr)}">${nf(h.snr, 1)} dB</span></div>`);
+  rows.push(`${dist(r.hops.length)}<div class="hop"><span class="n">${r.hops.length + 1}</span><span class="c"><b>Ty</b><span>odebrano po ${r.ms} ms</span></span><span style="font:500 13px var(--mono);color:${snrCol(r.finalSnr)}">${nf(r.finalSnr, 1)} dB</span></div>`);
+  const sum = `<div class="tr-sum"><span><b>${ge}${kmTxt(g.one)}</b><small>W jedną stronę</small></span><span><b>${ge}${kmTxt(g.one * 2)}</b><small>Tam i z powrotem</small></span><span><b>${g.longest != null ? kmTxt(g.longest) : '—'}</b><small>Najdłuższy skok</small></span></div>`;
+  const miss = g.missing.length ? `<p class="muted small">Bez pozycji: ${g.missing.map(esc).join(', ')} — odcinki przez ${g.missing.length > 1 ? 'nie' : 'niego'} nie są liczone.</p>` : '';
+  $('trResult').innerHTML = `<div class="trres"><span class="label">WYNIK · ${tms(r.at)} · ${r.ms} ms</span>
+    <div class="seg2" id="trView"><button data-trv="list" class="${trView === 'list' ? 'on' : ''}">Lista</button><button data-trv="map" class="${trView === 'map' ? 'on' : ''}">Mapa</button></div>
+    ${sum}${miss}${trView === 'map' ? '<div class="map tr-map" id="trMap"></div><div id="trSeg"></div>' : rows.join('')}</div>`;
+  if (trView === 'map') drawTraceMap(g);
 }
+function drawTraceMap(g) {
+  if (!window.L) return;
+  if (trMap) { trMap.remove(); trMap = null; }
+  trMap = L.map('trMap', { zoomControl: false }); if (window.__MS_MOCK_BLE) window.__traceMap = trMap;
+  darkTiles(L).addTo(trMap); addLocate(L, trMap, toast);
+  trLayer = L.layerGroup().addTo(trMap);
+  const ll = [];
+  // odcinki: znane pozycje; przez hop bez pozycji — przerywana linia do następnego znanego punktu
+  let last = null, gap = false;
+  for (const p of g.pts) {
+    if (!p.pos) { gap = true; continue; }
+    if (last) {
+      const seg = g.segs.find((x) => x.b === p && x.a === last) || null;
+      const w = seg ? Math.min(seg.tam, seg.wstecz ?? seg.tam) : null;
+      const col = w == null ? '#A9B8B0' : w >= 5 ? '#6FD3A4' : w >= 0 ? '#F2C27A' : '#FF7A66', on = trSel == null || (seg && trSel === seg.s);
+      const line = L.polyline([[last.pos.lat, last.pos.lon], [p.pos.lat, p.pos.lon]], { color: col, weight: seg && trSel === seg.s ? 6 : 4, opacity: on ? 1 : 0.35, dashArray: gap ? '8 7' : null }).addTo(trLayer);
+      if (seg) {
+        line.on('click', (e) => { L.DomEvent.stop(e); trSel = seg.s; renderTraceResult(); });
+        line.bindTooltip(kmTxt(seg.km), { permanent: true, direction: 'center', className: 'map-label tr-km' });
+      }
+    }
+    last = p; gap = false; ll.push([p.pos.lat, p.pos.lon]);
+  }
+  for (const p of g.pts) if (p.pos) L.circleMarker([p.pos.lat, p.pos.lon], { radius: 7, color: '#0E1512', weight: 2.5, fillColor: p.code === 'Ty' ? '#FF9F43' : '#6FD3A4', fillOpacity: 1 })
+    .bindTooltip(esc(p.code), { permanent: true, direction: 'right', offset: [8, 0], className: 'map-label' }).addTo(trLayer);
+  trMap.on('click', () => { if (trSel != null) { trSel = null; renderTraceResult(); } });
+  setTimeout(() => { trMap.invalidateSize(); if (ll.length > 1) trMap.fitBounds(ll, { padding: [40, 40], maxZoom: 13 }); else trMap.setView(ll[0] || [49.8, 19.0], 11); }, 30);
+  const s = trSel != null ? g.segs[trSel] : null;
+  $('trSeg').innerHTML = s ? `<div class="card tr-segc"><div class="row-head"><b class="mono">${esc(s.a.code)} → ${esc(s.b.code)}</b><b class="mono">${kmTxt(s.km)}</b></div>
+    <span class="muted small">${esc(s.a.name || (s.a.code === 'Ty' ? 'Ty' : 'nieznany'))} → ${esc(s.b.name || 'nieznany')}</span>
+    <span class="mono small">tam <b style="color:${snrCol(s.tam)}">${nf(s.tam, 1)} dB</b>${s.wstecz != null ? ` · z powrotem <b style="color:${snrCol(s.wstecz)}">${nf(s.wstecz, 1)} dB</b>` : ''}</span></div>` : '';
+}
+$('trResult').addEventListener('click', (e) => {
+  const v = e.target.closest('[data-trv]');
+  if (v && v.dataset.trv !== trView) { trView = v.dataset.trv; trSel = null; if (trView === 'map' && !M.reps.size) loadConfig().then(() => { if (trView === 'map') renderTraceResult(); }); renderTraceResult(); }
+});
 function renderPick() {
   const q = $('trSearch').value.trim().toLowerCase(), bytes = (R.dev && R.dev.pathBytes) || 2;
   const list = [...R.contacts.values()].filter((c) => c.type === 2 || c.type === 3)
@@ -134,6 +208,23 @@ $('trPick').addEventListener('click', (e) => {
   route.push(b.dataset.add); renderRoute();
 });
 $('trSearch').addEventListener('input', renderPick);
+/* wklejona trasa: kody hex oddzielone przecinkiem, spacją, średnikiem albo strzałką (np. „c2c2,bebe,0c8b”) */
+export function parseRoute(txt, bytes) {
+  const parts = String(txt || '').trim().split(/[\s,;>→\-]+/).filter(Boolean);
+  if (!parts.length) return { error: 'wklej kody repeaterów, np. c2c2,bebe,0c8b' };
+  const bad = parts.filter((x) => !/^[0-9a-f]+$/i.test(x) || x.length < bytes * 2);
+  if (bad.length) return { error: `niepoprawne kody: ${bad.join(', ')} (każdy kod to ${bytes * 2} znaki hex)` };
+  if (parts.length > 8) return { error: 'najwyżej 8 repeaterów w trasie' };
+  return { codes: parts.map((x) => x.slice(0, bytes * 2).toUpperCase()) };
+}
+function applyPaste() {
+  const r = parseRoute($('trPaste').value, (R.dev && R.dev.pathBytes) === 1 ? 1 : 2);
+  if (r.error) return toast(r.error);
+  route = r.codes; $('trPaste').value = ''; renderRoute();
+}
+$('trPasteBtn').addEventListener('click', applyPaste);
+$('trPaste').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); applyPaste(); } });
+$('trPaste').addEventListener('paste', () => setTimeout(applyPaste, 0));
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-tr]');
   if (!b) return;

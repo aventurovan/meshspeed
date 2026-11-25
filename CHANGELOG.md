@@ -1,5 +1,12 @@
 # MeshSpeed — historia zmian
 
+### 0.47.0 — trace z odległościami i na mapie
+- Wynik trace: obok godziny czas pakietu w ms (od wysłania do powrotu), przy „Ty” — „odebrano po … ms”.
+- Odległość w km między kolejnymi hopami oraz suma: w jedną stronę, tam i z powrotem, najdłuższy skok. Pozycje
+  z kontaktów radia, a gdy ich brak — z bazy MeshCore Płd. Hop bez pozycji: suma z „≥”.
+- Przełącznik Lista / Mapa: odcinki w kolorze gorszego SNR (tam / z powrotem), km na każdym odcinku, kody hopów;
+  dotknięcie odcinka pokazuje km i SNR w obie strony. Odcinek przez hop bez pozycji — przerywana linia.
+- Trace: pole „Wklej trasę” — kody oddzielone przecinkiem, spacją albo strzałką (np. c2c2,bebe,0c8b,5261,3a22).
 ### 0.46.0 — porządek na mapach
 - Nazwy przy punktach na wszystkich mapach: sam tekst z ciemną obwódką, bez czarnych prostokątów. Nazwy nie nachodzą
   na siebie — przy ścisku zostaje ta ważniejsza (ulubione, repeatery i roomy przed resztą), pozostałe pojawiają się
