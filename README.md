@@ -143,7 +143,7 @@ Moderacja pomiarów i Planer zostają na stronie Mappera.
 
 ## Historia zmian
 
-Pełna lista zmian: [CHANGELOG.md](CHANGELOG.md). Najważniejsze wersje i ekrany: [instrukcja na stronie](https://meshcoresouth.pl/meshspeed-instrukcja.php#zmiany).
+Pełna lista zmian: [CHANGELOG.md](CHANGELOG.md). Opis wszystkich ekranów: [instrukcja na stronie](https://meshcoresouth.pl/meshspeed-instrukcja.php).
 
 ---
 
@@ -225,7 +225,7 @@ Wszystko buduje GitHub Actions (`.github/workflows/`):
 - **„Zbuduj IPA (iOS)”** — niepodpisany IPA z rozszerzeniem widżetów (`ios/native/`, dodawane skryptem
   `ios/native/add_widget.rb`); do podpisania własnym certyfikatem.
 - **„FTP”** — wersja WWW na `meshcoresouth.pl/meshspeed/`.
-- **„Zrzuty do instrukcji”** — ekrany aplikacji (atrapa radia z `tests/mock-ble.js`) i lista zmian z `CHANGELOG.md`
+- **„Zrzuty do instrukcji”** — ekrany aplikacji (atrapa radia z `tests/mock-ble.js`)
   do [instrukcji na stronie](https://meshcoresouth.pl/meshspeed-instrukcja.php); uruchamia się sam po zmianie
   `CHANGELOG.md` albo `README.md`, można też ręcznie. Skrypt: `scripts/meshspeed_zrzuty.py` w repo meshcore-sf6-firmware.
 
