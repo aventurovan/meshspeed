@@ -42,7 +42,7 @@ ext.build_configurations.each do |c|
   s['ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME'] = ''
   s['GENERATE_INFOPLIST_FILE'] = 'NO'
 end
-%w[SwiftUI WidgetKit ActivityKit].each { |fw| ext.add_system_framework(fw) }
+%w[SwiftUI WidgetKit ActivityKit AppIntents].each { |fw| ext.add_system_framework(fw) }
 
 # --- osadzenie rozszerzenia w aplikacji
 app.add_dependency(ext)
@@ -58,7 +58,7 @@ app.build_configurations.each do |c|
   s['CODE_SIGN_ENTITLEMENTS'] = File.join(native, 'App.entitlements')
   flags = s['OTHER_LDFLAGS'] || ['$(inherited)']
   flags = [flags] if flags.is_a?(String)
-  s['OTHER_LDFLAGS'] = flags + ['-weak_framework', 'ActivityKit']
+  s['OTHER_LDFLAGS'] = flags + ['-weak_framework', 'ActivityKit', '-weak_framework', 'AppIntents']
 end
 project.save
 puts "OK: MeshWidgets dodany (#{version} / #{build})"

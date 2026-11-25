@@ -31,7 +31,8 @@ import pl.meshcoresouth.meshspeed.car.CarState;
  */
 @CapacitorPlugin(name = "MeshCar", permissions = { @Permission(alias = "notifications", strings = { Manifest.permission.POST_NOTIFICATIONS }) })
 public class MeshCarPlugin extends Plugin {
-    static final String CH_MSG = "wiadomosci", CH_SVC = "polaczenie";
+    static final String CH_MSG = "wiadomosci", CH_SVC = "polaczenie", CH_MAP = "mapper";
+    static final int MAP_ID = 7701;
     static MeshCarPlugin instance;
 
     @Override public void load() {
@@ -192,6 +193,10 @@ public class MeshCarPlugin extends Plugin {
         NotificationChannel s = new NotificationChannel(CH_SVC, "Połączenie z radiem", NotificationManager.IMPORTANCE_LOW);
         s.setDescription("Stałe powiadomienie, gdy MeshSpeed jest połączony z radiem");
         nm.createNotificationChannel(s);
+        NotificationChannel mp = new NotificationChannel(CH_MAP, "Mapper", NotificationManager.IMPORTANCE_DEFAULT);
+        mp.setDescription("Stan mapowania z przyciskami Start i Stop — także na zegarku Wear OS");
+        mp.setSound(null, null); mp.enableVibration(false);
+        nm.createNotificationChannel(mp);
     }
 
     /** stan dla ekranów w aucie */
@@ -228,19 +233,26 @@ public class MeshCarPlugin extends Plugin {
         int fl = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0);
         Intent ri = new Intent(c, MessageReceiver.class).setAction(MessageReceiver.REPLY).putExtra("conv", conv);
         PendingIntent replyPi = PendingIntent.getBroadcast(c, id, ri, fl);
-        RemoteInput input = new RemoteInput.Builder(MessageReceiver.KEY_TEXT).setLabel("Odpowiedz").build();
+        RemoteInput.Builder rib = new RemoteInput.Builder(MessageReceiver.KEY_TEXT).setLabel("Odpowiedz");
+        JSArray ch = call.getArray("choices", new JSArray());
+        if (ch.length() > 0) { // szybkie wiadomości jako gotowe odpowiedzi (telefon i zegarek Wear OS)
+            CharSequence[] cs = new CharSequence[ch.length()];
+            for (int i = 0; i < cs.length; i++) cs[i] = ch.optString(i, "");
+            rib.setChoices(cs);
+        }
+        RemoteInput input = rib.build();
         NotificationCompat.Action reply = new NotificationCompat.Action.Builder(R.drawable.ic_stat_meshspeed, "Odpowiedz", replyPi)
             .addRemoteInput(input).setAllowGeneratedReplies(true).setSemanticAction(NotificationCompat.Action.SEMANTIC_ACTION_REPLY).setShowsUserInterface(false).build();
         Intent mi = new Intent(c, MessageReceiver.class).setAction(MessageReceiver.READ).putExtra("conv", conv);
         PendingIntent readPi = PendingIntent.getBroadcast(c, id + 1, mi, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        NotificationCompat.Action read = new NotificationCompat.Action.Builder(R.drawable.ic_stat_meshspeed, "Oznacz jako przeczytane", readPi)
+        NotificationCompat.Action read = new NotificationCompat.Action.Builder(R.drawable.ic_stat_meshspeed, "Przeczytane", readPi)
             .setSemanticAction(NotificationCompat.Action.SEMANTIC_ACTION_MARK_AS_READ).setShowsUserInterface(false).build();
         Intent open = c.getPackageManager().getLaunchIntentForPackage(c.getPackageName());
         if (open != null) open.putExtra("conv", conv);
         PendingIntent openPi = open == null ? null : PendingIntent.getActivity(c, id + 2, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         NotificationCompat.Builder b = new NotificationCompat.Builder(c, CH_MSG).setSmallIcon(R.drawable.ic_stat_meshspeed)
             .setStyle(st).setCategory(NotificationCompat.CATEGORY_MESSAGE).setPriority(NotificationCompat.PRIORITY_HIGH)
-            .setAutoCancel(true).setOnlyAlertOnce(false).addAction(reply).addInvisibleAction(read).setColor(0xFFFF9F43);
+            .setAutoCancel(true).setOnlyAlertOnce(false).addAction(reply).addAction(read).setColor(0xFFFF9F43);
         if (openPi != null) b.setContentIntent(openPi);
         if (ContextCompat.checkSelfPermission(c, Manifest.permission.POST_NOTIFICATIONS) == android.content.pm.PackageManager.PERMISSION_GRANTED || Build.VERSION.SDK_INT < 33)
             NotificationManagerCompat.from(c).notify(id, b.build());
@@ -248,6 +260,37 @@ public class MeshCarPlugin extends Plugin {
     }
     @PluginMethod public void clearConversation(PluginCall call) {
         NotificationManagerCompat.from(getContext()).cancel(call.getString("conv", "").hashCode());
+        call.resolve();
+    }
+
+    /**
+     * osobne, ciche powiadomienie Mappera (nie „stałe”, więc Android przenosi je na zegarek Wear OS):
+     * run, since (ms), title, text, last → przycisk Stop albo Start (akcja trafia do aplikacji jak przyciski widżetu)
+     */
+    @PluginMethod public void mapperNotify(PluginCall call) {
+        Context c = getContext();
+        boolean run = Boolean.TRUE.equals(call.getBoolean("run", false));
+        String act = run ? "mapperStop" : "mapperStart";
+        Intent ai = new Intent(c, WidgetActionReceiver.class).setAction("pl.meshcoresouth.meshspeed.W_" + act).putExtra("a", act);
+        PendingIntent api = PendingIntent.getBroadcast(c, MAP_ID + (run ? 1 : 2), ai, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        String text = call.getString("text", ""), last = call.getString("last", "");
+        String big = last.isEmpty() ? text : text + "\n" + last;
+        NotificationCompat.Builder b = new NotificationCompat.Builder(c, CH_MAP).setSmallIcon(R.drawable.ic_stat_meshspeed)
+            .setContentTitle(call.getString("title", "Mapper")).setContentText(text).setStyle(new NotificationCompat.BigTextStyle().bigText(big))
+            .setSilent(true).setOnlyAlertOnce(true).setOngoing(false).setAutoCancel(false).setLocalOnly(false).setColor(0xFFFF9F43)
+            .addAction(new NotificationCompat.Action.Builder(R.drawable.ic_stat_meshspeed, run ? "Stop" : "Start mapowania", api).build());
+        if (run) {
+            Double sd = call.getDouble("since"); long since = sd == null ? System.currentTimeMillis() : sd.longValue();
+            b.setWhen(since).setShowWhen(true).setUsesChronometer(true);
+        }
+        Intent open = c.getPackageManager().getLaunchIntentForPackage(c.getPackageName());
+        if (open != null) { open.putExtra("msAction", "mapper"); b.setContentIntent(PendingIntent.getActivity(c, MAP_ID, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE)); }
+        if (ContextCompat.checkSelfPermission(c, Manifest.permission.POST_NOTIFICATIONS) == android.content.pm.PackageManager.PERMISSION_GRANTED || Build.VERSION.SDK_INT < 33)
+            NotificationManagerCompat.from(c).notify(MAP_ID, b.build());
+        call.resolve();
+    }
+    @PluginMethod public void mapperClear(PluginCall call) {
+        NotificationManagerCompat.from(getContext()).cancel(MAP_ID);
         call.resolve();
     }
 

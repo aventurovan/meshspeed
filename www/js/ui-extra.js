@@ -9,7 +9,7 @@ import { currentConv, currentMsgs as msgsCache, findMsg, rerenderMsgs, insertTex
 import { initNodeSheets, routeTo } from './ui-nodes.js';
 import { initSetupSheets } from './ui-setup.js';
 import { initKanalySheets } from './ui-kanaly.js';
-import { $, esc, nf, plural, store, distBearing, fmtDist, ago, irow } from './util.js';
+import { $, esc, nf, plural, store, distBearing, fmtDist, ago, irow, QDEF } from './util.js';
 import { darkTiles } from './util.js';
 
 let go = () => {}, toast = (m) => alert(m);
@@ -251,7 +251,6 @@ $('pickList').addEventListener('click', async (e) => {
 });
 
 /* ---------- szybkie wiadomości ---------- */
-const QDEF = ['Jestem na szczycie', 'Słyszę Cię', 'Wracam', 'QRT', 'Sprawdź zasięg', 'OK, odebrałem'];
 const templates = () => store.get('quick', QDEF);
 let qEdit = false, qIdx = -1; // qIdx: edytowany szablon (-1 = nowy)
 function renderQuick() {

@@ -101,3 +101,7 @@ export const IC = {
 export const ico = (n, w = 20) => `<svg class="ri" width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${IC[n] || ''}"/></svg>`;
 /** wiersz okna opcji: atrybuty (np. 'data-cv="arch"'), ikona, etykieta, dopisek, dodatkowa klasa (danger / warn) */
 export const irow = (attrs, icon, label, sub = '', cls = '') => `<button class="row-btn ic${cls ? ' ' + cls : ''}" ${attrs}>${ico(icon)}<span class="rt">${label}${sub ? `<small>${sub}</small>` : ''}</span></button>`;
+
+/* szybkie wiadomości (edytowane w rozmowie) — też jako gotowe odpowiedzi w powiadomieniach i na zegarku */
+export const QDEF = ['Jestem na szczycie', 'Słyszę Cię', 'Wracam', 'QRT', 'Sprawdź zasięg', 'OK, odebrałem'];
+export const quickTexts = () => { const l = store.get('quick', QDEF); return Array.isArray(l) ? l.filter((x) => typeof x === 'string' && x.trim()) : QDEF; };

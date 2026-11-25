@@ -10,6 +10,7 @@ import { tools, D, discover } from './tools.js';
 import { openConversation } from './ui-chat.js';
 import { Car } from './car.js';
 import { battPct } from './util.js';
+import { mapperLive, mapperAction, watchState } from './watch.js';
 
 const Cap = window.Capacitor;
 const NATIVE = !!(Cap && Cap.isNativePlatform && Cap.isNativePlatform());
@@ -42,6 +43,7 @@ export function widgetState() {
     adv: la ? `${la.name || la.code}${la.snr != null ? ` · ${String(la.snr.toFixed(1)).replace('.', ',')} dB` : ''}` : '',
     advTs: la ? la.ts : 0,
     discovery: !!D.running,
+    mapper: mapperLive(),
     convs: convs.filter((c) => !c.archived).slice(0, 4).map((c) => ({
       key: c.key, title: cut(c.title || '', 28), kind: c.kind,
       text: cut(c.lastText ? (c.kind === 'ch' && c.lastFrom ? `${c.lastFrom}: ` : '') + c.lastText : '', 60),
@@ -79,6 +81,11 @@ async function act(a) {
     } else if (a === 'advert') {
       if (!R.connected) return toast('Najpierw połącz radio');
       await sendAdvert(true); toast('Wysłano advert flood');
+    } else if (a === 'mapper') go('mapper');
+    else if (a === 'mapperStart' || a === 'mapperStop') {
+      if (!R.connected) return toast('Najpierw połącz radio');
+      await mapperAction(a === 'mapperStart' ? 'start' : 'stop');
+      toast(a === 'mapperStart' ? 'Mapowanie uruchomione' : 'Mapowanie zatrzymane');
     } else if (a === 'czaty') go('czaty');
     else if (a === 'repeatery') go('repeatery');
     else if (a === 'pulpit') go('pulpit');
@@ -93,7 +100,9 @@ export function initWidgets(o) {
   if (AppP) AppP.addListener('appUrlOpen', (e) => {
     try { const u = new URL(e.url); if (u.protocol !== 'meshspeed:') return; act(decodeURIComponent((u.host + u.pathname).replace(/\/$/, '').replace(/^conv\//, 'conv:'))); } catch { /* zły link */ }
   });
+  if (Live) Live.addListener('mapper', (e) => act(e && e.action === 'start' ? 'mapperStart' : 'mapperStop'));
   if (!Car && !Live) return;
+  watchState.on('change', () => push());
   for (const [em, ev] of [[radio, 'change'], [chat, 'convs'], [chat, 'msg'], [tools, 'discovery'], [ble, 'state']]) em.on(ev, () => push());
   ble.on('state', () => push(true));
   setInterval(() => push(), 60000);

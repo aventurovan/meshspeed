@@ -7,13 +7,15 @@ import { chat, C, sendText, markRead, openConvKey, getMessages } from './chat.js
 import { openConversation } from './ui-chat.js';
 import { mapper, M, start, stop, presetIssue, repName, repPos, myPos, effInterval } from './mapper.js';
 import { D, tools, discover } from './tools.js';
-import { distBearing, fmtDist, nf, ago, store, battPct } from './util.js';
+import { distBearing, fmtDist, nf, ago, store, battPct, quickTexts } from './util.js';
+import { watchState, mapperLive } from './watch.js';
 
 const Cap = window.Capacitor;
 const ANDROID = !!(Cap && Cap.isNativePlatform && Cap.isNativePlatform() && Cap.getPlatform() === 'android');
 const Car = ANDROID ? Cap.registerPlugin('MeshCar') : null;
 const IOS = !!(Cap && Cap.isNativePlatform && Cap.isNativePlatform() && Cap.getPlatform() === 'ios');
 const LN = IOS ? Cap.registerPlugin('LocalNotifications') : null; // iOS: powiadomienia lokalne o wiadomościach
+let regQuick = null; // szybkie wiadomości zarejestrowane jako przyciski powiadomienia (iOS)
 export const carAvailable = () => !!Car;
 export { Car };
 
@@ -100,6 +102,7 @@ async function notifyFor(m) {
   const conv = wantNotify(m);
   if (!conv) return;
   if (LN) { // iOS: jedno powiadomienie na rozmowę (nowsze zastępuje starsze)
+    regActions();
     const body = conv.kind === 'ch' ? `${m.from}: ${m.text}` : m.text;
     LN.schedule({ notifications: [{ id: convId(m.conv), title: conv.title || 'MeshSpeed', body, threadIdentifier: m.conv, sound: 'default', actionTypeId: 'MSG', extra: { conv: m.conv } }] }).catch(() => {});
     return;
@@ -107,7 +110,7 @@ async function notifyFor(m) {
   if (!Car) return;
   let msgs = [];
   try { msgs = (await getMessages(m.conv)).slice(-5); } catch { msgs = [m]; }
-  Car.notifyConversation({ conv: m.conv, title: conv.title || 'MeshSpeed', group: conv.kind === 'ch',
+  Car.notifyConversation({ conv: m.conv, title: conv.title || 'MeshSpeed', group: conv.kind === 'ch', choices: quickTexts().slice(0, 10),
     messages: msgs.map((x) => ({ sender: x.mine ? 'Ty' : x.from || '?', text: x.text, ts: x.ts, mine: !!x.mine })) }).catch(() => {});
 }
 /** zwykłe powiadomienie aplikacji (np. „X jest już w kontaktach”); dotknięcie otwiera rozmowę `conv` */
@@ -125,12 +128,12 @@ if (LN) {
   });
   chat.on('convs', () => { const k = openConvKey(); if (k) LN.removeDeliveredNotifications({ notifications: [{ id: convId(k), title: '', body: '' }] }).catch(() => {}); });
   // przyciski w powiadomieniu: „Odpowiedz” (pole tekstowe) i „Przeczytane” — bez otwierania aplikacji
-  LN.registerActionTypes({ types: [{ id: 'MSG', actions: [{ id: 'reply', title: 'Odpowiedz', input: true, inputButtonTitle: 'Wyślij', inputPlaceholder: 'Wiadomość' }, { id: 'read', title: 'Przeczytane' }] }] }).catch(() => {});
+  regActions();
   LN.addListener('localNotificationActionPerformed', async (e) => {
     const k = e && e.notification && e.notification.extra && e.notification.extra.conv; if (!k) return;
     const conv = C.convs.get(k);
-    if (e.actionId === 'reply' && conv) {
-      const text = String(e.inputValue || '').trim();
+    if ((e.actionId === 'reply' || /^q\d$/.test(e.actionId)) && conv) {
+      const text = String(e.actionId === 'reply' ? e.inputValue || '' : regQuick[+e.actionId.slice(1)] || '').trim();
       if (text) { try { await sendText(conv, text); await markRead(k); } catch (err) { notifyInfo(k, 'Nie wysłano odpowiedzi', (err && err.message) || 'radio rozłączone'); } }
       return;
     }
@@ -139,8 +142,34 @@ if (LN) {
   });
   ble.on('state', (s) => { if (s === 'on' && !store.get('lnAsked', false)) { store.set('lnAsked', true); LN.requestPermissions().catch(() => {}); } });
 }
+/* iOS: przyciski powiadomienia — Odpowiedz (pole tekstowe), trzy pierwsze szybkie wiadomości (wysyłane jednym
+   dotknięciem, także z Apple Watch) i Przeczytane; rejestrowane od nowa, gdy zmieni się lista szybkich */
+function regActions() {
+  const q = quickTexts().slice(0, 3);
+  if (regQuick && JSON.stringify(q) === JSON.stringify(regQuick)) return;
+  regQuick = q;
+  LN.registerActionTypes({ types: [{ id: 'MSG', actions: [{ id: 'reply', title: 'Odpowiedz', input: true, inputButtonTitle: 'Wyślij', inputPlaceholder: 'Wiadomość' },
+    ...q.map((t, i) => ({ id: 'q' + i, title: t })), { id: 'read', title: 'Przeczytane' }] }] }).catch(() => {});
+}
 const seen = new Set();
 if (Car) {
+  /* osobne powiadomienie Mappera (gotowy / mapowanie, Start / Stop) — przenoszone na zegarek Wear OS */
+  let mT = 0, mLast = '';
+  watchState.on('change', () => {
+    clearTimeout(mT);
+    mT = setTimeout(() => {
+      const s = mapperLive();
+      const j = JSON.stringify(s);
+      if (j === mLast) return;
+      mLast = j;
+      if (!s) { Car.mapperClear().catch(() => {}); return; }
+      const run = s.state === 'run';
+      Car.mapperNotify(run
+        ? { run: true, since: s.since, title: s.paused ? 'Mapowanie · pauza' : 'Mapowanie',
+          text: `${s.pings} pingów · ${s.ok} z odpowiedzią · ${s.reps} RPT`, last: s.lastName ? `Ostatni: ${s.lastName}${s.lastSnr ? ' ' + s.lastSnr + ' dB' : ''}` : '' }
+        : { run: false, title: 'Mapper gotowy', text: s.summary || 'Dotknij Start, żeby mapować', last: '' }).catch(() => {});
+    }, 1500);
+  });
   chat.on('msg', (m) => {
     const id = m.conv + '|' + m.ts + '|' + m.from;
     if (m.mine || seen.has(id) || Date.now() - m.ts > 60000) return;

@@ -1,5 +1,16 @@
 # MeshSpeed — historia zmian
 
+### 0.43.0 — zegarek: Mapper i szybkie odpowiedzi
+- Mapper poza aplikacją: po wejściu w zakładkę Mapper pojawia się karta „Mapper gotowy” z przyciskiem Start;
+  podczas mapowania pokazuje pingi, odpowiedzi, liczbę repeaterów, ostatni ping i czas sesji z przyciskiem Stop;
+  po zatrzymaniu wraca do „gotowy” z podsumowaniem sesji, znika po rozłączeniu radia.
+  - iPhone: na karcie na ekranie blokady i w Dynamic Island; na Apple Watch (watchOS 11+) w Smart Stacku,
+    z własnym małym układem. Przyciski Start/Stop działają bez otwierania aplikacji (iOS 17+).
+  - Android: osobne, ciche powiadomienie Mappera (z licznikiem czasu), przenoszone na zegarek Wear OS.
+- Powiadomienia o wiadomościach: szybkie wiadomości jako odpowiedź jednym dotknięciem — iPhone i Apple Watch:
+  trzy pierwsze jako przyciski; Android i Wear OS: wszystkie jako gotowe odpowiedzi. Na Androidzie przycisk
+  „Przeczytane” jest widoczny w powiadomieniu.
+
 ### 0.42.0 — stała trasa do repeatera
 - Ekran repeatera → „Trasa do repeatera”: Flood (automatycznie) albo Stała trasa — kody repeaterów wybierane z listy
   jak w Trace (najwyżej 8). Trasa jest zapamiętana na stałe dla danego repeatera i używana przy logowaniu, statusie,

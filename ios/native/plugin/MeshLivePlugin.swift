@@ -19,6 +19,20 @@ public class MeshLivePlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "badge", returnType: CAPPluginReturnPromise),
     ]
 
+    private var mapperObs: NSObjectProtocol?
+    public override func load() {
+        mapperObs = NotificationCenter.default.addObserver(forName: MeshShared.mapperNote, object: nil, queue: .main) { [weak self] n in
+            guard let a = n.userInfo?["action"] as? String else { return }
+            UserDefaults(suiteName: MeshShared.group)?.removeObject(forKey: MeshShared.mapperKey)
+            self?.notifyListeners("mapper", data: ["action": a], retainUntilConsumed: true)
+        }
+        // przycisk dotknięty, gdy aplikacja dopiero startowała
+        if let d = UserDefaults(suiteName: MeshShared.group), let a = d.string(forKey: MeshShared.mapperKey) {
+            d.removeObject(forKey: MeshShared.mapperKey)
+            notifyListeners("mapper", data: ["action": a], retainUntilConsumed: true)
+        }
+    }
+
     private var lastReload = Date.distantPast
     private var reloadPending = false
     private var lastLive: Data?

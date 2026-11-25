@@ -10,6 +10,8 @@ enum MS {
     static let blue = Color(red: 0.424, green: 0.714, blue: 1.0)      // #6CB6FF
     static let track = Color.white.opacity(0.16)
     static let accent = Color(red: 1.0, green: 0.624, blue: 0.263)    // #FF9F43
+    static let red = Color(red: 1.0, green: 0.42, blue: 0.369)        // #FF6B5E
+    static let amber = Color(red: 0.949, green: 0.761, blue: 0.478)   // #F2C27A
     static let chip = Color.white.opacity(0.14)
     static let onGlass = Color(red: 1.0, green: 0.886, blue: 0.749)   // #FFE2BF — tekst na pomarańczowym szkle
     /// pomarańczowe „szkło”: półprzezroczysty gradient jak w aplikacji

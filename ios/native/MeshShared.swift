@@ -25,6 +25,19 @@ struct MeshConv: Codable, Hashable {
     var unread: Double?
 }
 
+/// stan Mappera dla karty na ekranie blokady i na Apple Watch (pojawia się po wejściu w zakładkę Mapper, znika po rozłączeniu radia)
+struct MeshMap: Codable, Hashable {
+    var state: String?      // "ready" | "run"
+    var pings: Double?
+    var ok: Double?
+    var reps: Double?
+    var since: Double?      // start mapowania (ms)
+    var paused: Bool?
+    var lastName: String?   // ostatni ping: repeater, który odpowiedział najlepiej, albo "brak odpowiedzi"
+    var lastSnr: String?
+    var summary: String?    // podsumowanie ostatniej sesji (stan „gotowy”)
+}
+
 struct MeshSnap: Codable {
     var connected: Bool?
     var name: String?
@@ -41,6 +54,7 @@ struct MeshSnap: Codable {
     var discovery: Bool?
     var convs: [MeshConv]?
     var ts: Double?
+    var mapper: MeshMap?
 
     static func decode(_ d: Data) -> MeshSnap? { try? JSONDecoder().decode(MeshSnap.self, from: d) }
 
@@ -83,6 +97,16 @@ struct MeshAttributes: ActivityAttributes {
         var near: Int
         var unread: Int
         var lastLine: String
+        // Mapper (opcjonalne — karta sprzed aktualizacji nadal się odczyta)
+        var map: String?
+        var mPings: Int?
+        var mOk: Int?
+        var mReps: Int?
+        var mSince: Double?
+        var mPaused: Bool?
+        var mLast: String?
+        var mSnr: String?
+        var mSummary: String?
     }
     var started: Double
 }
@@ -91,6 +115,34 @@ struct MeshAttributes: ActivityAttributes {
 extension MeshSnap {
     var liveState: MeshAttributes.ContentState {
         MeshAttributes.ContentState(connected: connected ?? false, name: radioName, model: model ?? "", batt: battInt, volt: volt ?? "",
-                                    near: nearInt, unread: unreadInt, lastLine: lastLine)
+                                    near: nearInt, unread: unreadInt, lastLine: lastLine,
+                                    map: mapper?.state, mPings: mapper?.pings.map { Int($0) }, mOk: mapper?.ok.map { Int($0) }, mReps: mapper?.reps.map { Int($0) },
+                                    mSince: mapper?.since, mPaused: mapper?.paused, mLast: mapper?.lastName, mSnr: mapper?.lastSnr, mSummary: mapper?.summary)
     }
 }
+
+/// przyciski Start / Stop Mappera z karty (ekran blokady, Dynamic Island, Apple Watch) → aplikacja (MeshLivePlugin → JS)
+extension MeshShared {
+    static let mapperKey = "mapperAction"
+    static let mapperNote = Notification.Name("MeshMapperAction")
+    static func mapperAction(_ a: String) {
+        UserDefaults(suiteName: group)?.set(a, forKey: mapperKey)
+        NotificationCenter.default.post(name: mapperNote, object: nil, userInfo: ["action": a])
+    }
+}
+
+#if canImport(AppIntents)
+import AppIntents
+@available(iOS 17.0, *)
+struct MapperIntent: LiveActivityIntent {
+    static var title: LocalizedStringResource = "Mapper MeshSpeed"
+    static var isDiscoverable: Bool = false
+    @Parameter(title: "Akcja") var action: String
+    init() {}
+    init(action: String) { self.action = action }
+    func perform() async throws -> some IntentResult {
+        MeshShared.mapperAction(action)
+        return .result()
+    }
+}
+#endif

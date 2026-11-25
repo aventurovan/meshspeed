@@ -16,7 +16,7 @@ public class WidgetActionReceiver extends BroadcastReceiver {
             return;
         }
         MeshCarPlugin.deliver(a);
-        String msg = "discovery".equals(a) ? "Discovery: pytam repeatery…" : "advert".equals(a) ? "Wysyłam advert flood…" : "disconnect".equals(a) ? "Rozłączam radio…" : null;
+        String msg = "discovery".equals(a) ? "Discovery: pytam repeatery…" : "advert".equals(a) ? "Wysyłam advert flood…" : "disconnect".equals(a) ? "Rozłączam radio…" : "mapperStart".equals(a) ? "Mapper: start…" : "mapperStop".equals(a) ? "Mapper: zatrzymuję…" : null;
         if (msg != null) Toast.makeText(c, msg, Toast.LENGTH_SHORT).show();
     }
 }
