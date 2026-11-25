@@ -247,18 +247,28 @@ radio.on('rx', (p) => {
   const e = rxSeen.get(k);
   if (e) {
     e.count++;
-    if (e.msg) { e.msg.rx = e.count; if (e.msg.mine && e.msg.status === 'sent') e.msg.status = 'heard'; saveSoon(e.msg); }
+    addPath(e, p, now);
+    if (e.msg) { e.msg.rx = e.count; if (e.type === PAYLOAD.GRP_TXT) e.msg.paths = e.paths.slice(); if (e.msg.mine && e.msg.status === 'sent') e.msg.status = 'heard'; saveSoon(e.msg); }
     return;
   }
-  const entry = { ts: now, count: 1, type: p.type, hops: p.hops, path: p.path, hs: p.hs, snr: p.snr, flood: p.flood, first: p.payload[0], src: p.payload[1], msg: null };
+  const entry = { ts: now, count: 1, type: p.type, hops: p.hops, path: p.path, hs: p.hs, snr: p.snr, flood: p.flood, first: p.payload[0], src: p.payload[1], msg: null, paths: [] };
+  addPath(entry, p, now);
   rxSeen.set(k, entry);
   // czy to echo naszej świeżo wysłanej wiadomości na kanale?
   if (p.type === PAYLOAD.GRP_TXT && p.hops > 0) {
     const mine = pendingEcho.find((x) => x.hash === p.payload[0] && now - x.at < 15000);
-    if (mine) { pendingEcho.splice(pendingEcho.indexOf(mine), 1); entry.msg = mine.msg; mine.msg.rx = 1; mine.msg.status = 'heard'; mine.msg.path = p.path; mine.msg.hs = p.hs; saveSoon(mine.msg); }
+    if (mine) { pendingEcho.splice(pendingEcho.indexOf(mine), 1); entry.msg = mine.msg; mine.msg.rx = 1; mine.msg.status = 'heard'; mine.msg.path = p.path; mine.msg.hs = p.hs; mine.msg.paths = entry.paths.slice(); saveSoon(mine.msg); }
   }
 });
 const pendingEcho = [];
+/* kanały: każda kopia wiadomości (do 8) z własną trasą — „Wszystkie trasy” w menu wiadomości */
+const PATHS_MAX = 8;
+function addPath(e, p, now) {
+  if (e.type !== PAYLOAD.GRP_TXT || e.paths.length >= PATHS_MAX) return;
+  const codes = (p.path || []).map(String);
+  if (e.paths.some((x) => x.path.join() === codes.join())) return; // ta sama trasa drugi raz — bez dublowania
+  e.paths.push({ path: codes, snr: p.snr, ts: now });
+}
 
 function claimRx(match) {
   const now = Date.now();
@@ -298,7 +308,7 @@ async function onChannelMsg(b) {
   const m = { conv: ch ? ch.key : 'ch:?' + idx, ts: Date.now(), sentTs: ts, from, text, mine: false, snr: s8(b[1]) / 4, hops, rx: 1 };
   if (ch) {
     const e = claimRx((x) => x.type === PAYLOAD.GRP_TXT && x.first === ch.hash && (hops == null || x.hops === hops));
-    if (e) { e.msg = m; m.path = e.path; m.hs = e.hs; m.rx = e.count; }
+    if (e) { e.msg = m; m.path = e.path; m.hs = e.hs; m.rx = e.count; m.paths = e.paths.slice(); }
   }
   await db.addMsg(m);
   await touchConv(convFor(m.conv, { kind: 'ch', title: ch ? ch.name : `Kanał ${idx}`, idx: ch ? ch.idx : idx }), m);

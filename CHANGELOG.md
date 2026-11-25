@@ -1,5 +1,11 @@
 # MeshSpeed — historia zmian
 
+### 0.45.0 — wszystkie trasy wiadomości
+- Kanały: aplikacja zapamiętuje trasę każdej kopii wiadomości (do 8, przez 3 minuty od pierwszej). W menu wiadomości
+  „Wszystkie trasy (n)” — mapa z trasami w różnych kolorach (wspólne odcinki jako kolorowe paski), lista tras z kodami,
+  liczbą hopów, SNR i godziną; dotknięcie trasy wyróżnia ją i rozwija hopy. Repeater bez pozycji — przerywana linia.
+  Przy własnych wiadomościach to echa: widać, którędy rozeszła się wiadomość.
+
 ### 0.44.0 — wgrywanie przez Bluetooth: poprawki z testu na płytce
 - Dziennik na ekranach wgrywania (OTAFIX, USB, aktualizacja repeatera) nie zwija się sam przy odświeżaniu postępu
   i trzyma się najnowszych wpisów.

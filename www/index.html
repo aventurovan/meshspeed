@@ -7,7 +7,7 @@
 <meta name="color-scheme" content="dark">
 <title>MeshSpeed</title>
 <link rel="stylesheet" href="vendor/leaflet.css">
-<link rel="stylesheet" href="css/app.css?v=0.44.0">
+<link rel="stylesheet" href="css/app.css?v=0.45.0">
 </head>
 <body>
 <div id="app">
@@ -407,7 +407,7 @@
 
   <!-- ===== Trasa wiadomości na mapie ===== -->
   <section class="screen" id="scr-trasa" hidden>
-    <header class="bar"><button class="back" data-go="back" aria-label="Wróć"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><div class="bar-t"><h1>Trasa wiadomości</h1><span class="sub" id="traceSub"></span></div></header>
+    <header class="bar"><button class="back" data-go="back" aria-label="Wróć"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><div class="bar-t"><h1 id="traceTitle">Trasa wiadomości</h1><span class="sub" id="traceSub"></span></div></header>
     <div class="map" id="traceMap"></div>
     <div class="scroll pad trace-list" id="traceList"></div>
   </section>

@@ -123,6 +123,7 @@ function openMsgSheet(m) {
   $('smDetails').innerHTML = det.map(([k, v]) => `<div class="det"><span>${k}</span><b>${esc(v)}</b></div>`).join('');
   $('smTrace').hidden = !(m.path && m.path.length);
   const acts = [];
+  if (conv.kind === 'ch' && m.paths && m.paths.length > 1) acts.push(['routes', 'route', `Wszystkie trasy (${m.paths.length})`]);
   if (!m.mine) {
     acts.push(['mention', 'at', `Wspomnij (@${m.from})`]);
     if (conv.kind !== 'dm') acts.push(['dm', 'dm', 'Napisz prywatnie']);
@@ -147,6 +148,7 @@ $('smActions').addEventListener('click', async (e) => {
   if (!b || !sel) return;
   const m = sel, act = b.dataset.act;
   closeSheets();
+  if (act === 'routes') { allSel = null; showAllTraces(m, currentConv()); }
   if (act === 'mention') insertText(`@[${m.from}] `);
   if (act === 'dm') writePrivately(m.from);
   if (act === 'resend') { try { await resend(currentConv(), m); rerenderMsgs(); } catch (err) { toast('Nie wysłano: ' + err.message); } }
@@ -352,8 +354,97 @@ let map = null, layer = null;
 const hasPos = (c) => c && (c.lat || c.lon);
 const pin = (color, label, ring) => L.divIcon({ className: '', iconSize: null, html: `<div class="pin"><i style="background:${color}${ring ? ';border-color:#F0F3F1' : ''}"></i><span>${esc(label)}</span></div>` });
 
+/* ---------- wszystkie trasy wiadomości z kanału (każda kopia w innym kolorze) ---------- */
+const ROUTE_COL = ['#FF9F43', '#6CB6FF', '#6FD3A4', '#C9A2FF', '#F2D16B', '#FF7FB2', '#4FD1C5', '#FF6B5E'];
+let allMsg = null, allConv = null, allSel = null;
+/** kody trasy → kontakty z pozycją (przy kilku pasujących — najbliższy poprzedniemu punktowi) */
+function resolveHops(path, start) {
+  let prev = start;
+  return (path || []).map((code) => {
+    const cand = [...R.contacts.values()].filter((c) => c.pubKey.startsWith(String(code).toLowerCase()) && hasPos(c));
+    let pick = cand[0] || null;
+    if (cand.length > 1 && prev) pick = cand.slice().sort((a, b) => distBearing(prev, a).dist - distBearing(prev, b).dist)[0];
+    if (pick) prev = { lat: pick.lat, lon: pick.lon };
+    return { code: String(code).toUpperCase(), pick, alts: cand.filter((c) => c !== pick) };
+  });
+}
+function showAllTraces(m, conv) {
+  if ($('scr-trasa').hidden) go('trasa');
+  allMsg = m; allConv = conv;
+  const me = myPos();
+  let sender = null;
+  if (!m.mine) { const c = contactByName(m.from); if (hasPos(c)) sender = { lat: c.lat, lon: c.lon, name: m.from }; }
+  const routes = (m.paths || []).slice(0, ROUTE_COL.length).map((p, i) => ({ ...p, i, hops: resolveHops(p.path, sender || me) }));
+  $('traceTitle').textContent = 'Wszystkie trasy';
+  $('traceSub').textContent = `${conv && conv.title ? conv.title + ' · ' : ''}${m.mine ? 'Twoja wiadomość' : m.from} · ${routes.length} ${plural(routes.length, 'kopia', 'kopie', 'kopii')}`;
+  const tm = (ts) => new Date(ts).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  const rows = ['<span class="label">TRASY</span>'];
+  for (const r of routes) {
+    const n = r.hops.length, miss = r.hops.filter((h) => !h.pick).map((h) => h.code);
+    const snrCol = r.snr == null ? 'var(--muted)' : r.snr >= 5 ? 'var(--good)' : 'var(--mid)';
+    const on = allSel === r.i, dim = allSel != null && !on;
+    rows.push(`<button class="rt-row${on ? ' on' : ''}${dim ? ' dim' : ''}" data-rt="${r.i}" style="--rc:${ROUTE_COL[r.i]}"><i></i><span class="rt-t"><b>${n ? r.hops.map((h) => h.code).join(' → ') : 'bezpośrednio'}</b><small>${n} ${plural(n, 'hop', 'hopy', 'hopów')}${miss.length ? ` · ${miss.join(', ')} bez pozycji` : ''} · ${tm(r.ts)}</small></span><span class="rt-snr" style="color:${snrCol}">${r.snr != null ? 'SNR ' + nf(r.snr, 1) : ''}</span></button>`);
+    if (on) {
+      let total = 0, last = sender;
+      const det = r.hops.map((h, k) => {
+        let note = h.pick ? `${esc(h.pick.name)} · ${ADV_TYPE[h.pick.type] || 'węzeł'}` : 'brak w kontaktach z pozycją';
+        if (h.pick && last) { const d = distBearing(last, h.pick).dist; total += d; note += ` · ${fmtDist(d)}`; }
+        if (h.pick) last = h.pick;
+        return `<div class="hop"><span class="n">${k + 1}</span><span class="c"><b>${h.code}</b><span>${note}</span>${h.alts.length ? `<span class="amb">${h.alts.length + 1} pasujące — wybrano najbliższy na trasie</span>` : ''}</span><span></span></div>`;
+      });
+      if (last && me) total += distBearing(last, me).dist;
+      det.push(`<div class="hop"><span class="n">${n + 1}</span><span class="c"><b>Ty</b><span>odebrano${r.snr != null ? ` · SNR ${nf(r.snr, 1)} dB` : ''}${total ? ` · razem ok. ${fmtDist(total)}` : ''}</span></span><span></span></div>`);
+      rows.push(`<div class="rt-det">${det.join('')}</div>`);
+    }
+  }
+  $('traceList').innerHTML = rows.join('');
+  if (!window.L) { $('traceMap').innerHTML = '<p class="empty pad">Mapa niedostępna.</p>'; return; }
+  if (!map) { map = L.map('traceMap', { zoomControl: false, attributionControl: true }); addLocate(L, map, toast); darkTiles(L).addTo(map); }
+  if (layer) layer.remove();
+  layer = L.layerGroup().addTo(map);
+  const all = [], nodes = new Map();
+  if (sender) { nodes.set('s', [sender.lat, sender.lon, '#6CB6FF', m.from]); }
+  if (me) nodes.set('me', [me.lat, me.lon, '#FF9F43', 'Ty']);
+  // trasy jedna na drugiej: dolne grubsze — wspólne odcinki widać jako kolorowe paski obok siebie
+  const order = routes.slice().sort((a, b) => (a.i === allSel) - (b.i === allSel) || b.i - a.i);
+  for (const r of order) {
+    const pts = []; const gap = [];
+    if (sender) pts.push([sender.lat, sender.lon]);
+    let skipped = false;
+    for (const h of r.hops) {
+      if (!h.pick) { skipped = true; continue; }
+      if (skipped && pts.length) gap.push(pts.length - 1);
+      skipped = false;
+      pts.push([h.pick.lat, h.pick.lon]);
+      nodes.set(h.pick.pubKey, [h.pick.lat, h.pick.lon, '#F0F3F1', h.code]);
+    }
+    if (me) { if (skipped && pts.length) gap.push(pts.length - 1); pts.push([me.lat, me.lon]); }
+    const on = allSel === r.i, dim = allSel != null && !on;
+    const w = allSel != null ? (on ? 5 : 3) : 3 + 2.5 * r.i; // rysowane od ostatniej: niższa warstwa grubsza
+    for (let k = 0; k < pts.length - 1; k++) {
+      L.polyline([pts[k], pts[k + 1]], { color: ROUTE_COL[r.i], weight: w, opacity: dim ? 0.22 : 1, dashArray: gap.includes(k) ? '6 7' : null, lineCap: 'round' }).addTo(layer);
+    }
+    all.push(...pts);
+  }
+  for (const [, [la, lo, col, lab]] of nodes) L.marker([la, lo], { icon: pin(col, lab, lab === 'Ty') }).addTo(layer);
+  setTimeout(() => {
+    map.invalidateSize();
+    if (all.length > 1) map.fitBounds(all, { padding: [40, 40], maxZoom: 13 });
+    else if (all.length) map.setView(all[0], 11);
+    else map.setView([49.8, 19.0], 9);
+  }, 50);
+}
+$('traceList').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-rt]');
+  if (!b || !allMsg) return;
+  const i = +b.dataset.rt;
+  allSel = allSel === i ? null : i;
+  showAllTraces(allMsg, allConv);
+});
+
 function showTrace(m, conv) {
   go('trasa');
+  $('traceTitle').textContent = 'Trasa wiadomości'; allMsg = null;
   const me = myPos();
   let sender = null;
   if (!m.mine) {
