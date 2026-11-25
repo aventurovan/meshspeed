@@ -16,7 +16,7 @@ try:
         pg.goto(f'http://localhost:{PORT}/index.html'); pg.wait_for_selector('.dev'); pg.click('.dev >> nth=0'); pg.wait_for_timeout(6000)
         pg.click('#tabs [data-go=czaty]'); pg.wait_for_timeout(400)
         pg.click('#convList [data-conv="ch:11223344556677889900aabbccddeeff"]'); pg.wait_for_timeout(800)
-        pg.locator('#msgList .msg', has_text='słyszysz').first.click(delay=600); pg.wait_for_timeout(500)
+        pg.locator('#msgList .msg', has_text='słyszysz').first.click(delay=600); pg.wait_for_timeout(1000)  # okno opcji ignoruje dotknięcia przez chwilę po przytrzymaniu
         acts = pg.inner_text('#smActions')
         ok('menu: „Wszystkie trasy (3)”', 'Wszystkie trasy (3)' in acts, acts.replace('\n', ' | ')[:120])
         SHOT and pg.screenshot(path=f'{SHOT}/trasy_1.png')
@@ -38,7 +38,7 @@ try:
         # trwałość: po ponownym uruchomieniu trasy są zapisane z wiadomością
         pg.reload(); pg.wait_for_timeout(5000); pg.click('#tabs [data-go=czaty]'); pg.wait_for_timeout(400)
         pg.click('#convList [data-conv="ch:11223344556677889900aabbccddeeff"]'); pg.wait_for_timeout(800)
-        pg.locator('#msgList .msg', has_text='słyszysz').first.click(delay=600); pg.wait_for_timeout(500)
+        pg.locator('#msgList .msg', has_text='słyszysz').first.click(delay=600); pg.wait_for_timeout(1000)  # okno opcji ignoruje dotknięcia przez chwilę po przytrzymaniu
         ok('po restarcie trasy zostają', 'Wszystkie trasy (3)' in pg.inner_text('#smActions'))
         # „Pokaż trasę na mapie” nadal pojedyncza trasa
         pg.click('#smTrace'); pg.wait_for_timeout(600); ok('pojedyncza trasa bez zmian', pg.inner_text('#traceTitle') == 'Trasa wiadomości' and pg.locator('.rt-row').count() == 0)
