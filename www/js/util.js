@@ -105,3 +105,32 @@ export const irow = (attrs, icon, label, sub = '', cls = '') => `<button class="
 /* szybkie wiadomości (edytowane w rozmowie) — też jako gotowe odpowiedzi w powiadomieniach i na zegarku */
 export const QDEF = ['Jestem na szczycie', 'Słyszę Cię', 'Wracam', 'QRT', 'Sprawdź zasięg', 'OK, odebrałem'];
 export const quickTexts = () => { const l = store.get('quick', QDEF); return Array.isArray(l) ? l.filter((x) => typeof x === 'string' && x.trim()) : QDEF; };
+
+/* „Dziennik” na ekranach wgrywania: ekrany odświeżają się co chwilę (postęp), więc stan otwarcia i przewinięcie
+   pamiętamy osobno — inaczej dziennik zwijałby się sam przy każdym odświeżeniu */
+const LOGS = new Map(); // klucz → { open, pinned }
+export function logHtml(key, lines) {
+  const s = LOGS.get(key) || { open: false, pinned: true };
+  return `<details class="fw-log" data-log="${key}"${s.open ? ' open' : ''}><summary class="muted small">Dziennik</summary><pre>${esc(lines.join('\n'))}</pre></details>`;
+}
+export function logAfter(root) {
+  if (!root) return;
+  for (const d of root.querySelectorAll('details.fw-log')) {
+    const s = LOGS.get(d.dataset.log), pre = d.querySelector('pre');
+    if (pre && (!s || s.pinned)) pre.scrollTop = pre.scrollHeight;
+  }
+}
+document.addEventListener('toggle', (e) => {
+  const d = e.target;
+  if (!d || !d.matches || !d.matches('details.fw-log')) return;
+  const s = LOGS.get(d.dataset.log) || { pinned: true };
+  s.open = d.open; LOGS.set(d.dataset.log, s);
+  if (d.open) { const pre = d.querySelector('pre'); if (pre && s.pinned) pre.scrollTop = pre.scrollHeight; }
+}, true);
+document.addEventListener('scroll', (e) => {
+  const pre = e.target;
+  if (!pre || !pre.closest) return;
+  const d = pre.closest('details.fw-log'); if (!d || pre.tagName !== 'PRE') return;
+  const s = LOGS.get(d.dataset.log) || { open: true };
+  s.pinned = pre.scrollTop + pre.clientHeight >= pre.scrollHeight - 12; LOGS.set(d.dataset.log, s);
+}, true);

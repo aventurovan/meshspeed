@@ -5,7 +5,7 @@
  * Testy: window.__MS_MOCK_USB (atrapa wtyczki), window.__MS_MOCK_ESP (zamiast esptool-js). */
 import { FLASHER, loadManifest, keepAwake } from './dfu.js';
 import { usbAvailable, usbList, usbWait, UsbPort } from './usbserial.js';
-import { $, esc, nf } from './util.js';
+import { $, esc, nf, logHtml, logAfter } from './util.js';
 
 let go = () => {}, toast = alert, current = () => '';
 const PLAT = { esp32: 'ESP32', nrf52: 'nRF52', rp2040: 'RP2040', stm32: 'STM32' };
@@ -216,9 +216,10 @@ function render() {
     if (p.mode === 'esp') h.push('<p class="muted small" style="margin:0">ESP32: gdy połączenie się nie uda — przytrzymaj BOOT, naciśnij RESET, puść BOOT. Bez kasowania ustawienia repeatera zostają.</p>');
     else h.push('<p class="muted small" style="margin:0">Telefon zapyta o zgodę na dostęp do urządzenia USB — dwa razy, bo po restarcie w tryb DFU płytka zgłasza się jako nowe urządzenie. Bez kasowania ustawienia i klucz repeatera zostają.</p>');
   }
-  if (F.log.length) h.push(`<details class="fw-log"><summary class="muted small">Dziennik</summary><pre>${esc(F.log.join('\n'))}</pre></details>`);
+  if (F.log.length) h.push(logHtml('fu', F.log));
   const q = document.activeElement && document.activeElement.id === 'fuQ', pos = q ? document.activeElement.selectionStart : 0, sc = $('fuList') ? $('fuList').scrollTop : 0;
   $('fuBody').innerHTML = h.join('');
+  logAfter($('fuBody'));
   if ($('fuList')) $('fuList').scrollTop = sc;
   if (q && $('fuQ')) { $('fuQ').focus(); try { $('fuQ').setSelectionRange(pos, pos); } catch { /* */ } }
 }

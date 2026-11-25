@@ -3,7 +3,7 @@ import { addLocate } from './maploc.js';
 import { C, sortedConvs, sendText, openDm, react, isBlocked, setBlocked, roomLogin, roomPassword, resend } from './chat.js';
 import { R, radio, addHeard, setFavourite } from './radio.js';
 import { notifyInfo } from './car.js';
-import { myPos } from './mapper.js';
+import { myPos, phoneFix } from './mapper.js';
 import { ADV_TYPE } from './protocol.js';
 import { currentConv, currentMsgs as msgsCache, findMsg, rerenderMsgs, insertText, setOnOpen, openConversation, initChatSheets, setNodeApi } from './ui-chat.js';
 import { initNodeSheets, routeTo } from './ui-nodes.js';
@@ -329,8 +329,7 @@ $('qPos').addEventListener('click', () => {
   closeSheets();
   const put = (lat, lon) => insertText(`${lat.toFixed(5)}, ${lon.toFixed(5)}`);
   if (R.self && R.self.hasPos) return put(R.self.lat, R.self.lon);
-  if (!navigator.geolocation) return toast('Brak pozycji: radio nie ma GPS, a telefon nie udostępnia lokalizacji');
-  navigator.geolocation.getCurrentPosition((p) => put(p.coords.latitude, p.coords.longitude), () => toast('Nie udało się odczytać pozycji telefonu'), { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
+  phoneFix().then((p) => (p ? put(p.lat, p.lon) : toast('Brak pozycji: radio nie ma GPS, a telefon nie udostępnia lokalizacji')));
 });
 
 /* ---------- logowanie do roomu ---------- */

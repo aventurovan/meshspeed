@@ -65,7 +65,7 @@ MOCK = r'''
   window.__MS_MOCK_DFU = {
     scan: async (o) => { await new Promise((r) => setTimeout(r, 250)); return window.__noDfuDev ? [] : [{ id: 'C0:FF:EE:00:11:22', name: window.__dfuCalls.length ? 'RAK4631_OTA' : 'AdaDFU', rssi: -58, score: 1 }, { id: 'AA:BB:CC:00:00:01', name: 'XIAO_OTA', rssi: -84, score: 1 }]; },
     start: async (o, emit) => { window.__dfuCalls.push({ id: o.deviceId, kind: o.kind, prn: o.prn, len: o.b64.length });
-      const ev = window.__dfuFail ? ['connecting', 'error'] : ['connecting', 'starting', 30, 100, 'validating', 'completed']; let t = 0;
+      const ev = window.__dfuFail ? ['connecting', 'error'] : window.__dfuStuck ? ['connecting', 'starting', 30, 100] : ['connecting', 'starting', 30, 100, 'validating', 'completed']; let t = 0; window.__dfuStuck = false;
       for (const e of ev) { t += 120; setTimeout(() => emit(typeof e === 'number' ? { state: 'uploading', percent: e, speed: 4000 } : e === 'error' ? { state: 'error', message: 'DFU: urządzenie rozłączone' } : { state: e }), t); }
       window.__dfuFail = false; },
     abort: async () => {},
@@ -139,14 +139,22 @@ try:
         pg.evaluate('window.__dfuFail = true'); pg.click('#oxScan'); pg.wait_for_timeout(700); pg.click('[data-ox-pick="0"]'); pg.wait_for_timeout(1800); t = T('#oxBody')
         ok('zerwane wysyłanie bootloadera: stary zostaje, wolniej, ponowienie', 'Stary bootloader zostaje' in t and 'Zmniejszyłem prędkość' in t and pg.is_visible('#oxRetryBl'), t[:200])
         ok('po zerwaniu: wskaźnik „Połączenie zerwane”', 'Połączenie zerwane' in T('#oxBody'))
+        pg.evaluate("document.querySelector('#oxBody details.fw-log').open = true"); pg.wait_for_timeout(300)
+        pg.evaluate('window.__dfuStuck = true; window.__MS_DFU_STALL = 500')  # bootloader: 100% bez potwierdzenia końca
         pg.click('#oxRetryBl'); pg.wait_for_timeout(700); pg.click('[data-ox-pick="0"]'); pg.wait_for_timeout(420); t = T('#oxBody')
         ok('wgrywanie: wskaźnik połączenia Bluetooth z sygnałem', 'Połączono · ' in t and 'KB/s' in t and '−58 dBm' in t and pg.locator('.bt-bars i').count() == 4, t[:120].replace('\n', ' | '))
         st = pg.evaluate("import('./js/dfu.js').then(m => { const L = m.linkStart(-75); m.linkEvent(L, { state: 'uploading', percent: 40, speed: 3000 }); L.t -= 9000; const a = m.linkHtml(L); L.t -= 10000; return [a, m.linkHtml(L)]; })")
         ok('brak postępu: „brak danych od … s”, po 15 s na czerwono', 'Brak danych od 9 s' in st[0] and 'bt-dot mid' in st[0] and 'bt-dot bad' in st[1])
-        pg.wait_for_selector('.banner.ok', timeout=15000); c = pg.evaluate('window.__dfuCalls'); t = T('#oxBody')
+        ok('dziennik zostaje otwarty przy odświeżaniu postępu', pg.evaluate("document.querySelector('#oxBody details.fw-log').open"))
+        pg.wait_for_selector('.banner.ok', timeout=15000)
+        ok('w trakcie i chwilę po wgrywaniu nie ma komunikatu „radio nie odpowiada”', pg.evaluate("import('./js/dfu.js').then(m => m.dfuBusy())"))
+        ok('bootloader: brak potwierdzenia końca, ale widać nowy bootloader → sukces', 'nowy bootloader widoczny: RAK4631_OTA' in pg.evaluate("document.querySelector('#oxBody pre').textContent")); c = pg.evaluate('window.__dfuCalls'); t = T('#oxBody')
         ok('bootloader wysłany jako SoftDevice + bootloader; propozycja firmware', [x['kind'] for x in c] == ['bootloader', 'bootloader'] and c[1]['prn'] < c[0]['prn'] and 'bootloader OTAFIX wgrany' in t and pg.is_visible('#oxFw') and pg.is_visible('#oxUsb'), str(c))
         pg.screenshot(path=SH + 'u4.png')
         pg.click('#oxFw'); pg.wait_for_timeout(700); ok('po OTAFIX: szukanie płytki do firmware', 'RAK4631_OTA' in T('#oxBody') and 'firmware SF6' in T('#oxBody'))
+        pg.evaluate('window.__dfuStuck = true'); pg.click('[data-ox-pick="0"]'); pg.wait_for_timeout(2500); t = T('#oxBody')
+        ok('firmware: 100% bez potwierdzenia, płytka nadal w trybie aktualizacji → błąd i ponowienie', 'nadal czeka w trybie aktualizacji' in t and pg.is_visible('#oxFw'), t[:200].replace('\n', ' | '))
+        pg.click('#oxFw'); pg.wait_for_timeout(700)
         pg.click('[data-ox-pick="0"]'); pg.wait_for_timeout(600); pg.wait_for_selector('.banner.ok', timeout=15000); c = pg.evaluate('window.__dfuCalls'); t = T('#oxBody')
         ok('firmware SF6 wysłane jako aplikacja; koniec', c[-1]['kind'] == 'application' and 'OTAFIX i firmware SF6 wgrane' in t, str(c[-1]))
         over = pg.evaluate("[...document.querySelectorAll('#oxBody *')].filter(e => e.offsetParent && e.getBoundingClientRect().right > innerWidth + 1).map(e => e.id || e.className || e.tagName).slice(0, 5)"); ok('OTAFIX: nic nie wystaje', not over, str(over))

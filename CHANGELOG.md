@@ -1,5 +1,16 @@
 # MeshSpeed — historia zmian
 
+### 0.44.0 — wgrywanie przez Bluetooth: poprawki z testu na płytce
+- Dziennik na ekranach wgrywania (OTAFIX, USB, aktualizacja repeatera) nie zwija się sam przy odświeżaniu postępu
+  i trzyma się najnowszych wpisów.
+- Strażnik końca wgrywania: gdy po 100% płytka nie potwierdzi zakończenia (45 s, bootloader 60 s), aplikacja przerywa
+  sesję i sprawdza płytkę przez Bluetooth — firmware: jeśli płytka wyszła z trybu aktualizacji, idzie dalej
+  (aktualizacja repeatera sprawdza wersję), jeśli nadal w nim czeka — komunikat i ponowienie; bootloader: sukces,
+  gdy widać nowy bootloader OTAFIX („…_OTA”), inaczej bezpieczne ponowienie.
+- W trakcie wgrywania przez Bluetooth (i minutę po nim) nie wyskakuje „Radio nie odpowiada poprawnie”.
+- iPhone: pozycja telefonu (mapy, „moja pozycja”, wstaw pozycję, pozycja radia z telefonu) przez natywną lokalizację —
+  koniec z pytaniem „localhost chce użyć Twojego położenia”.
+
 ### 0.43.4 — wskaźnik połączenia Bluetooth w OTAFIX
 - Narzędzie „Bootloader OTAFIX (Bluetooth)”: podczas wgrywania karta stanu połączenia z płytką — łączenie,
   połączono z prędkością, „brak danych od … s” (żółty od 5 s, czerwony od 15 s), połączenie zerwane — oraz siła

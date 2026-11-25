@@ -146,7 +146,11 @@ export const speedHtml = (id = 'fwSpeed') => { const i = prnIdx(); return `<div 
 
 /* ---------- wgrywanie ---------- */
 let sub = null;
+/* wgrywanie w toku (i minutę po nim) — w tym czasie Bluetooth jest zajęty, więc nie straszymy „radio nie odpowiada” */
+let dfuOn = false, dfuUntil = 0;
+export const dfuBusy = () => dfuOn || Date.now() < dfuUntil;
 export async function startDfu({ deviceId, name, b64, prn, kind = 'application' }, onEvent) {
+  dfuOn = true;
   if (MOCK()) return MOCK().start({ deviceId, name, b64, prn, kind }, onEvent);
   if (!Native) throw new Error('ta wersja aplikacji nie ma modułu aktualizacji');
   if (sub) { try { await sub.remove(); } catch { /* */ } }
@@ -157,7 +161,19 @@ export async function abortDfu() {
   if (MOCK()) return MOCK().abort && MOCK().abort();
   if (Native) try { await Native.abort(); } catch { /* */ }
 }
-export async function endDfu() { if (sub) { try { await sub.remove(); } catch { /* */ } sub = null; } }
+export async function endDfu() { if (dfuOn) { dfuOn = false; dfuUntil = Date.now() + 60000; } if (sub) { try { await sub.remove(); } catch { /* */ } sub = null; } }
+
+/* strażnik końca: po 100% płytka musi potwierdzić zakończenie. Gdy milczy (zgubiona ostatnia odpowiedź, zawieszona
+   sesja) — po czasie przerywamy sesję i sprawdzamy przez Bluetooth, czy płytka nadal czeka w trybie aktualizacji */
+export function stallGuard(onStall, ms) {
+  let t = 0;
+  const wait = window.__MS_DFU_STALL || ms || 45000;
+  return { tick(pct) { if (pct >= 100 && !t) t = setTimeout(onStall, wait); }, clear() { clearTimeout(t); t = 0; } };
+}
+export async function afterStall(ms = 10000) {
+  await abortDfu(); await endDfu();
+  try { return (await scanDfu({ ms: window.__MS_MOCK_DFU ? 300 : ms })) || []; } catch { return []; }
+}
 
 /* ekran nie gaśnie w trakcie aktualizacji */
 const KA = NATIVE && C.registerPlugin ? C.registerPlugin('KeepAwake') : null;

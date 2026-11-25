@@ -4,10 +4,10 @@
  * Paczka bootloadera jest inna dla każdej płytki; zła = płytka do programatora SWD. Dlatego: ręczny, świadomy wybór
  * płytki, trzy potwierdzenia, lista urządzeń do wskazania i końcowe pytanie. Po wymianie bootloadera firmware znika —
  * narzędzie proponuje od razu wgranie firmware SF6 (Bluetooth albo, na Androidzie, USB). */
-import { loadManifest, loadOtafix, fetchBootloader, fetchFirmware, scanDfu, startDfu, abortDfu, endDfu, keepAwake, dfuAvailable, platform, PRN_NAMES, prnIdx, prnNow, setPrnIdx, speedHtml, linkStart, linkEvent, linkHtml } from './dfu.js';
+import { loadManifest, loadOtafix, fetchBootloader, fetchFirmware, scanDfu, startDfu, abortDfu, endDfu, keepAwake, dfuAvailable, platform, PRN_NAMES, prnIdx, prnNow, setPrnIdx, speedHtml, linkStart, linkEvent, linkHtml, stallGuard, afterStall } from './dfu.js';
 import { usbAvailable } from './usbserial.js';
 import { fwusbPreset } from './ui-fwusb.js';
-import { $, esc, nf } from './util.js';
+import { $, esc, nf, logHtml, logAfter } from './util.js';
 
 let go = () => {}, toast = alert, current = () => '';
 let O = null, preset = null;
@@ -62,7 +62,7 @@ async function scan(mode) {
 async function send(d) {
   const b = board(), bl = O.mode === 'bl';
   if (bl && !confirm(`Wgrać bootloader OTAFIX dla płytki:\n\n${devName(O.id)}\n\ndo urządzenia „${d.name || d.id}”?\n\nBootloader od innej płytki może ją trwale unieruchomić. Firmware zostanie usunięte.`)) return;
-  O.phase = 'send'; O.pct = 0; O.msg = ''; O.note = 'pobieram…'; O.link = null; keepAwake(true); render();
+  O.phase = 'send'; O.pct = 0; O.msg = ''; O.note = 'pobieram…'; O.link = null; O.unsure = false; keepAwake(true); render();
   clearInterval(O.tick); O.tick = setInterval(() => { if (O.phase === 'send' && O.link) render(); else clearInterval(O.tick); }, 1000);
   try {
     let pkg;
@@ -70,16 +70,33 @@ async function send(d) {
     else { const fw = fwOf(); if (!fw) throw new Error('brak firmware SF6 dla tej płytki we flasherze'); pkg = O.fwPkg || await fetchFirmware(fw); }
     const prn = prnNow(); log(`DFU → ${d.name || ''} ${d.id} · ${bl ? 'SoftDevice + bootloader' : 'firmware'} · prędkość: ${PRN_NAMES[prnIdx()]} (PRN ${prn})`);
     O.note = 'łączenie…'; O.sending = true; O.link = linkStart(d.rssi); render();
+    let stuck = false;
     await new Promise((resolve, reject) => {
+      const guard = stallGuard(() => { stuck = true; reject(new Error('stuck')); }, bl ? 60000 : 0);
       startDfu({ deviceId: d.id, name: d.name, b64: pkg.b64, prn, kind: bl ? 'bootloader' : 'application' }, (ev) => {
         if (ev.state === 'log') return log(ev.message);
         linkEvent(O.link, ev);
-        if (ev.state === 'uploading' && ev.percent != null) { O.pct = ev.percent; O.note = `${ev.percent}%${ev.speed ? ` · ${nf(ev.speed / 1024, 1)} KB/s` : ''}`; return render(); }
+        if (ev.state === 'completed' || ev.state === 'aborted' || ev.state === 'error') guard.clear();
+        if (ev.state === 'uploading' && ev.percent != null) { guard.tick(ev.percent); O.pct = ev.percent; O.note = `${ev.percent}%${ev.speed ? ` · ${nf(ev.speed / 1024, 1)} KB/s` : ''}`; return render(); }
         if (ev.state === 'completed') return resolve();
         if (ev.state === 'aborted') return reject(new Error('przerwano'));
         if (ev.state === 'error') return reject(new Error(ev.message || 'błąd DFU'));
         O.note = { connecting: 'łączenie…', starting: 'start…', enabling: 'tryb aktualizacji…', validating: 'sprawdzanie…', disconnecting: 'rozłączanie…' }[ev.state] || O.note; render();
       }).catch(reject);
+    }).catch(async (e) => {
+      if (!stuck) throw e;
+      /* 100% wysłane, ale płytka nie potwierdziła końca — sprawdzamy, czy nadal czeka w trybie aktualizacji */
+      log('100% wysłane, brak potwierdzenia końca — przerywam sesję i sprawdzam płytkę');
+      O.note = 'płytka nie potwierdziła końca — sprawdzam ją przez Bluetooth…'; render();
+      const list = await afterStall();
+      if (bl) {
+        const nowe = list.find((x) => /_OTA\b|OTAFIX/i.test(x.name || '')); // bootloader OTAFIX ogłasza się jako „<płytka>_OTA” (zwykły: „AdaDFU”)
+        if (!nowe) throw new Error(list.length ? 'płytka nie potwierdziła końca i nadal widać stary bootloader — wyślij ponownie (to bezpieczne)' : 'płytka nie potwierdziła końca i nie widać jej w trybie aktualizacji — wyłącz i włącz zasilanie płytki, potem „Spróbuj ponownie”');
+        log(`nowy bootloader widoczny: ${nowe.name}`);
+      } else {
+        if (list.some((x) => x.id === d.id || (x.name && x.name === d.name))) throw new Error('płytka nie potwierdziła końca i nadal czeka w trybie aktualizacji — wyślij firmware ponownie');
+        O.unsure = true; log('płytka wyszła z trybu aktualizacji — firmware najpewniej wgrane');
+      }
     });
     await endDfu(); keepAwake(false); O.sending = false;
     if (bl) { O.blDone = true; log('Bootloader OTAFIX wgrany'); } else { O.fwDone = true; log('Firmware wgrane'); }
@@ -127,11 +144,13 @@ function render() {
       h.push(fwOf() ? '<button class="btn primary" id="oxFw">Wgraj teraz firmware SF6 przez Bluetooth</button>' : '<p class="banner">We flasherze nie ma paczki firmware SF6 dla tej płytki do wgrania przez Bluetooth.</p>');
       if (usbAvailable() || platform === 'android') h.push('<button class="btn" id="oxUsb">Wgraj firmware przez USB</button>');
     }
+    if (O.phase === 'done' && O.fwDone && O.unsure) h.push('<p class="banner">Płytka nie potwierdziła końca wgrywania, ale wyszła z trybu aktualizacji — <b>firmware najpewniej wgrane</b>. Jeśli repeater nie wstanie, zrestartuj go zasilaniem i wgraj firmware jeszcze raz.</p>');
     if (O.phase === 'done' && O.fwDone) h.push('<p class="banner ok"><b>Gotowe — OTAFIX i firmware SF6 wgrane.</b> Repeater uruchomi się sam; klucz i ustawienia zostały. Sprawdź go w „Moje repeatery” (bootloader powinien pokazywać OTAFIX).</p><button class="btn" data-go="back">Zamknij</button>');
     if (O.phase !== 'send' && !O.fwDone) h.push('<button class="btn" id="oxStart">Zacznij od początku</button>');
   }
-  if (O.log.length) h.push(`<details class="fw-log"><summary class="muted small">Dziennik</summary><pre>${esc(O.log.join('\n'))}</pre></details>`);
+  if (O.log.length) h.push(logHtml('ox', O.log));
   $('oxBody').innerHTML = h.join('');
+  logAfter($('oxBody'));
 }
 
 export function initOtafix(o) {

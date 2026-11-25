@@ -3,6 +3,7 @@
 import { ble, connect, disconnect, repair, isPairingError } from './ble.js';
 import { radio } from './radio.js';
 import { $ } from './util.js';
+import { dfuBusy } from './dfu.js';
 
 let toast = alert, openSheet = () => {}, closeSheets = () => {};
 export function initPairUi(o) { ({ toast, openSheet, closeSheets } = o); }
@@ -17,6 +18,7 @@ let shownFor = '';
 export function showPairHelp(kind) {
   const dev = ble.device;
   if (!dev || dev.tcp) return; // WiFi nie ma parowania
+  if (dfuBusy()) return; // w trakcie wgrywania przez Bluetooth radio odpowiada wolniej — to nie problem z parowaniem
   if (shownFor === dev.id + kind) return; // raz na radio i rodzaj problemu w tej sesji
   shownFor = dev.id + kind;
   $('prText').textContent = `${TXT[kind] || TXT.cisza} Najczęstsza przyczyna: po wgraniu nowego firmware (albo resecie radia) telefon pamięta stare parowanie, którego radio już nie ma.`;

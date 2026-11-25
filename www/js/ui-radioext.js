@@ -2,6 +2,7 @@
 import { R, setOther, setGpsEnabled, setLatLon, setPin, syncTime, rebootRadio, factoryReset, powerOff, getTz, setTz } from './radio.js';
 import { ble, disconnect } from './ble.js';
 import { parseCoords } from './los.js';
+import { phoneFix } from './mapper.js';
 import { $, esc, nf, uptime } from './util.js';
 
 let toast = alert;
@@ -38,9 +39,10 @@ document.addEventListener('click', async (e) => {
   if (id === 'ulSet') { if (!need()) return; const c = parseCoords($('ulCoord').value); if (!c) return toast('Wpisz współrzędne, np. 49.8652, 18.9959'); try { await setLatLon(c.lat, c.lon); toast('Pozycja zapisana w radiu'); } catch (err) { toast(err.message); } renderUstLok(); }
   if (id === 'ulPhone') {
     if (!need()) return;
-    if (!navigator.geolocation) return toast('Telefon nie udostępnia lokalizacji');
-    navigator.geolocation.getCurrentPosition(async (p) => { try { await setLatLon(p.coords.latitude, p.coords.longitude); toast('Pozycja z telefonu zapisana w radiu'); } catch (err) { toast(err.message); } renderUstLok(); },
-      () => toast('Nie udało się odczytać pozycji telefonu'), { enableHighAccuracy: true, timeout: 15000 });
+    const p = await phoneFix();
+    if (!p) return toast('Nie udało się odczytać pozycji telefonu');
+    try { await setLatLon(p.lat, p.lon); toast('Pozycja z telefonu zapisana w radiu'); } catch (err) { toast(err.message); }
+    renderUstLok();
   }
   /* ---------- połączenie i bezpieczeństwo ---------- */
   if (id === 'upPinSet') {

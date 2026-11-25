@@ -253,13 +253,36 @@ let pend = null, still = null, lastIv = 0;
 const rnd32 = () => (crypto.getRandomValues(new Uint32Array(1))[0] || 1) >>> 0;
 const u32 = (v) => { const b = new Uint8Array(4); new DataView(b.buffer).setUint32(0, v >>> 0, true); return [...b]; };
 
+/* jednorazowy odczyt pozycji telefonu. W aplikacji przez natywną wtyczkę lokalizacji — zwykłe navigator.geolocation
+   w WebView na iPhonie pyta za każdym razem „localhost chce użyć Twojego położenia”. */
+export function phoneFix(timeout = 15000) {
+  return new Promise((res) => {
+    if (M.pos && Date.now() - M.pos.ts < 30000) return res({ lat: M.pos.lat, lon: M.pos.lon, acc: M.pos.acc || 0 });
+    if (BG) {
+      let id = null, done = false;
+      const fin = (v) => {
+        if (done) return; done = true; clearTimeout(t);
+        if (id != null) BG.removeWatcher({ id }).catch(() => {});
+        res(v);
+      };
+      const t = setTimeout(() => fin(null), timeout);
+      BG.addWatcher({ requestPermissions: true, stale: true, distanceFilter: 0 }, (loc, err) => {
+        if (loc) fin({ lat: loc.latitude, lon: loc.longitude, acc: loc.accuracy || 0 }); else if (err) fin(null);
+      }).then((w) => { id = w; if (done) BG.removeWatcher({ id: w }).catch(() => {}); }).catch(() => fin(null));
+      return;
+    }
+    if (!navigator.geolocation) return res(null);
+    navigator.geolocation.getCurrentPosition((p) => res({ lat: p.coords.latitude, lon: p.coords.longitude, acc: p.coords.accuracy || 0 }), () => res(null), { enableHighAccuracy: true, timeout, maximumAge: 30000 });
+  });
+}
+
 /* „Ty” na mapach: pozycja z GPS telefonu (świeża), a dopiero gdy jej brak — pozycja radia */
 let lastAsk = 0;
 export function myPos() {
   const fresh = M.pos && Date.now() - M.pos.ts < 120000;
-  if (!fresh && Date.now() - lastAsk > 60000 && navigator.geolocation) {
+  if (!fresh && Date.now() - lastAsk > 60000 && (BG || navigator.geolocation)) {
     lastAsk = Date.now();
-    navigator.geolocation.getCurrentPosition((p) => { if (!M.pos || Date.now() - M.pos.ts > 5000) { M.pos = { lat: p.coords.latitude, lon: p.coords.longitude, acc: p.coords.accuracy || 0, ts: Date.now() }; changed(); } }, () => {}, { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 });
+    phoneFix().then((p) => { if (p && (!M.pos || Date.now() - M.pos.ts > 5000)) { M.pos = { lat: p.lat, lon: p.lon, acc: p.acc, ts: Date.now() }; changed(); } });
   }
   if (fresh) return { lat: M.pos.lat, lon: M.pos.lon, src: 'phone' };
   return R.self && R.self.hasPos ? { lat: R.self.lat, lon: R.self.lon, src: 'radio' } : null;

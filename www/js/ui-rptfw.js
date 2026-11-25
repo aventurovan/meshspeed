@@ -5,8 +5,8 @@
 import { R } from './radio.js';
 import { sess, cliAsk, cli, login, status, savedPassword } from './repeater.js';
 import { nodeCode } from './protocol.js';
-import { $, esc, nf, store, plural } from './util.js';
-import { FLASHER, boardInfo, dfuAvailable, loadManifest, fetchFirmware, scanDfu, startDfu, abortDfu, endDfu, keepAwake, platform, PRN_NAMES, prnIdx, prnNow, setPrnIdx, speedHtml } from './dfu.js';
+import { $, esc, nf, logHtml, logAfter, store, plural } from './util.js';
+import { FLASHER, boardInfo, dfuAvailable, loadManifest, fetchFirmware, scanDfu, startDfu, abortDfu, endDfu, keepAwake, platform, PRN_NAMES, prnIdx, prnNow, setPrnIdx, speedHtml, stallGuard, afterStall } from './dfu.js';
 import { otafixPreset } from './ui-otafix.js';
 
 let go = () => {}, toast = alert, current = () => '';
@@ -129,10 +129,14 @@ async function sendTo(dev) {
     setStep('send', 'run', 'łączenie…');
     const prn = prnNow(); F.sending = true;
     log(`DFU → ${dev.name || ''} ${dev.id} · prędkość: ${PRN_NAMES[prnIdx()]} (PRN ${prn})`);
+    let stuck = false;
     await new Promise((resolve, reject) => {
+      const guard = stallGuard(() => { stuck = true; reject(new Error('stuck')); });
       startDfu({ deviceId: dev.id, name: dev.name, b64: F.pkg.b64, prn }, (ev) => {
         if (ev.state === 'log') { log(ev.message); return; }
+        if (ev.state === 'completed' || ev.state === 'aborted' || ev.state === 'error') guard.clear();
         if (ev.state === 'uploading' && ev.percent != null) {
+          guard.tick(ev.percent);
           F.pct = ev.percent; F.speed = ev.speed || 0;
           const left = F.speed > 0 ? Math.round((F.pkg.size * (100 - F.pct) / 100) / F.speed) : null;
           step('send').note = `${F.pct}%${F.speed ? ` · ${nf(F.speed / 1024, 1)} KB/s` : ''}${left != null ? ` · zostało ok. ${left < 60 ? left + ' s' : Math.ceil(left / 60) + ' min'}` : ''}`;
@@ -144,6 +148,15 @@ async function sendTo(dev) {
         if (ev.state === 'aborted') reject(new Error('przerwano wysyłanie'));
         if (ev.state === 'error') reject(new Error(ev.message || 'błąd wysyłania'));
       }).catch(reject);
+    }).catch(async (e) => {
+      if (!stuck) throw e;
+      /* 100% wysłane, brak potwierdzenia końca: jeśli repeater nadal czeka w trybie aktualizacji — „Wznów”,
+         a jeśli z niego wyszedł — idziemy dalej, sprawdzenie wersji po restarcie powie, czy się udało */
+      log('100% wysłane, brak potwierdzenia końca — przerywam sesję i sprawdzam repeater');
+      step('send').note = 'brak potwierdzenia końca — sprawdzam repeater…'; render();
+      const list = await afterStall();
+      if (list.some((x) => x.id === dev.id || (x.name && x.name === dev.name))) throw new Error('repeater nie potwierdził końca i nadal czeka w trybie aktualizacji — użyj „Wznów”');
+      log('repeater wyszedł z trybu aktualizacji — sprawdzam wersję');
     });
     await endDfu();
     F.pct = 100;
@@ -254,8 +267,9 @@ function render() {
   }
   if (F.phase === 'done') h.push('<button class="btn" data-go="back">Wróć do repeatera</button>');
   if (F.phase !== 'running' && F.fw && /OTAFIX/i.test(F.info.bl || '')) h.push('<button class="row-btn" id="fwFind" style="margin-top:6px">Znajdź urządzenie w trybie aktualizacji</button>');
-  if (F.log.length) h.push(`<details class="fw-log"><summary class="muted small">Dziennik</summary><pre>${esc(F.log.join('\n'))}</pre></details>`);
+  if (F.log.length) h.push(logHtml('fw', F.log));
   $('fwBody').innerHTML = h.join('');
+  logAfter($('fwBody'));
 }
 
 document.addEventListener('change', (e) => {
