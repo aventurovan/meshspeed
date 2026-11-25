@@ -1,5 +1,9 @@
 # MeshSpeed — historia zmian
 
+### 0.43.3 — karta Mappera tylko w zakładce Mapper
+- Karta na ekranie blokady / zegarku (i powiadomienie Mappera na Androidzie) pokazuje Mappera tylko wtedy, gdy jesteś
+  w zakładce Mapper albo trwa mapowanie. Po wyjściu z zakładki (bez mapowania) wraca zwykła karta radia i rozmów.
+
 ### 0.43.2 — zdalne „start ota” przed OTAFIX
 - Aktualizacja firmware repeatera bez OTAFIX: nowy przycisk „Wyślij „start ota” i przejdź do OTAFIX” (wymaga admina).
   Po potwierdzeniu repeater przez sieć przechodzi w tryb aktualizacji, a narzędzie OTAFIX otwiera się z płytką,
