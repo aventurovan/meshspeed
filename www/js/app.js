@@ -1,4 +1,5 @@
 /* MeshSpeed — ekrany i nawigacja (etap 0: Parowanie, Pulpit, Ustawienia). */
+import './maplabels.js';
 import { ble, startScan, stopScan, connect, disconnect } from './ble.js';
 import { radio, R, nearCount, sendAdvert, nearMin } from './radio.js';
 import { ADV_TYPE } from './protocol.js';
@@ -36,7 +37,7 @@ import { initMapCfg, renderUstMapper } from './ui-mapcfg.js';
 import { initWyglad, renderWyglad, wallName } from './ui-wyglad.js';
 import { initWifiUi, renderPairWifi, renderUstWifi, wifiShort } from './ui-wifi.js';
 
-export const VERSION = '0.45.2';
+export const VERSION = '0.46.0';
 
 /* ---------- ikony (jedna ścieżka SVG każda) ---------- */
 const I = {

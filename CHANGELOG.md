@@ -1,5 +1,16 @@
 # MeshSpeed — historia zmian
 
+### 0.46.0 — porządek na mapach
+- Nazwy przy punktach na wszystkich mapach: sam tekst z ciemną obwódką, bez czarnych prostokątów. Nazwy nie nachodzą
+  na siebie — przy ścisku zostaje ta ważniejsza (ulubione, repeatery i roomy przed resztą), pozostałe pojawiają się
+  po przybliżeniu.
+- Mapa węzłów: jeden rząd filtrów. Warstwy (kontakty radia, usłyszane, baza MeshCore Płd.), nazwy na mapie
+  (wszystkie / bez nakładania / brak) i grupowanie są pod przyciskiem warstw na mapie.
+- Gęste miejsca łączą się w kółko z liczbą węzłów; dotknięcie przybliża, a gdy węzły stoją w jednym miejscu — pokazuje
+  ich listę.
+- Dotknięcie punktu pokazuje kartę węzła z akcjami (Trace / Zarządzaj / Napisz / Wejdź, „⋯” — pełne opcje) zamiast dymka.
+- Mapa nie przerysowuje się już bez zmiany danych (nie gubi dotknięć).
+- Trasa wiadomości: kropki repeaterów leżą dokładnie na końcach linii (wcześniej były przesunięte w prawo i w dół).
 ### 0.45.2 — kontakty
 - Pobieranie kontaktów przy łączeniu nie urywa się, gdy w tym samym czasie radio odrzuci inne pytanie (wcześniej lista
   mogła skończyć się po kilku kontaktach, a licznik na Pulpicie pokazywał np. 5 zamiast 210).

@@ -897,3 +897,28 @@ input, textarea, select, [contenteditable], .cli, pre, .qr-link, .selectable { -
 .msgs, #scr-rozmowa .scroll { overflow-x: hidden; }
 html, body { overflow: hidden; }
 #app { overflow: hidden; }
+
+/* 0.46: nazwy na mapach — sam tekst z ciemną obwódką; znacznik trasy przypięty środkiem kropki */
+.map-label, .ob-tip { background: transparent !important; border: 0; box-shadow: none; padding: 0 2px; border-radius: 0; color: #F0F3F1; font: 600 12px 'IBM Plex Sans', sans-serif;
+  text-shadow: 0 0 2px #0f1417, 0 0 2px #0f1417, 0 0 3px #0f1417, 0 0 4px #0f1417, 0 0 6px rgba(15,20,23,.8); }
+.pin { position: absolute; left: -10px; top: -10px; height: 20px; }
+.pin span { background: transparent; padding: 0 2px; font: 600 12px 'IBM Plex Sans', sans-serif; color: #F0F3F1;
+  text-shadow: 0 0 2px #0f1417, 0 0 2px #0f1417, 0 0 3px #0f1417, 0 0 4px #0f1417, 0 0 6px rgba(15,20,23,.8); }
+.ms-cl { position: absolute; left: -16px; top: -16px; width: 32px; height: 32px; border-radius: 16px; background: rgba(111,211,164,.22); border: 1.5px solid #6FD3A4; color: #F0F3F1; font: 700 13px 'IBM Plex Sans', sans-serif; display: flex; align-items: center; justify-content: center; text-shadow: 0 0 3px #0f1417; }
+.map-ico.lay { width: 44px; height: 44px; border-radius: 22px; border: 0; display: flex; align-items: center; justify-content: center; margin-bottom: 10px; }
+.nm-card { position: absolute; left: 10px; right: 10px; bottom: 12px; z-index: 1000; border-radius: 24px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px;
+  background: var(--glass-over); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); box-shadow: var(--edge), 0 10px 30px rgba(0,0,0,.45); cursor: default; }
+.nm-card[hidden] { display: none; }
+.nm-card .nm-h { display: flex; align-items: flex-start; gap: 10px; }
+.nm-card .nm-h b { display: block; font-size: 17px; overflow-wrap: anywhere; }
+.nm-card .nm-h small { display: block; font: 500 12.5px var(--mono); color: var(--muted); margin-top: 2px; }
+.nm-card .nm-h > span { flex: 1; min-width: 0; }
+.nm-card .nm-b { display: flex; gap: 8px; }
+.nm-card .nm-b .btn { flex: 1; min-height: 42px; }
+.nm-card .nm-b .n-more { flex: none; width: 42px; height: 42px; border-radius: 21px; background: var(--card); border: 0; color: var(--text); font-size: 20px; }
+.nm-card .nm-star { color: #F5C542; flex: none; }
+#sheetMapLayers .seg3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px; border-radius: 12px; background: var(--card); margin: 6px 0 12px; }
+#sheetMapLayers .seg3 button { height: 36px; border: 0; border-radius: 9px; background: transparent; color: var(--muted); font-size: 13.5px; font-weight: 600; }
+#sheetMapLayers .seg3 button.on { background: var(--chip); color: var(--text); }
+.nm-card .nm-list { max-height: 260px; overflow-y: auto; margin: 0; }
+.nm-card .nm-list button.r { width: 100%; border: 0; background: transparent; color: var(--text); text-align: left; font: inherit; }

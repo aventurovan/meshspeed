@@ -7,7 +7,7 @@
 <meta name="color-scheme" content="dark">
 <title>MeshSpeed</title>
 <link rel="stylesheet" href="vendor/leaflet.css">
-<link rel="stylesheet" href="css/app.css?v=0.45.2">
+<link rel="stylesheet" href="css/app.css?v=0.46.0">
 </head>
 <body>
 <div id="app">
@@ -809,6 +809,15 @@
   <h2>Nowa rozmowa</h2>
   <label for="ncSearch" class="sr">Szukaj kontaktu lub kanału</label><input id="ncSearch" class="search" placeholder="Szukaj kontaktu lub kanału" autocomplete="off">
   <div class="pick-list" id="ncList"></div>
+</div>
+<div class="sheet" id="sheetMapLayers" hidden role="dialog" aria-label="Warstwy mapy">
+  <div class="handle"></div>
+  <h2>Warstwy</h2>
+  <div class="card rows" id="mlRows"></div>
+  <span class="label" style="display:block;margin-top:14px">NAZWY NA MAPIE</span>
+  <div class="seg3" id="mlNames"><button data-mn="all">Wszystkie</button><button data-mn="auto">Bez nakładania</button><button data-mn="none">Brak</button></div>
+  <div class="card rows" id="mlGroup"></div>
+  <button class="btn sheet-close" data-close-sheet>Zamknij</button>
 </div>
 <div class="sheet" id="sheetContact" hidden role="dialog" aria-label="Kontakt">
   <div class="handle"></div>

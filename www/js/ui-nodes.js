@@ -5,7 +5,9 @@ import { shareContact } from './ui-setup.js';
 import { addLocate } from './maploc.js';
 import { ADV_TYPE, nodeCode } from './protocol.js';
 import { API, M, loadConfig, myPos } from './mapper.js';
-import { $, esc, nf, ago, plural, store, darkTiles, irow } from './util.js';
+import { $, esc, nf, ago, plural, store, darkTiles, irow, fmtDist } from './util.js';
+import { distM } from './mapdata.js';
+import { namesMode, setNamesMode } from './maplabels.js';
 
 let toast = alert, current = () => '';
 export function initNodesUi(o) { ({ toast, current } = o); }
@@ -21,7 +23,6 @@ $('nodeChips').addEventListener('click', (e) => { const b = e.target.closest('[d
 $('nodeTabs').addEventListener('click', (e) => { const b = e.target.closest('[data-t]'); if (b) { tab = b.dataset.t; renderWezly(); } });
 $('nodeView').addEventListener('click', (e) => { const b = e.target.closest('[data-v]'); if (b) { view = b.dataset.v; renderWezly(); } });
 $('nodeSearch').addEventListener('input', () => renderWezly());
-$('mapLayers').addEventListener('click', (e) => { const b = e.target.closest('[data-ml]'); if (!b) return; const lo = layersOn(); lo[b.dataset.ml] = !lo[b.dataset.ml]; store.set('nodeLayers', lo); renderWezly(); });
 
 const pathTxt = (c) => (c.outPathLen < 0 ? 'flood' : c.outPathLen === 0 ? 'bezpośrednio' : `${c.outPathLen & 63} ${plural(c.outPathLen & 63, 'hop', 'hopy', 'hopów')}`);
 const matches = (o, q) => !q || (o.name || '').toLowerCase().includes(q) || o.pubKey.startsWith(q);
@@ -57,9 +58,8 @@ export function renderWezly() {
   const nh = R.heardAdv.size;
   $('nodeTabs').innerHTML = `<button data-t="saved" class="${tab === 'saved' ? 'on' : ''}">Zapisane (${R.contacts.size})</button><button data-t="heard" class="${tab === 'heard' ? 'on' : ''}">Usłyszane (${nh})</button>`;
   $('nodeListWrap').hidden = view !== 'list'; $('nodeMap').hidden = view !== 'map';
-  $('nodeTabs').hidden = view === 'map'; $('mapLayers').hidden = view !== 'map';
-  const lo = layersOn();
-  $('mapLayers').innerHTML = [['saved', 'Kontakty'], ['heard', 'Usłyszane'], ['base', 'Baza MeshCore Płd.']].map(([k, l]) => `<button data-ml="${k}" class="${lo[k] ? 'on' : ''}">${l}</button>`).join('');
+  $('nodeTabs').hidden = view === 'map'; $('mapLayers').hidden = true;
+  if (view !== 'map') hideCard();
   if (view === 'map') return renderMap();
   const q = $('nodeSearch').value.trim().toLowerCase();
   if (tab === 'heard') {
@@ -196,54 +196,153 @@ async function loadServerNodes() {
   try { const j = await (await fetch(`${API}?action=repeaters`)).json(); srvNodes = (j.repeaters || []).filter((r) => r.lat != null); } catch { /* bez sieci — same kontakty */ }
   if (view === 'map' && current() === 'wezly') renderMap();
 }
+const LAY_ICO = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4l8 4-8 4-8-4zM4 12l8 4 8-4M4 16l8 4 8-4"/></svg>';
+const groupOn = () => store.get('nodeGroup', true);
+let card = null, sel = null, selRing = null;
+function hideCard() { if (card) card.hidden = true; sel = null; if (selRing) { selRing.remove(); selRing = null; } }
+function cardHtml(it) {
+  const me = myPos(), d = me ? ` · ${fmtDist(distM([me.lat, me.lon], [it.lat, it.lon]))}` : '';
+  if (it.kind === 'saved') {
+    const c = it.c, code = nodeCode(c.pubKey, bytes()), fav = (c.flags & 1) === 1;
+    const main = c.type === 2 ? `<button class="btn primary" data-tr="${code}">Trace</button><button class="btn" data-rp="${c.pubKey}">Zarządzaj</button>`
+      : c.type === 3 ? `<button class="btn primary" data-dm="${c.pubKey}">Wejdź</button><button class="btn" data-rp="${c.pubKey}">Zarządzaj</button>`
+        : `<button class="btn primary" data-dm="${c.pubKey}">Napisz</button>`;
+    return `<div class="nm-h"><span><b>${esc(c.name || 'bez nazwy')}</b><small>${esc(ADV_TYPE[c.type] || 'węzeł')} · ${code} · ${pathTxt(c)}${d}</small></span>${fav ? `<span class="nm-star">${STAR_SVG.replace(/14/g, '20')}</span>` : ''}</div>
+      <div class="nm-b">${main}<button class="n-more" data-cm="${c.pubKey}" aria-label="Opcje węzła">⋯</button></div>`;
+  }
+  if (it.kind === 'heard') {
+    const h = it.h, full = h.pubKey.length === 64;
+    return `<div class="nm-h"><span><b>${esc(heardName(h) || 'bez nazwy')}</b><small>${esc(ADV_TYPE[h.type] || 'węzeł')} · ${nodeCode(h.pubKey, bytes())} · ${h.src === 'discovery' ? 'discovery' : 'advert'} ${ago(h.ts)}${d}</small></span></div>
+      ${full ? `<div class="nm-b"><button class="btn primary" data-nmadd="${h.pubKey}">Dodaj do kontaktów</button></div>` : ''}`;
+  }
+  const r = it.r, code = r.id.slice(0, bytes() * 2).toUpperCase();
+  return `<div class="nm-h"><span><b>${esc(r.name || code)}</b><small>repeater · ${code} · baza MeshCore Płd.${r.city ? ' · ' + esc(r.city) : ''}${d}</small></span></div>
+    <div class="nm-b"><button class="btn primary" data-tr="${code}">Trace</button></div>`;
+}
+function showCard(it) {
+  sel = it.id;
+  card.innerHTML = cardHtml(it); card.hidden = false;
+  if (selRing) selRing.remove();
+  selRing = L.circleMarker([it.lat, it.lon], { radius: 14, color: '#FF9F43', weight: 2, fill: false, interactive: false }).addTo(map);
+}
+let grp = [];
+const itName = (it) => (it.kind === 'saved' ? it.c.name : it.kind === 'heard' ? heardName(it.h) : it.r.name || it.r.id.slice(0, 4).toUpperCase()) || 'bez nazwy';
+function showGroup(g) {
+  grp = g; sel = null;
+  card.innerHTML = `<div class="nm-h"><span><b>${g.length} ${plural(g.length, 'węzeł', 'węzły', 'węzłów')} w tym miejscu</b></span></div><div class="card rows nm-list">${g.map((it, i) => `<button class="r" data-nmi="${i}"><span class="k">${esc(itName(it))}<small>${esc(ADV_TYPE[it.kind === 'saved' ? it.c.type : it.kind === 'heard' ? it.h.type : 2] || 'węzeł')}${it.kind === 'heard' ? ' · usłyszany' : it.kind === 'base' ? ' · baza' : ''}</small></span><span class="chev" aria-hidden="true">›</span></button>`).join('')}</div>`;
+  card.hidden = false;
+}
 function renderMap() {
   if (!window.L) return;
   if (!map) {
     map = L.map('nodeMap', { zoomControl: false }); if (window.__MS_MOCK_BLE) window.__nodesMap = map;
     addLocate(L, map, toast);
+    const Lay = L.Control.extend({ options: { position: 'bottomright' }, onAdd() {
+      const b = L.DomUtil.create('button', 'map-ico lay'); b.type = 'button'; b.id = 'nmLayers'; b.innerHTML = LAY_ICO; b.setAttribute('aria-label', 'Warstwy');
+      L.DomEvent.disableClickPropagation(b); b.addEventListener('click', openLayers); return b;
+    } });
+    new Lay().addTo(map);
     darkTiles(L).addTo(map);
     layer = L.layerGroup().addTo(map);
+    card = L.DomUtil.create('div', 'nm-card', map.getContainer()); card.id = 'nmCard'; card.hidden = true;
+    L.DomEvent.disableClickPropagation(card); L.DomEvent.disableScrollPropagation(card);
+    card.addEventListener('click', async (e) => {
+      const gi = e.target.closest('[data-nmi]');
+      if (gi) { const it = grp[+gi.dataset.nmi]; if (it) showCard(it); return; }
+      const a = e.target.closest('[data-nmadd]');
+      if (a) { try { await addHeard(a.dataset.nmadd); toast('Dodano do kontaktów radia'); hideCard(); renderMap(); } catch (err) { toast(err.message); } }
+    });
+    map.on('click', hideCard);
     const me0 = myPos(); map.setView(me0 ? [me0.lat, me0.lon] : [49.8, 19.0], 10);
     let lastZ = map.getZoom();
-    map.on('zoomend', () => { const z = map.getZoom(); if ((z >= 10) !== (lastZ >= 10) || (z >= 13) !== (lastZ >= 13)) renderMap(); lastZ = z; });
+    map.on('zoomend', () => { const z = map.getZoom(); if (groupOn() || (z >= 10) !== (lastZ >= 10) || (z >= 13) !== (lastZ >= 13)) renderMap(); lastZ = z; });
   }
   loadServerNodes(); loadConfig();
   setTimeout(() => map.invalidateSize(), 50);
-  layer.clearLayers();
+  layer.clearLayers(); mapKey = dataKey();
   const q = $('nodeSearch').value.trim().toLowerCase(), seen = new Set();
-  const labels = map.getZoom() >= 10; // nazwy repeaterów i roomów przy punktach od przybliżenia 10
-  const near = map.getZoom() >= 13; // nazwy companionów i czujników od przybliżenia 13
-  const dot = (lat, lon, color, ring, html, r = 6, name = '') => {
-    if (!labels) name = '';
-    const m = L.circleMarker([lat, lon], { radius: r, color: ring, weight: 2, fillColor: color, fillOpacity: ring === color ? 0.25 : 1 }).bindPopup(html).addTo(layer);
-    if (labels && name) m.bindTooltip(esc(name), { permanent: true, direction: 'right', offset: [6, 0], className: 'map-label' });
-    return m;
-  };
-  const lo = layersOn();
-  for (const c of R.contacts.values()) {
-    if (!lo.saved || !(c.lat || c.lon) || !typeOk(c.type) || !matches(c, q)) continue;
+  const z = map.getZoom();
+  const labels = z >= 10; // nazwy repeaterów i roomów od przybliżenia 10
+  const near = z >= 13; // nazwy companionów, czujników i węzłów z bazy od przybliżenia 13
+  const lo = layersOn(), items = [];
+  // kolejność = pierwszeństwo nazw: ulubione, repeatery i roomy z kontaktów, pozostałe kontakty, usłyszane, baza
+  const cs = [...R.contacts.values()].filter((c) => lo.saved && (c.lat || c.lon) && typeOk(c.type) && matches(c, q));
+  const rank = (c) => ((c.flags & 1) ? 0 : c.type === 2 || c.type === 3 ? 1 : 2);
+  cs.sort((a, b) => rank(a) - rank(b));
+  for (const c of cs) {
     seen.add(c.pubKey.slice(0, 16));
-    dot(c.lat, c.lon, TYPE_COL[c.type] || '#A9B8B0', (c.flags & 1) ? '#F5C542' : '#0E1512', `<b>${esc(c.name)}</b><br>${nodeCode(c.pubKey, bytes())} · ${ADV_TYPE[c.type] || 'węzeł'} · zapisany`, 7, c.type === 2 || c.type === 3 || near ? c.name : '');
+    items.push({ kind: 'saved', id: c.pubKey, c, lat: c.lat, lon: c.lon, name: c.type === 2 || c.type === 3 || near ? c.name : '' });
   }
   for (const h of R.heardAdv.values()) {
     const pos = heardPos(h), nm = heardName(h);
     if (!lo.heard || !pos || !typeOk(h.type) || !(matches(h, q) || (nm || '').toLowerCase().includes(q))) continue;
     seen.add(h.pubKey.slice(0, 16));
-    // usłyszane: pomarańczowa przerywana otoczka
-    const m = L.circleMarker([pos.lat, pos.lon], { radius: 8, color: '#FF9F43', weight: 2, dashArray: '3 3', fillColor: TYPE_COL[h.type] || '#A9B8B0', fillOpacity: 0.55 })
-      .bindPopup(`<b>${esc(nm || 'bez nazwy')}</b><br>${nodeCode(h.pubKey, bytes())} · ${h.src === 'discovery' ? 'discovery' : 'advert'} ${ago(h.ts)} · nie ma w kontaktach`).addTo(layer);
-    if (nm && ((labels && (h.type === 2 || h.type === 3)) || near)) m.bindTooltip(esc(nm), { permanent: true, direction: 'right', offset: [8, 0], className: 'map-label' });
+    items.push({ kind: 'heard', id: h.pubKey, h, lat: pos.lat, lon: pos.lon, name: nm && (h.type === 2 || h.type === 3 || near) ? nm : '' });
   }
   if (lo.base && srvNodes && (filter === 'all' || filter === '2')) {
     for (const r of srvNodes) {
       if (seen.has(r.id) || (q && !(r.name || '').toLowerCase().includes(q) && !r.id.startsWith(q))) continue;
-      dot(r.lat, r.lon, '#5A6A62', '#0E1512', `<b>${esc(r.name || r.id)}</b><br>${r.id.slice(0, 4).toUpperCase()} · repeater z bazy MeshCore Południe${r.city ? ' · ' + esc(r.city) : ''}`, 5, r.name || r.id.slice(0, 4).toUpperCase());
+      items.push({ kind: 'base', id: r.id, r, lat: r.lat, lon: r.lon, name: near ? r.name || r.id.slice(0, 4).toUpperCase() : '' });
     }
   }
+  // grupowanie: punkty bliżej niż 30 px na ekranie łączą się w kółko z liczbą (dotknięcie przybliża)
+  let groups = items.map((it) => [it]);
+  if (groupOn() && z < 15) {
+    groups = [];
+    const pt = (it) => map.project([it.lat, it.lon], z);
+    for (const it of items) {
+      const p = pt(it);
+      const g = groups.find((x) => x.p.distanceTo(p) < 30);
+      if (g) g.push(it); else { const n = [it]; n.p = p; groups.push(n); }
+    }
+  }
+  const singles = [];
+  for (const g of groups) {
+    if (g.length === 1) { singles.push(g[0]); continue; }
+    const lat = g.reduce((a, x) => a + x.lat, 0) / g.length, lon = g.reduce((a, x) => a + x.lon, 0) / g.length;
+    L.marker([lat, lon], { icon: L.divIcon({ className: '', iconSize: [0, 0], html: `<div class="ms-cl">${g.length}</div>` }), keyboard: false })
+      .on('click', (e) => {
+        L.DomEvent.stop(e); hideCard();
+        const bb = L.latLngBounds(g.map((x) => [x.lat, x.lon]));
+        if (map.getZoom() >= 14 || bb.getNorthWest().distanceTo(bb.getSouthEast()) < 80) return showGroup(g); // w jednym miejscu — lista
+        map.fitBounds(bb, { padding: [70, 70], maxZoom: 16 });
+      })
+      .addTo(layer);
+  }
+  for (const it of singles) {
+    let m;
+    if (it.kind === 'heard') m = L.circleMarker([it.lat, it.lon], { radius: 8, color: '#FF9F43', weight: 2, dashArray: '3 3', fillColor: TYPE_COL[it.h.type] || '#A9B8B0', fillOpacity: 0.55 });
+    else if (it.kind === 'base') m = L.circleMarker([it.lat, it.lon], { radius: 5, color: '#0E1512', weight: 2, fillColor: '#5A6A62', fillOpacity: 1 });
+    else m = L.circleMarker([it.lat, it.lon], { radius: 7, color: (it.c.flags & 1) ? '#F5C542' : '#0E1512', weight: 2, fillColor: TYPE_COL[it.c.type] || '#A9B8B0', fillOpacity: 1 });
+    m.on('click', (e) => { L.DomEvent.stop(e); showCard(it); }).addTo(layer);
+    if (labels && it.name) m.bindTooltip(esc(it.name), { permanent: true, direction: 'right', offset: [it.kind === 'heard' ? 9 : 7, 0], className: 'map-label' });
+  }
+  if (sel) { const it = items.find((x) => x.id === sel); if (it) showCard(it); else hideCard(); }
   const me = myPos();
   if (me) L.circleMarker([me.lat, me.lon], { radius: 8, color: '#F0F3F1', weight: 3, fillColor: '#6CB6FF', fillOpacity: 1 }).bindPopup(me.src === 'phone' ? 'Ty (GPS telefonu)' : 'Ty (pozycja radia)').addTo(layer);
 }
-radio.on('change', () => { if (current() === 'wezly' && view === 'map') { clearTimeout(mt); mt = setTimeout(renderMap, 1500); } });
+/* arkusz „Warstwy”: kontakty / usłyszane / baza, nazwy na mapie, grupowanie */
+function renderLayers() {
+  const lo = layersOn(), sw = (id, t, on) => `<div class="r"><span class="k">${t}</span><button class="switch" role="switch" aria-label="${t}" aria-checked="${on}" data-mly="${id}"></button></div>`;
+  $('mlRows').innerHTML = sw('saved', 'Kontakty radia', !!lo.saved) + sw('heard', 'Usłyszane', !!lo.heard) + sw('base', 'Baza MeshCore Płd.', !!lo.base);
+  $('mlGroup').innerHTML = sw('group', 'Grupuj gęste miejsca', groupOn());
+  const nm = namesMode();
+  for (const b of $('mlNames').children) b.classList.toggle('on', b.dataset.mn === nm);
+}
+function openLayers() { renderLayers(); sheets.open('sheetMapLayers'); }
+$('sheetMapLayers').addEventListener('click', (e) => {
+  const t = e.target.closest('[data-mly]'), n = e.target.closest('[data-mn]');
+  if (t) {
+    const k = t.dataset.mly;
+    if (k === 'group') store.set('nodeGroup', !groupOn());
+    else { const lo = layersOn(); lo[k] = !lo[k]; store.set('nodeLayers', lo); }
+  } else if (n) setNamesMode(n.dataset.mn);
+  else return;
+  renderLayers(); if (map) renderMap();
+});
+let mapKey = '';
+const dataKey = () => { const me = myPos(); return `${R.contacts.size}|${R.heardAdv.size}|${srvNodes ? srvNodes.length : 0}|${me ? me.lat.toFixed(4) + ',' + me.lon.toFixed(4) : ''}`; };
+radio.on('change', () => { if (current() === 'wezly' && view === 'map') { clearTimeout(mt); mt = setTimeout(() => { if (dataKey() !== mapKey) renderMap(); }, 1500); } });
 let mt = 0;
 
 /* ---------- Ustawienia → Węzły i auto-dodawanie ---------- */
