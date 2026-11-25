@@ -1,5 +1,10 @@
 # MeshSpeed — historia zmian
 
+### 0.43.2 — zdalne „start ota” przed OTAFIX
+- Aktualizacja firmware repeatera bez OTAFIX: nowy przycisk „Wyślij „start ota” i przejdź do OTAFIX” (wymaga admina).
+  Po potwierdzeniu repeater przez sieć przechodzi w tryb aktualizacji, a narzędzie OTAFIX otwiera się z płytką,
+  adresem repeatera i zaznaczonym „płytka w trybie aktualizacji”; na liście urządzeń ten repeater jest pierwszy.
+
 ### 0.43.1 — wylogowanie z repeatera
 - Ekran repeatera: „Wyloguj — zaloguj się innym hasłem” (np. z gościa na admina); nowe hasło zastępuje zapamiętane.
 

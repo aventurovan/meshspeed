@@ -58,6 +58,11 @@ try:
         pg.click('#fwOtafix'); pg.wait_for_timeout(900)
         print(('OK  ' if pg.is_visible('#scr-otafix') and pg.input_value('#oxDev') == 'rak_4631' and 'odczytana zdalnie' in pg.inner_text('#oxBody') else 'ZLE ') + 'bez OTAFIX: skrót do narzędzia OTAFIX z płytką odczytaną z repeatera')
         pg.click('#scr-otafix [data-go=back]'); pg.wait_for_timeout(400)
+        # 1b) zdalne „start ota” i przejście do OTAFIX z płytką i adresem
+        pg.click('#fwOtaOtafix'); pg.wait_for_timeout(3000)
+        t = pg.inner_text('#oxBody') if pg.is_visible('#scr-otafix') else ''
+        print(('OK  ' if pg.is_visible('#scr-otafix') and pg.input_value('#oxDev') == 'rak_4631' and 'jest w trybie aktualizacji' in t and 'C0:FF:EE:00:11:22' in t and pg.is_checked('[data-ox-ok="1"]') else 'ZLE ') + 'start ota zdalnie → OTAFIX: płytka, adres, zaznaczony tryb aktualizacji', t[:160].replace('\n', ' | '))
+        pg.click('#scr-otafix [data-go=back]'); pg.wait_for_timeout(400)
         # 2) OTAFIX -> gotowe
         pg.evaluate("window.__mockCli['get bootloader.ver'] = '> 0.9.2-OTAFIX2.3-BP1.4'")
         pg.click('#fwRecheck'); pg.wait_for_timeout(6000)

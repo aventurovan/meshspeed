@@ -12,7 +12,9 @@ import { $, esc, nf } from './util.js';
 let go = () => {}, toast = alert, current = () => '';
 let O = null, preset = null;
 const fresh = () => ({ otx: null, man: null, err: '', id: '', locked: false, ok: [false, false, false], phase: 'prep', mode: 'bl', found: [], pct: 0, speed: 0, note: '', msg: '', slowed: false, blDone: false, fwDone: false, log: [] });
-export function otafixPreset(id) { preset = id || ''; }
+let presetOta = null;
+/** id płytki; ota = { mac, name } gdy repeater został właśnie wprowadzony w tryb aktualizacji poleceniem „start ota” */
+export function otafixPreset(id, ota = null) { preset = id || ''; presetOta = ota; }
 const log = (m) => { O.log.push(`${new Date().toLocaleTimeString('pl-PL')} ${m}`); if (O.log.length > 120) O.log.shift(); };
 const boardKey = () => O.otx && O.otx.devices && O.otx.devices[O.id];
 const board = () => { const k = boardKey(); return k ? O.otx.boards[k] : null; };
@@ -22,7 +24,7 @@ const fwOf = () => { const d = dev(); return d && d.firmware && d.firmware.repea
 const sdFamily = (v) => (String(v || '').startsWith('7') ? 'v7' : 'v6');
 
 export async function renderOtafix() {
-  if (!O || preset !== null) { const p = preset; preset = null; O = fresh(); if (p) { O.id = String(p).toLowerCase(); O.locked = true; } }
+  if (!O || preset !== null) { const p = preset; preset = null; O = fresh(); if (p) { O.id = String(p).toLowerCase(); O.locked = true; } if (presetOta) { O.ota = presetOta; O.ok[1] = true; presetOta = null; } }
   render();
   if (!O.otx) {
     try { [O.otx, O.man] = await Promise.all([loadOtafix(), loadManifest().catch(() => null)]); O.err = ''; if (O.id && !boardKey()) { O.msg = `Dla płytki „${O.id}” nie ma bootloadera OTAFIX.`; O.id = ''; O.locked = false; } }
@@ -51,6 +53,8 @@ async function scan(mode) {
   try {
     const list = await scanDfu({ ms: 10000, onSeen: (l) => { O.note = `widzę ${l.length}…`; render(); } });
     if (!list || !list.length) throw new Error(mode === 'bl' ? 'nie widzę żadnej płytki w trybie aktualizacji — wprowadź ją w ten tryb (polecenie „start ota” albo przyciski) i podejdź bliżej' : 'nie widzę płytki w trybie aktualizacji — po wymianie bootloadera powinna zgłosić się sama; kliknij RESET i spróbuj ponownie');
+    const mac = O.ota && O.ota.mac ? O.ota.mac.toUpperCase() : '';
+    if (mac) list.sort((a, b) => (String(b.id).toUpperCase() === mac) - (String(a.id).toUpperCase() === mac));
     O.found = list; O.phase = 'pick'; render();
   } catch (e) { O.phase = mode === 'bl' && !O.blDone ? 'prep' : 'error'; O.msg = e.message || String(e); if (O.phase === 'prep') toast(O.msg); render(); }
 }
@@ -90,6 +94,7 @@ function render() {
   else if (O.phase === 'prep') {
     h.push('<p class="banner bad"><b>Wgranie bootloadera od innej płytki może ją trwale unieruchomić</b> — pomoże wtedy tylko programator SWD. Musisz być pewien, jaka to płytka.</p>');
     if (O.msg) h.push(`<p class="banner">${esc(O.msg)}</p>`);
+    if (O.ota) h.push(`<p class="banner ok"><b>${esc(O.ota.name)} jest w trybie aktualizacji</b>${O.ota.mac ? ` · adres ${esc(O.ota.mac)}` : ''}. Teraz przestaje przekazywać pakiety — wgraj bootloader albo zrestartuj repeater.</p>`);
     const ids = Object.keys(O.otx.devices || {}).sort((x, y) => devName(x).localeCompare(devName(y), 'pl'));
     h.push(`<span class="label">PŁYTKA</span><div class="card rows"><div class="r"><span class="k">Płytka${O.locked ? '<small>odczytana zdalnie z repeatera</small>' : ''}</span><select id="oxDev" aria-label="Płytka"><option value="">— wybierz —</option>${ids.map((id) => `<option value="${esc(id)}"${id === O.id ? ' selected' : ''}>${esc(devName(id))}</option>`).join('')}</select></div>`
       + (b ? `<div class="r"><span class="k">Bootloader</span><span class="v mono">${esc(O.otx.version || '')}</span></div><div class="r"><span class="k">SoftDevice</span><span class="v mono">s140 ${esc(b.sd || '')}</span></div>` : '') + '</div>');
@@ -101,7 +106,7 @@ function render() {
   } else {
     if (O.phase === 'scan') h.push(`<div class="card rows"><div class="r"><span class="k"><b style="color:var(--accent);display:inline-block;width:18px">◌</b>Szukanie przez Bluetooth<small>${esc(O.note)}</small></span></div></div>`);
     if (O.phase === 'pick') {
-      h.push(`<span class="label">URZĄDZENIA W TRYBIE AKTUALIZACJI</span><div class="card rows">${O.found.map((d, n) => `<button class="row-btn" data-ox-pick="${n}">${esc(d.name || d.id)} <small class="muted">${d.rssi} dBm</small></button>`).join('')}</div>`);
+      h.push(`<span class="label">URZĄDZENIA W TRYBIE AKTUALIZACJI</span><div class="card rows">${O.found.map((d, n) => `<button class="row-btn" data-ox-pick="${n}">${esc(d.name || d.id)} <small class="muted">${d.rssi} dBm${O.ota && O.ota.mac && String(d.id).toUpperCase() === O.ota.mac.toUpperCase() ? ` · ${esc(O.ota.name)}` : ''}</small></button>`).join('')}</div>`);
       h.push(`<p class="muted small" style="margin:0">Wskaż urządzenie, do którego wgrać ${O.mode === 'bl' ? `bootloader dla płytki <b>${esc(devName(O.id))}</b>` : 'firmware SF6'}. Najsilniejszy sygnał (liczba najbliższa zeru) to zwykle płytka leżąca obok.</p>`);
       h.push(speedHtml('oxSpeed') + '<button class="btn" id="oxRescan">Szukaj ponownie</button>');
     }

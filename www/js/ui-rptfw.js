@@ -228,7 +228,7 @@ function render() {
   if (F.phase === 'blocked') {
     const noOtafix = F.checks.some((x) => x.label === 'Bootloader OTAFIX' && !x.ok);
     h.push(`<p class="banner">${noOtafix ? '<b>Bez bootloadera OTAFIX aktualizacja przez Bluetooth jest zablokowana.</b> Nieudana próba na zwykłym bootloaderze kończy się zdjęciem repeatera z masztu. Wgraj OTAFIX raz: przez kabel (flasher na meshcoresouth.pl) albo osobnym narzędziem „Bootloader OTAFIX (Bluetooth)” — z repeaterem na stole.' : '<b>Aktualizacja niemożliwa.</b> Popraw punkty oznaczone ✕ i sprawdź ponownie.'}</p>
-      ${noOtafix && boardInfo(F.info.board) ? '<button class="btn" id="fwOtafix">Otwórz narzędzie OTAFIX z tą płytką</button>' : ''}
+      ${noOtafix && boardInfo(F.info.board) ? `<button class="btn primary" id="fwOtaOtafix"${F.otaBusy || !sess(F.pk).admin ? ' disabled' : ''}>${F.otaBusy ? 'Czekam na repeater…' : 'Wyślij „start ota” i przejdź do OTAFIX'}</button>${sess(F.pk).admin ? '' : '<p class="muted small" style="margin:0">„start ota” wymaga zalogowania jako administrator.</p>'}<button class="btn" id="fwOtafix">Otwórz narzędzie OTAFIX z tą płytką</button>` : ''}
       <button class="btn" id="fwRecheck">Sprawdź ponownie</button>`);
   }
   if (F.phase === 'ready') {
@@ -273,6 +273,21 @@ document.addEventListener('click', async (e) => {
   if (id === 'fwRecheck') { F = Object.assign(reset(F.pk), { devId: F.devId, role: F.role }); render(); check(); }
   if (id === 'fwResume' || id === 'fwFind') resume();
   if (id === 'fwOtafix') { const bi = boardInfo(F.info.board); otafixPreset(bi && bi.ids[0]); go('otafix'); }
+  if (id === 'fwOtaOtafix' && !F.otaBusy) {
+    /* zdalne „start ota” przez sieć: repeater (zwykły bootloader) przechodzi w tryb aktualizacji Bluetooth,
+       a narzędzie OTAFIX dostaje płytkę i adres — potem już tylko szukanie i wgranie bootloadera */
+    const bi = boardInfo(F.info.board), c = R.contacts.get(F.pk), name = c ? c.name : 'repeater';
+    if (!confirm(`Wysłać do „${name}” polecenie „start ota”?\n\nRepeater przejdzie w tryb aktualizacji i przestanie przekazywać pakiety, dopóki nie wgrasz bootloadera OTAFIX albo go nie zrestartujesz (wyłącz i włącz zasilanie).\n\nTelefon musi być w zasięgu Bluetooth repeatera — kilka do kilkunastu metrów.`)) return;
+    F.otaBusy = true; render();
+    try {
+      const r = clean(await cliAsk(F.pk, 'start ota', 25000));
+      if (!/^OK/i.test(r)) throw new Error('repeater nie wszedł w tryb aktualizacji: ' + (r || 'brak odpowiedzi'));
+      const mac = (/mac:\s*([0-9A-F:]{17})/i.exec(r) || [])[1] || '';
+      F.otaBusy = false;
+      otafixPreset(bi && bi.ids[0], { mac, name });
+      go('otafix');
+    } catch (err) { F.otaBusy = false; render(); toast(err.message); }
+  }
   if (id === 'fwAbort' && confirm('Przerwać wysyłanie? Repeater z OTAFIX zostanie w trybie aktualizacji — potem „Wznów”.')) abortDfu();
   if (id === 'fwReboot') { try { await cli(F.pk, 'reboot'); toast('Wysłano restart'); } catch (err) { toast(err.message + ' — wyłącz i włącz repeater ręcznie'); } }
   const p = e.target.closest('[data-fwpick]');
