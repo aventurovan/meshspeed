@@ -18,7 +18,7 @@ ST = "import('./js/watch.js').then(m => m.mapperLive())"
 try:
     with sync_playwright() as p:
         b = p.chromium.launch(); ctx = b.new_context(viewport={'width': 390, 'height': 844}, geolocation={'latitude': 49.8652, 'longitude': 18.9959, 'accuracy': 8}, permissions=['geolocation'])
-        ctx.add_init_script(path='tests/mock-ble.js'); ctx.route('**/mapper/api.php*', api); ctx.route('**/tile.openstreetmap.org/**', lambda r: r.abort())
+        ctx.add_init_script(path='tests/mock-ble.js'); ctx.route('**/mapper/api.php*', api)
         pg = ctx.new_page(); pg.on('pageerror', lambda e: errors.append(str(e))); pg.on('dialog', lambda d: d.accept())
         pg.clock.install()
         pg.goto('http://localhost:8833/index.html'); pg.wait_for_selector('.dev'); pg.click('.dev >> nth=0'); pg.clock.fast_forward(6000); pg.wait_for_timeout(1500)
@@ -44,6 +44,7 @@ try:
         # szybkie wiadomości jako gotowe odpowiedzi
         q = pg.evaluate("import('./js/util.js').then(m => m.quickTexts())")
         ok('lista szybkich wiadomości dla powiadomień', q[:3] == ['Jestem na szczycie', 'Słyszę Cię', 'Wracam'] and len(q) == 6, str(q))
+        import os; sys.stderr = open(os.devnull, 'w')  # przy zamykaniu Playwright zgłasza anulowane obsługi zapytań do serwera Mappera (zamrożony zegar) — to nie błąd aplikacji
         b.close()
 finally: srv.terminate()
 print('BŁĘDY JS:', errors); print('WYNIK:', 'ZLE ' + str(bad) if bad else 'wszystko OK')
