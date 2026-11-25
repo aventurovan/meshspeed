@@ -50,6 +50,14 @@ try:
             pg.click('#rpPathCard [data-pm=edit]'); pg.wait_for_timeout(200); pg.click('#rpPathCard [data-pm="1"]'); pg.wait_for_timeout(200)
             ok('po przełączeniu z powrotem kody są te same', pg.eval_on_selector_all('#rpPathCard .hopchip', 'e => e.map(x => x.firstChild.textContent)') == codes)
         else: ok('ekran logowania po restarcie', False)
+        # wylogowanie: z gościa na admina
+        pg.click('#rpPathCard [data-pm=done]') if pg.is_visible('#rpPathCard [data-pm=done]') else None
+        pg.click('#rpLogout'); pg.wait_for_timeout(300)
+        ok('Wyloguj: znów widać logowanie', vis('#rpLogin') and not vis('#rpLogout') and not vis('#rpRole'))
+        pg.fill('#rpPass', 'tajne'); pg.click('#rpLoginBtn'); pg.wait_for_timeout(3000)  # atrapa: „tajne” = gość
+        ok('gość', pg.inner_text('#rpRole') == 'Gość' and vis('#rpLogout'), pg.inner_text('#rpRole') + ' | ' + str(vis('#rpLogin')) + ' | ' + pg.inner_text('#rpSub') + ' | ' + (pg.inner_text('#rpPathWarn') if vis('#rpPathWarn') else ''))
+        pg.click('#rpLogout'); pg.wait_for_timeout(300); pg.fill('#rpPass', 'admin'); pg.click('#rpLoginBtn'); pg.wait_for_timeout(2500)
+        ok('po wylogowaniu z gościa: admin', pg.inner_text('#rpRole') == 'Admin', pg.inner_text('#rpRole'))
         b.close()
 finally: srv.terminate()
 print('BŁĘDY JS:', errors); print('WYNIK:', 'ZLE ' + str(bad) if bad else 'wszystko OK')

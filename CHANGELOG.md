@@ -1,5 +1,8 @@
 # MeshSpeed — historia zmian
 
+### 0.43.1 — wylogowanie z repeatera
+- Ekran repeatera: „Wyloguj — zaloguj się innym hasłem” (np. z gościa na admina); nowe hasło zastępuje zapamiętane.
+
 ### 0.43.0 — zegarek: Mapper i szybkie odpowiedzi
 - Mapper poza aplikacją: po wejściu w zakładkę Mapper pojawia się karta „Mapper gotowy” z przyciskiem Start;
   podczas mapowania pokazuje pingi, odpowiedzi, liczbę repeaterów, ostatni ping i czas sesji z przyciskiem Stop;

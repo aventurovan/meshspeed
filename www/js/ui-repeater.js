@@ -64,6 +64,7 @@ export function renderRepeater() {
   $('rpRole').hidden = !s.loggedIn;
   $('rpRole').textContent = s.admin ? 'Admin' : 'Gość';
   $('rpLogin').hidden = !!s.loggedIn;
+  $('rpLogout').hidden = !s.loggedIn;
   renderClock();
   $('rpLoginBtn').disabled = busy === 'login' || !R.connected;
   $('rpLoginBtn').textContent = busy === 'login' ? 'Loguję…' : 'Zaloguj';
@@ -247,6 +248,16 @@ async function sendCmd(text) {
 $('rpCmdBtn').addEventListener('click', () => sendCmd($('rpCmd').value));
 $('rpCmd').addEventListener('keydown', (e) => { if (e.key === 'Enter') sendCmd($('rpCmd').value); });
 $('rpQuick').addEventListener('click', (e) => { const b = e.target.closest('[data-q]'); if (b && !$('rpCmdBtn').disabled) sendCmd(b.dataset.q); });
+/* wylogowanie w aplikacji: pokazuje znowu logowanie, np. żeby z gościa przejść na admina (nowe hasło zastąpi zapamiętane) */
+$('rpLogout').addEventListener('click', () => {
+  const s = sess(pk);
+  s.loggedIn = null; s.admin = false; busy = '';
+  $('rpPass').value = '';
+  renderRepeater();
+  $('scr-repeater').querySelector('.scroll').scrollTop = 0;
+  $('rpPass').focus();
+  toast('Wylogowano — wpisz hasło i zaloguj się ponownie');
+});
 $('rpForget').addEventListener('click', async () => {
   if (!confirm('Usunąć ten repeater z listy i zapomnieć jego hasło?')) return;
   await removeMine(pk); go('repeatery');
