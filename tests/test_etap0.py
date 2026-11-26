@@ -21,7 +21,7 @@ try:
         txt = pg.inner_text('#scr-pulpit')
         print(txt)
         assert '198' in txt and 'z 500 miejsc' in txt, 'kontakty'
-        assert 'GPS fix' in txt, 'gps'
+        assert not pg.is_visible('#gpsPill') and not pg.is_visible('#radioSum'), 'pod MeshSpeed bez danych radia'
         assert 'Repeater Skrzyczne' in txt and '7C02' in txt, 'advert'
         assert 'bezpośrednio' in txt
         pg.click('[data-sc=advert]'); pg.wait_for_timeout(300); pg.screenshot(path='/tmp/s3_advert.png')

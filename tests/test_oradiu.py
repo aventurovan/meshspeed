@@ -23,7 +23,7 @@ try:
         ok('po ustawieniu: zgodny z telefonem', 'zgodny z telefonem' in pg.inner_text('#orTime'))
         pg.click('#orTime [data-go=ustpol]'); pg.wait_for_timeout(900); ok('strefa czasowa: ustawienie widoczne', pg.is_visible('#upTz') and 'Strefa czasowa' in pg.inner_text('#upTz'), pg.inner_text('#upTz').replace('\n', ' ')[:80]); pg.click('#scr-ustpol [data-go=back]'); pg.wait_for_timeout(300)
         pg.click('#orLinks [data-go=radio]'); pg.wait_for_timeout(300); ok('skrót do „Nazwa i radio”', pg.is_visible('#scr-radio'))
-        pg.click('#scr-radio [data-go=back]'); pg.click('#scr-oradiu [data-go=back]'); pg.click('#nodeName'); pg.wait_for_timeout(300); ok('nazwa na Pulpicie dalej otwiera „Nazwa i radio”', pg.is_visible('#scr-radio'))
+        pg.click('#scr-radio [data-go=back]'); pg.click('#scr-oradiu [data-go=back]'); pg.wait_for_timeout(300); ok('Pulpit: bez nazwy i ustawień radia pod „MeshSpeed”, na górze kafelek „Radio i dzień”', not pg.is_visible('#nodeName') and not pg.is_visible('#radioSum') and pg.evaluate("import('./js/dash.js').then(m => m.layout()[0].id)") == 'kdzien' and pg.is_visible('#dash > [data-w=kdzien]')); pg.click('#dash > [data-w=kdzien] .ktile'); pg.wait_for_timeout(300); ok('„Radio i dzień” otwiera „O radiu”', pg.is_visible('#scr-oradiu')); pg.click('#scr-oradiu [data-go=back]')
         # repeater: zły zegar
         pg.evaluate('window.__rptSkew = -7200')
         pg.click('#tabs [data-go=narzedzia]'); pg.click('[data-tool=repeatery]'); pg.wait_for_timeout(300)

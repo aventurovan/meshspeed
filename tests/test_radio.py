@@ -8,7 +8,7 @@ try:
         pg = ctx.new_page(); pg.on('pageerror', lambda e: errors.append(str(e)))
         pg.goto('http://localhost:8779/index.html'); pg.wait_for_selector('.dev'); pg.click('.dev >> nth=0'); pg.wait_for_timeout(4500)
         print('NAGŁÓWEK:', pg.inner_text('#scr-pulpit .top-l').replace('\n', ' | '))
-        pg.click('#nodeName'); pg.wait_for_timeout(800)
+        pg.evaluate("document.querySelector('#scr-ustawienia .srow[data-go=radio]').click()"); pg.wait_for_timeout(800)
         print('PRESET:', pg.inner_text('#rdPresetInfo'))
         pg.fill('#rdName', 'Pawlo_Test'); pg.select_option('#rdSf', '8'); pg.click('#rdSave'); pg.wait_for_timeout(300)
         print('OKNO SF8:', pg.is_visible('#sheetSf8')); pg.screenshot(path='/tmp/r1.png')

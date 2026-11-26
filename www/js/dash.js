@@ -38,8 +38,13 @@ export const WIDGETS = [
   { id: 'kczat', name: 'Czaty', desc: 'Nieprzeczytane, 2 ostatnie rozmowy', g: 'kaf' },
   { id: 'kakcje', name: 'Akcje', desc: 'Advert, Discovery, Moje RPT, Lokalizacja', g: 'kaf', fullOnly: true },
 ];
-const DEFAULT = [{ id: 'stan', size: 'full' }, { id: 'skroty', size: 'full' }, { id: 'rozmowy', size: 'full' }, { id: 'advert', size: 'full' }];
-export const layout = () => store.get('dash', DEFAULT);
+const DEFAULT = [{ id: 'kdzien', size: 'full' }, { id: 'stan', size: 'full' }, { id: 'skroty', size: 'full' }, { id: 'rozmowy', size: 'full' }, { id: 'advert', size: 'full' }];
+export const layout = () => {
+  const l = store.get('dash', DEFAULT);
+  // 0.49.1: kafelek „Radio i dzień” na górę także u tych, którzy mają już własny układ (raz; usunięty — nie wraca)
+  if (!store.get('dashKdzien', false)) { store.set('dashKdzien', true); if (!l.some((x) => x.id === 'kdzien')) { l.unshift({ id: 'kdzien', size: 'full' }); store.set('dash', l); } }
+  return l;
+};
 const saveLayout = (l) => { store.set('dash', l); applyLayout(); renderEdit(); };
 const meta = (id) => WIDGETS.find((w) => w.id === id);
 

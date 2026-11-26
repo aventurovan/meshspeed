@@ -1,5 +1,9 @@
 # MeshSpeed — historia zmian
 
+### 0.49.1 — Pulpit
+- Pod „MeshSpeed” nie ma już nazwy radia, ustawień radia i znacznika GPS — są w kafelkach.
+- Kafelek „Radio i dzień” domyślnie na górze Pulpitu (nowe instalacje, „Przywróć pulpit startowy” i — jednorazowo —
+  istniejące układy; usunięty w Dostosuj już nie wraca).
 ### 0.49.0 — kafelki na Pulpicie
 - Nowa grupa widżetów „Kafelki” (Dostosuj → Dodaj): Radio i dzień (nazwa, płytka · firmware, wschód i zachód słońca),
   Bateria (procent z oceną: dobra ≥ 50%, średnia 20–50%, niska < 20%; napięcie, pasek), Połączenie (Bluetooth/WiFi,

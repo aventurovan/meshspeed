@@ -16,8 +16,8 @@ try:
         pg.click('#tabs [data-go=pulpit]'); pg.click('[data-go=dostosuj]'); pg.wait_for_timeout(200)
         pg.click('#dashAdd'); pg.wait_for_timeout(200)
         cat = pg.inner_text('#widgetCat')
-        ok('katalog: grupa „Kafelki” z 8 kafelkami', 'KAFELKI · POŁOWA SZEROKOŚCI' in cat and all(pg.locator(f'[data-addw={k}]').count() == 1 for k in KAF), cat[cat.find('KAFELKI'):][:200].replace('\n', ' | '))
-        for k in KAF: pg.click(f'[data-addw={k}]')
+        ok('katalog: grupa „Kafelki”; „Radio i dzień” już na pulpicie (domyślnie na górze)', 'KAFELKI · POŁOWA SZEROKOŚCI' in cat and all(pg.locator(f'[data-addw={k}]').count() == 1 for k in KAF[1:]) and pg.locator('[data-addw=kdzien]').count() == 0 and pg.evaluate("import('./js/dash.js').then(m => m.layout()[0].id)") == 'kdzien', cat[cat.find('KAFELKI'):][:200].replace('\n', ' | '))
+        for k in KAF[1:]: pg.click(f'[data-addw={k}]')
         lay = pg.evaluate("JSON.parse(localStorage.getItem('ms.dash'))")
         sz = {x['id']: x['size'] for x in lay}
         ok('kafelki dochodzą do obecnych widżetów, ½ domyślnie (oprócz Radio i dzień, Akcje)', all(k in sz for k in KAF) and 'stan' in sz and sz['kbat'] == 'half' and sz['kdzien'] == 'full' and sz['kakcje'] == 'full', str(sz))
