@@ -3,7 +3,7 @@ import { R } from './radio.js';
 import { nodeCode } from './protocol.js';
 import { rpt, sess, myList, addMine, removeMine, savedPassword, login, status, telemetry, neighbours, cli, cliAsk, resetPath, pathCfg, fixedPath, setPathCfg, PATH_MAX } from './repeater.js';
 import { secureNative } from './secrets.js';
-import { $, esc, nf, ago, uptime, plural, store } from './util.js';
+import { $, esc, nf, ago, uptime, plural, store, battPct } from './util.js';
 import { openRptFw, testFeatures } from './ui-rptfw.js';
 
 let go = () => {}, toast = alert, current = () => '';
@@ -21,7 +21,7 @@ export function renderRepeatery() {
   $('rlSub').textContent = secureNative ? 'hasła w bezpiecznym magazynie telefonu' : 'hasła w pamięci przeglądarki';
   $('rlList').innerHTML = mine.length ? mine.map((pk) => {
     const c = contact(pk), s = sess(pk), st = s.status;
-    const sub = st ? `${nf(st.mv / 1000, 2)} V · działa ${uptime(st.uptime)} · status ${hhmm(s.statusAt)}` : c ? `advert ${c.lastAdvert ? ago(c.lastAdvert * 1000) : '—'} · ${pathTxt(c)}` : 'brak w kontaktach radia';
+    const sub = st ? `${battPct(st.mv)}% · ${nf(st.mv / 1000, 2)} V · działa ${uptime(st.uptime)} · status ${hhmm(s.statusAt)}` : c ? `advert ${c.lastAdvert ? ago(c.lastAdvert * 1000) : '—'} · ${pathTxt(c)}` : 'brak w kontaktach radia';
     return `<div class="node click" data-rp="${pk}"><span class="code">${nodeCode(pk, bytes())}</span><span class="n-mid"><span class="n-name">${esc(c ? c.name : 'nieznany')}</span><span class="n-sub">${esc(sub)}</span></span>${s.loggedIn ? `<span class="pill">${s.admin ? 'Admin' : 'Gość'}</span>` : ''}</div>`;
   }).join('') : '<p class="empty">Nie masz jeszcze zapisanych repeaterów. Wybierz repeater poniżej i zaloguj się — po udanym logowaniu trafi na tę listę.</p>';
   renderAddList();
@@ -69,7 +69,7 @@ export function renderRepeater() {
   $('rpLoginBtn').disabled = busy === 'login' || !R.connected;
   $('rpLoginBtn').textContent = busy === 'login' ? 'Loguję…' : 'Zaloguj';
   const tiles = st
-    ? [['Bateria', nf(st.mv / 1000, 2) + ' V'], ['Działa', uptime(st.uptime)], ['Szum', String(st.noise).replace('-', '−')],
+    ? [['Bateria', `${battPct(st.mv)}% · ${nf(st.mv / 1000, 2)} V`], ['Działa', uptime(st.uptime)], ['Szum', String(st.noise).replace('-', '−')],
       ['Odebrane', st.recv.toLocaleString('pl-PL')], ['Wysłane', st.sent.toLocaleString('pl-PL')], ['Kolejka', String(st.queue)],
       ['Ostatni SNR', nf(st.snr, 1)], ['Eter (nad.)', uptime(st.air)], ['Błędy', String(st.errors)]]
     : [['Status', s.loggedIn ? (busy === 'status' ? 'pobieram…' : '—') : 'zaloguj się']];

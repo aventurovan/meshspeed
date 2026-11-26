@@ -55,16 +55,11 @@ export function distBearing(a, b) {
 }
 export const fmtDist = (m) => (m < 1000 ? `${Math.round(m)} m` : `${nf(m / 1000, m < 10000 ? 1 : 0)} km`);
 
-/* bateria Li-ion/LiPo: przybliżona krzywa napięcia (mV → %) */
-const CURVE = [[4190, 100], [4050, 90], [3990, 80], [3890, 70], [3800, 60], [3720, 50], [3630, 40], [3550, 30], [3440, 20], [3300, 10], [3100, 0]];
+/* bateria: tak jak firmware MeshCore (examples/companion_radio/ui-new/UITask.cpp) — liniowo 3000–4200 mV, obcięte do 0–100% */
+export const BATT_MIN_MV = 3000, BATT_MAX_MV = 4200;
 export function battPct(mv) {
   if (!mv) return null;
-  if (mv >= CURVE[0][0]) return 100;
-  for (let i = 1; i < CURVE.length; i++) {
-    const [v1, p1] = CURVE[i - 1], [v2, p2] = CURVE[i];
-    if (mv >= v2) return Math.round(p2 + ((mv - v2) / (v1 - v2)) * (p1 - p2));
-  }
-  return 0;
+  return Math.max(0, Math.min(100, Math.trunc(((mv - BATT_MIN_MV) * 100) / (BATT_MAX_MV - BATT_MIN_MV))));
 }
 
 /* prosty emiter zdarzeń */

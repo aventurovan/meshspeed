@@ -7,7 +7,7 @@ import { M, start, stopTap, presetIssue, myPos } from './mapper.js';
 import { D, discover, tools } from './tools.js';
 import { rpt, sess, myList, refreshOne, refreshAll, isRefreshing, dailyDue, refreshingNow } from './repeater.js';
 import { ADV_TYPE, nodeCode } from './protocol.js';
-import { $, esc, nf, ago, uptime, store, plural, darkTiles } from './util.js';
+import { $, esc, nf, ago, uptime, store, plural, darkTiles, battPct } from './util.js';
 import { PT } from './ui-tools.js';
 
 let go = () => {}, toast = alert, current = () => '';
@@ -129,7 +129,7 @@ const R_ = {
         : s.fail && (!s.statusAt || s.failAt > s.statusAt) ? `<span style="color:var(--bad)">brak odpowiedzi ${dateTime(s.failAt)}</span>${st ? ` · dane z ${dateTime(s.statusAt)}` : ''}`
         : st ? `odczyt ${dateTime(s.statusAt)}` : 'brak odczytu';
       const sub = st ? `działa ${uptime(st.uptime)}${low ? ' · <span style="color:var(--mid)">niska bateria</span>' : ''}<br>${when}` : when;
-      return `<div class="wrow click" data-rp="${pk}"><span class="code">${nodeCode(pk)}</span><span><b>${esc(rname(pk))}</b><small>${sub}</small></span><span class="mono small" style="color:${s.fail ? 'var(--bad)' : low ? 'var(--mid)' : 'var(--good)'}">${st ? nf(st.mv / 1000, 2) + ' V' : '—'}</span></div>`;
+      return `<div class="wrow click" data-rp="${pk}"><span class="code">${nodeCode(pk)}</span><span><b>${esc(rname(pk))}</b><small>${sub}</small></span><span class="mono small" style="color:${s.fail ? 'var(--bad)' : low ? 'var(--mid)' : 'var(--good)'}">${st ? `${battPct(st.mv)}% · ${nf(st.mv / 1000, 2)} V` : '—'}</span></div>`;
     }).join('') : '<p class="empty">Dodaj repeatery w Narzędzia → Moje repeatery.</p>'}</div>`;
   },
   alarmy(el) {
@@ -137,7 +137,7 @@ const R_ = {
     for (const pk of myList()) {
       const s = sess(pk), st = s.status;
       if (s.fail && (!s.statusAt || s.failAt > s.statusAt)) al.push(['bad', `${esc(rname(pk))} nie odpowiada (${dateTime(s.failAt)}, 2 próby)`]);
-      if (st && st.mv < 3600) al.push(['mid', `${esc(rname(pk))}: bateria ${nf(st.mv / 1000, 2)} V`]);
+      if (st && st.mv < 3600) al.push(['mid', `${esc(rname(pk))}: bateria ${battPct(st.mv)}% · ${nf(st.mv / 1000, 2)} V`]);
       if (st && s.prevUptime != null && st.uptime < s.prevUptime) al.push(['mid', `${esc(rname(pk))} uruchomił się ponownie (działa ${uptime(st.uptime)})`]);
       if (st && st.errors > 50) al.push(['mid', `${esc(rname(pk))}: ${st.errors} błędów`]);
     }

@@ -1,5 +1,8 @@
 # MeshSpeed — historia zmian
 
+### 0.48.2 — bateria jak w MeshCore
+- Procent baterii liczony tak jak w firmware MeshCore: liniowo 3,0–4,2 V (wcześniej krzywa LiPo z Meshtastic).
+- Repeatery: obok napięcia procent (kafelek „Bateria”, lista repeaterów, widżet na Pulpicie, ostrzeżenia).
 ### 0.48.1 — aktualizacja przez Bluetooth: stare parowanie
 - „Error 14: Peer removed pairing information” przy wysyłaniu firmware/OTAFIX: zamiast zwalniania prędkości aplikacja
   mówi, co zrobić — zapomnieć płytkę w ustawieniach Bluetooth telefonu (iPhone / Android osobno), potem „Wznów”.
