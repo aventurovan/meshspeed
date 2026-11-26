@@ -968,3 +968,10 @@ html, body { overflow: hidden; }
 .ktile.kwide .kwt b { font-size: 16px; }
 .ktile, .kact { background: var(--glass); border: 0; box-shadow: var(--edge), 0 10px 30px rgba(0, 0, 0, .22); }
 html[data-wall="photo"] .ktile, html[data-wall="tapeta"] .ktile, html[data-wall="photo"] .kact, html[data-wall="tapeta"] .kact { -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); }
+
+/* 0.50: przesunięcie wiadomości w prawo → wzmianka */
+#msgList .msg:not(.mine) { touch-action: pan-y; position: relative; transition: transform .18s ease; }
+#msgList .msg.swiping { transition: none; }
+#msgList .msg:not(.mine)::before { content: '@'; position: absolute; left: -34px; top: 50%; width: 26px; height: 26px; margin-top: -13px; border-radius: 13px;
+  display: flex; align-items: center; justify-content: center; font: 700 14px var(--mono); color: var(--on-accent); background: var(--accent);
+  opacity: calc(var(--sw, 0) * 1); transform: scale(calc(.6 + var(--sw, 0) * .4)); pointer-events: none; }

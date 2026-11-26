@@ -1,5 +1,8 @@
 # MeshSpeed — historia zmian
 
+### 0.50.0 — wzmianka przesunięciem
+- Czat: przesunięcie cudzej wiadomości w prawo (jak w WhatsAppie) wstawia „@[nadawca] ” do pola wiadomości.
+  Po przekroczeniu progu pojawia się znak @ i krótka wibracja; krótkie przesunięcie i przewijanie nic nie robią.
 ### 0.49.1 — Pulpit
 - Pod „MeshSpeed” nie ma już nazwy radia, ustawień radia i znacznika GPS — są w kafelkach.
 - Kafelek „Radio i dzień” domyślnie na górze Pulpitu (nowe instalacje, „Przywróć pulpit startowy” i — jednorazowo —

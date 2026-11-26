@@ -95,6 +95,40 @@ $('msgList').addEventListener('pointerdown', (e) => {
 });
 $('msgList').addEventListener('pointermove', (e) => { if (hold && Math.hypot(e.clientX - hold.x, e.clientY - hold.y) > HOLD_MOVE) holdCancel(); });
 for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) $('msgList').addEventListener(ev, holdCancel);
+/* przesunięcie cudzej wiadomości w prawo (jak w WhatsAppie) → wzmianka „@[nadawca] ” w polu wiadomości */
+const SWIPE_AT = 60, SWIPE_MAX = 84;
+let sw = null;
+$('msgList').addEventListener('pointerdown', (e) => {
+  if (e.pointerType === 'mouse') return;
+  const el = e.target.closest('.msg[data-mid]:not(.mine):not(.blocked)');
+  sw = el ? { el, x: e.clientX, y: e.clientY, dx: 0, on: false, hit: false } : null;
+});
+$('msgList').addEventListener('pointermove', (e) => {
+  if (!sw) return;
+  const dx = e.clientX - sw.x, dy = e.clientY - sw.y;
+  if (!sw.on) {
+    if (Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx)) { sw = null; return; } // przewijanie listy
+    if (dx < 12 || dx < Math.abs(dy) * 1.5) return;
+    sw.on = true; holdCancel(); sw.el.classList.add('swiping');
+  }
+  sw.dx = Math.max(0, Math.min(SWIPE_MAX, dx * 0.75));
+  sw.el.style.transform = `translateX(${sw.dx}px)`;
+  sw.el.style.setProperty('--sw', Math.min(1, sw.dx / SWIPE_AT));
+  const hit = sw.dx >= SWIPE_AT;
+  if (hit && !sw.hit) haptic();
+  sw.hit = hit;
+});
+const swipeEnd = () => {
+  if (!sw) return;
+  const { el, on, hit } = sw; sw = null;
+  if (!on) return;
+  el.classList.remove('swiping'); el.style.transform = ''; el.style.removeProperty('--sw');
+  holdFired = Date.now(); // puszczenie palca nie otwiera linku ani menu
+  if (!hit) return;
+  const m = findMsg(el.dataset.mid);
+  if (m && m.from) { insertText(`@[${m.from}] `); $('msgInput').focus(); }
+};
+for (const ev of ['pointerup', 'pointercancel']) $('msgList').addEventListener(ev, swipeEnd);
 $('msgList').addEventListener('scroll', holdCancel, { passive: true });
 // systemowe menu po przytrzymaniu (Android na linku, prawy przycisk myszy) → nasze opcje wiadomości
 $('msgList').addEventListener('contextmenu', (e) => {
