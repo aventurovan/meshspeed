@@ -935,3 +935,36 @@ html, body { overflow: hidden; }
 .tr-paste { display: flex; gap: 8px; align-items: center; margin: 4px 0 10px; }
 .tr-paste .search { flex: 1; min-width: 0; margin: 0; font-family: var(--mono); }
 .tr-paste .btn { flex: none; min-height: 42px; padding: 0 16px; }
+
+/* 0.49: kafelki Pulpitu */
+.ktile, .kact { all: unset; box-sizing: border-box; cursor: pointer; display: flex; flex-direction: column; gap: 3px; min-width: 0; padding: 13px 14px; border-radius: 20px;
+  background: var(--card); border: 1px solid var(--line); color: var(--text); min-height: 124px; -webkit-tap-highlight-color: transparent; }
+.ktile:active, .kact:active { transform: scale(.98); }
+.ktile .kh, .kact .kh { display: flex; align-items: center; gap: 7px; margin-bottom: 4px; }
+.ktile .kl { flex: 1; font-size: 11.5px; letter-spacing: .7px; font-weight: 700; color: var(--muted); }
+.ktile .kb { font-size: 24px; font-weight: 700; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ktile .kb.sm { font-size: 20px; }
+.ktile .kb small { font-size: 14px; font-weight: 600; color: var(--muted); }
+.ktile .ks { font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ktile .ks.mono { font: 500 12.5px var(--mono); }
+.ktile .ks.good { color: var(--good); } .ktile .ks.acc { color: var(--accent, #FF9F43); }
+.ktile .kbar { height: 6px; border-radius: 3px; background: rgba(255, 255, 255, .1); margin-top: 6px; overflow: hidden; }
+.ktile .kbar i { display: block; height: 100%; border-radius: 3px; }
+.ktile .kc { display: flex; justify-content: space-between; gap: 6px; margin-top: 2px; }
+.ktile .kc b { color: var(--accent, #FF9F43); font-size: 14.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ktile .kc .mono { font: 500 12.5px var(--mono); color: var(--muted); flex: none; }
+.ktile .kbadge { background: var(--accent, #FF9F43); color: #1a1209; font-size: 12px; font-weight: 700; padding: 1px 8px; border-radius: 10px; }
+.ktile.kdzien { min-height: 0; gap: 5px; }
+.ktile.kdzien .kh { margin: 0; }
+.ktile.kdzien .kn { flex: 1; font-size: 21px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ktile .ksun { display: flex; align-items: center; gap: 6px; font: 500 13.5px var(--mono); }
+.kgrid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+.kact { min-height: 0; gap: 8px; }
+.kact .kh { justify-content: space-between; margin: 0; }
+.kact b { font-size: 16px; }
+.kai { width: 38px; height: 38px; border-radius: 12px; display: flex; align-items: center; justify-content: center; flex: none; }
+.ktile.kwide { flex-direction: row; align-items: center; gap: 12px; min-height: 0; margin-top: 10px; }
+.ktile.kwide .kwt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.ktile.kwide .kwt b { font-size: 16px; }
+.ktile, .kact { background: var(--glass); border: 0; box-shadow: var(--edge), 0 10px 30px rgba(0, 0, 0, .22); }
+html[data-wall="photo"] .ktile, html[data-wall="tapeta"] .ktile, html[data-wall="photo"] .kact, html[data-wall="tapeta"] .kact { -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); }

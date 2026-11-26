@@ -37,7 +37,7 @@ import { initMapCfg, renderUstMapper } from './ui-mapcfg.js';
 import { initWyglad, renderWyglad, wallName } from './ui-wyglad.js';
 import { initWifiUi, renderPairWifi, renderUstWifi, wifiShort } from './ui-wifi.js';
 
-export const VERSION = '0.48.2';
+export const VERSION = '0.49.0';
 
 /* ---------- ikony (jedna ścieżka SVG każda) ---------- */
 const I = {
@@ -360,16 +360,16 @@ function renderAdvert() {
     <span class="meta">${esc(type)} · ${how} · SNR <span style="color:${snrCol}">${nf(a.snr, 1)}&nbsp;dB</span>${dist} · ${esc(when)}</span></span></div>`;
 }
 
-$('connBanner').addEventListener('click', (e) => {
-  if (ble.state !== 'off' || !e.target.closest('[data-conn]')) return;
-  /* iPhone: po schowaniu klawiatury WebView potrafi zostać przewinięty i cała aplikacja „podjeżdża” do góry
+/* iPhone: po schowaniu klawiatury WebView potrafi zostać przewinięty i cała aplikacja „podjeżdża” do góry
    (pasek zakładek wyżej, treść pod paskiem stanu) — wracamy na miejsce, gdy nic nie jest w trakcie wpisywania */
 const typing = () => { const a = document.activeElement; return !!a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName); };
 const unshift = () => { if (window.scrollY || document.documentElement.scrollTop || document.body.scrollTop) { window.scrollTo(0, 0); document.documentElement.scrollTop = 0; document.body.scrollTop = 0; } };
 document.addEventListener('focusout', () => setTimeout(() => { if (!typing()) unshift(); }, 120));
 if (window.visualViewport) window.visualViewport.addEventListener('resize', () => setTimeout(() => { if (!typing()) unshift(); }, 120));
 window.addEventListener('scroll', () => { if (!typing()) unshift(); });
-const saved = store.get('device', null);
+$('connBanner').addEventListener('click', (e) => {
+  if (ble.state !== 'off' || !e.target.closest('[data-conn]')) return;
+  const saved = store.get('device', null);
   if ((ble.native || window.__MS_MOCK_BLE || saved && saved.tcp && ble.tcpAvailable()) && saved) doConnect(saved);
   else if (ble.native || window.__MS_MOCK_BLE) show('parowanie');
   else doConnect(null);

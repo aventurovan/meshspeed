@@ -1,6 +1,6 @@
 /* MeshSpeed — Pulpit z widżetami. Jeden układ startowy (jak dotychczasowy Pulpit); każdy dostosowuje go sam:
  * kolejność, szerokość (cały / ½), dodawanie i usuwanie widżetów. Układ zapisany na telefonie. */
-import { radio, R, packetsPerMin, airtimePct, sendAdvert } from './radio.js';
+import { radio, R, packetsPerMin, airtimePct, sendAdvert, nearCount, nearMin } from './radio.js';
 import { ble } from './ble.js';
 import { chat, C, sortedConvs, sendText } from './chat.js';
 import { M, start, stopTap, presetIssue, myPos } from './mapper.js';
@@ -29,6 +29,14 @@ export const WIDGETS = [
   { id: 'telemetria', name: 'Telemetria repeatera', desc: 'Temperatura, napięcie, czujniki', g: 'rpt' },
   { id: 'discovery', name: 'Ostatnie Discovery', desc: 'Kto mnie słyszy, przycisk Ponów', g: 'rpt' },
   { id: 'log', name: 'Log odbioru', desc: 'Pakiety na żywo', g: 'rpt', fullOnly: true },
+  { id: 'kdzien', name: 'Radio i dzień', desc: 'Nazwa, płytka · firmware, wschód i zachód słońca', g: 'kaf', fullOnly: true },
+  { id: 'kbat', name: 'Bateria', desc: 'Procent, ocena, napięcie, pasek', g: 'kaf' },
+  { id: 'kpol', name: 'Połączenie', desc: 'Bluetooth / WiFi, stan, PIN', g: 'kaf' },
+  { id: 'kradio', name: 'Radio', desc: 'Częstotliwość, preset, SF · BW · CR, moc', g: 'kaf' },
+  { id: 'kgps', name: 'GPS', desc: 'Źródło, współrzędne, udostępnianie', g: 'kaf' },
+  { id: 'kwez', name: 'Węzły', desc: 'W zasięgu, zapisane, ostatni advert', g: 'kaf' },
+  { id: 'kczat', name: 'Czaty', desc: 'Nieprzeczytane, 2 ostatnie rozmowy', g: 'kaf' },
+  { id: 'kakcje', name: 'Akcje', desc: 'Advert, Discovery, Moje RPT, Lokalizacja', g: 'kaf', fullOnly: true },
 ];
 const DEFAULT = [{ id: 'stan', size: 'full' }, { id: 'skroty', size: 'full' }, { id: 'rozmowy', size: 'full' }, { id: 'advert', size: 'full' }];
 export const layout = () => store.get('dash', DEFAULT);
@@ -72,8 +80,79 @@ const rname = (pk) => { const c = R.contacts.get(pk); return c ? c.name : nodeCo
 const head = (title, right = '') => `<div class="whead"><span class="label">${title}</span>${right}</div>`;
 const optRpt = (wid) => { const l = myList(), o = store.get('dashOpt', {})[wid]; return l.includes(o) ? o : l[0]; };
 
+/* ---------- kafelki ---------- */
+const KI = {
+  bat: 'M3 8h15v8H3zM20 11v2', bt: 'M7 7l10 10-5 5V2l5 5L7 17', wifi: 'M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0M12 19.5h.01', radio: 'M3 12h2M7 8v8M11 5v14M15 8v8M19 11v2',
+  gps: 'M3 11l18-8-8 18-2-8z', nodes: 'M12 4l-8 16h16zM12 4v6', chat: 'M4 5h16v11H9l-5 4z', chev: 'M9 6l6 6-6 6',
+  rise: 'M12 3v4M5 10l1.5 1.5M19 10l-1.5 1.5M3 17h18M7 17a5 5 0 0 1 10 0', set: 'M12 9v4M3 17h18M7 17a5 5 0 0 1 10 0M9 6l3 3 3-3',
+  adv: 'M4 10v4h4l5 4V6L8 10zM17 9a4 4 0 0 1 0 6', disc: 'M5 12a7 7 0 0 1 14 0M8 12a4 4 0 0 1 8 0M12 12h.01', rpt: 'M12 3v18M8 7a6 6 0 0 0 0 10M16 7a6 6 0 0 1 0 10', tools: 'M3 12h4l2-6 4 12 2-6h6',
+};
+const kic = (d, c = 'currentColor', s = 18) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+const ktile = (go, icon, col, label, body, badge = '') => `<button class="ktile"${go ? ` data-go="${go}"` : ''}><span class="kh">${kic(KI[icon], col)}<span class="kl">${label}</span>${badge}${kic(KI.chev, 'var(--muted)', 15)}</span>${body}</button>`;
+const kline = (t, cls = '') => `<span class="ks ${cls}">${t}</span>`;
+/* wschód i zachód słońca (algorytm NOAA, dokładność ~1 min) dla pozycji telefonu, a gdy jej brak — radia */
+export function sunTimes(lat, lon, date = new Date()) {
+  const rad = Math.PI / 180, N = Math.floor((Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) - Date.UTC(date.getFullYear(), 0, 0)) / 864e5);
+  const g = (2 * Math.PI / 365) * (N - 1);
+  const eq = 229.18 * (0.000075 + 0.001868 * Math.cos(g) - 0.032077 * Math.sin(g) - 0.014615 * Math.cos(2 * g) - 0.040849 * Math.sin(2 * g));
+  const dec = 0.006918 - 0.399912 * Math.cos(g) + 0.070257 * Math.sin(g) - 0.006758 * Math.cos(2 * g) + 0.000907 * Math.sin(2 * g) - 0.002697 * Math.cos(3 * g) + 0.00148 * Math.sin(3 * g);
+  const cosH = (Math.cos(90.833 * rad) / (Math.cos(lat * rad) * Math.cos(dec))) - Math.tan(lat * rad) * Math.tan(dec);
+  if (cosH > 1 || cosH < -1) return null; // dzień albo noc polarna
+  const H = Math.acos(cosH) / rad, base = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
+  const at = (min) => new Date(base + min * 60000);
+  return { rise: at(720 - 4 * (lon + H) - eq), set: at(720 - 4 * (lon - H) - eq) };
+}
+export const battRate = (p) => (p == null ? null : p >= 50 ? ['dobra', 'var(--good)'] : p >= 20 ? ['średnia', 'var(--mid)'] : ['niska', 'var(--bad)']);
+const fmtCoord = (v) => v.toFixed(4);
+const preset = (s) => (s && Math.abs(s.freqKhz - 869618) <= 5 && s.bwHz === 62500 && s.sf === 6 && R.dev && R.dev.pathBytes === 2 ? 'SF6 — MeshCore Płd.' : 'Niestandardowy');
+const kafel = {
+  kdzien(el) {
+    const s = R.self, d = R.dev, mp = myPos() || (s && s.hasPos ? { lat: s.lat, lon: s.lon } : null), st = mp ? sunTimes(mp.lat, mp.lon) : null;
+    const dt = new Date().toLocaleDateString('pl-PL', { weekday: 'short', day: 'numeric', month: 'short' });
+    el.innerHTML = `<button class="ktile kdzien" data-go="oradiu"><span class="kh"><b class="kn">${esc((s && s.name) || (ble.device && ble.device.name) || 'Radio niepołączone')}</b><span class="ks">${esc(dt)}</span>${kic(KI.chev, 'var(--muted)', 15)}</span>
+      ${d && (d.model || d.version) ? kline(esc([d.model, d.version].filter(Boolean).join(' · '))) : ''}
+      ${st ? `<span class="ksun">${kic(KI.rise, '#F2C27A', 17)}${hhmm(st.rise)}<span style="width:12px"></span>${kic(KI.set, '#F2C27A', 17)}${hhmm(st.set)}</span>` : kline('wschód i zachód: brak pozycji')}</button>`;
+  },
+  kbat(el) {
+    const p = battPct(R.battMv), r = battRate(p);
+    el.innerHTML = ktile('bateria', 'bat', r ? r[1] : 'var(--muted)', 'BATERIA', p == null ? `<b class="kb">—</b>${kline(R.connected ? 'brak odczytu' : 'radio rozłączone')}`
+      : `<b class="kb">${p}% <small style="color:${r[1]}">${r[0]}</small></b>${kline(`${nf(R.battMv / 1000, 2)} V · ${R.battAt ? ago(R.battAt) : ''}`, 'mono')}<span class="kbar"><i style="width:${p}%;background:${r[1]}"></i></span>`);
+  },
+  kpol(el) {
+    const dev = ble.device, tcp = dev && dev.tcp, st = ble.state, pin = R.dev && R.dev.pin;
+    const body = st === 'on' ? `<b class="kb">${tcp ? 'WiFi' : 'Bluetooth'}</b>${kline('połączono', 'good')}${tcp ? kline(esc(dev.host || '')) : kline(pin == null ? '' : pin === 123456 || pin === 0 ? 'PIN domyślny' : 'PIN własny')}`
+      : st === 'connecting' || st === 'reconnecting' ? `<b class="kb">Łączę…</b>${kline(esc((dev && dev.name) || ''))}`
+        : `<b class="kb">Rozłączono</b>${kline(dev ? esc(dev.name || '') : 'brak radia')}${kline('dotknij — połącz', 'acc')}`;
+    el.innerHTML = ktile(st === 'on' ? 'polaczenia' : '', tcp ? 'wifi' : 'bt', st === 'on' ? '#6CB6FF' : 'var(--bad)', 'POŁĄCZENIE', body).replace('class="ktile"', `class="ktile"${st === 'off' ? ' data-wconn="1"' : ''}`);
+  },
+  kradio(el) {
+    const s = R.self;
+    el.innerHTML = ktile('radio', 'radio', '#FF9F43', 'RADIO', s && s.freqKhz ? `<b class="kb sm">${nf(s.freqKhz / 1000, 3)} MHz</b>${kline(esc(preset(s)))}${kline(`SF${s.sf} · ${nf(s.bwHz / 1000, s.bwHz % 1000 ? 1 : 0)} kHz`, 'mono')}${kline(`CR 4/${s.cr} · ${s.txPower} dBm`, 'mono')}` : `<b class="kb">—</b>${kline('radio rozłączone')}`);
+  },
+  kgps(el) {
+    const s = R.self, mp = myPos(), src = mp ? 'Telefon' : s && s.hasPos ? 'Radio' : null;
+    const p = mp || (s && s.hasPos ? { lat: s.lat, lon: s.lon } : null);
+    const rg = R.gpsVar === '1' ? (s && s.hasPos ? 'radio: GPS fix' : 'radio: brak fix') : R.gpsVar === '0' ? 'radio: GPS wył.' : 'radio: brak GPS';
+    el.innerHTML = ktile('ustlok', 'gps', p ? 'var(--good)' : '#F2C27A', 'GPS', `<b class="kb sm">${src || 'Szukam…'}</b>${p ? kline(`${fmtCoord(p.lat)}, ${fmtCoord(p.lon)}`, 'mono') : kline('telefon: brak pozycji')}${kline(s ? (s.advertLocPolicy ? 'udostępniam' : 'nie udostępniam') : '')}${kline(rg)}`);
+  },
+  kwez(el) {
+    const n = R.connected ? nearCount() : null, a = R.lastAdvert;
+    el.innerHTML = ktile('wezly', 'nodes', n ? 'var(--good)' : 'var(--muted)', 'WĘZŁY', `<b class="kb">${n == null ? '—' : n} <small>w zasięgu</small></b>${kline(`${nearMin()} min · ${R.contacts.size} zapisanych`)}${kline(a ? 'advert: ' + esc(a.name || '') : `brak advertów od ${nearMin()} min`)}`);
+  },
+  kczat(el) {
+    const cs = sortedConvs(), unread = cs.reduce((t, c) => t + (c.unread || 0), 0), top = cs.slice(0, 2);
+    el.innerHTML = ktile('czaty', 'chat', '#6CB6FF', 'CZATY', top.length ? top.map((c) => `<span class="kc"><b>${esc(c.title || '')}</b><span class="mono">${hhmm(c.lastTs)}</span></span>${kline(esc((c.lastFrom ? c.lastFrom + ': ' : '') + (c.lastText || '')))}`).join('') : kline('brak rozmów'), unread ? `<span class="kbadge">${unread > 99 ? '99+' : unread}</span>` : '');
+  },
+  kakcje(el) {
+    const a = (k, icon, t, col, go = '') => `<button class="kact" data-kact="${k}"${go ? ` data-go="${go}"` : ''}><span class="kh"><span class="kai" style="background:${col}">${kic(KI[icon], '#fff', 19)}</span>${kic(KI.chev, 'var(--muted)', 15)}</span><b>${t}</b></button>`;
+    el.innerHTML = `<div class="kgrid">${a('advert', 'adv', 'Advert', '#B87A3E')}${a('discovery', 'disc', 'Discovery', '#7a4a1e', 'discovery')}${a('rpt', 'rpt', 'Moje RPT', '#3F7F64', 'repeatery')}${a('lok', 'gps', 'Lokalizacja', '#2F6F9F', 'ustlok')}</div>
+      <button class="ktile kwide" data-go="narzedzia"><span class="kai" style="background:#4A5560">${kic(KI.tools, '#fff', 19)}</span><span class="kwt"><b>Narzędzia</b>${kline('Trace · LOS · Sprawdź zasięg · Widmo')}</span>${kic(KI.chev, 'var(--muted)', 15)}</button>`;
+  },
+};
+
 /* ---------- widżety ---------- */
 const R_ = {
+  ...kafel,
   mapa(el) {
     if (!window.L) return;
     if (!el.querySelector('.wmap')) {
@@ -194,6 +273,9 @@ $('dash').addEventListener('click', async (e) => {
     return;
   }
   if (e.target.closest('[data-disc]')) { try { await discover(); } catch (err) { toast(err.message); } }
+  if (e.target.closest('[data-wconn]')) { const b = document.querySelector('#connBanner [data-conn]'); if (b) b.click(); return; }
+  const ka = e.target.closest('[data-kact="advert"]');
+  if (ka) { const b = document.querySelector('#shortcuts [data-sc="advert"]'); if (b) b.click(); }
 });
 $('dash').addEventListener('change', (e) => {
   const s = e.target.closest('[data-wsel]');
@@ -251,10 +333,10 @@ $('dashReset').addEventListener('click', () => { if (confirm('Przywrócić pulpi
 function renderCat() {
   const on = new Set(layout().map((x) => x.id));
   const group = (g, t) => `<span class="label" style="display:block;margin-top:8px">${t}</span>` + WIDGETS.filter((w) => w.g === g).map((w) => `<div class="catrow"><span><b>${esc(w.name)}</b><small>${esc(w.desc)}</small></span>${on.has(w.id) ? '<span class="small" style="flex:none;color:var(--good)">na pulpicie</span>' : `<button class="n-act" data-addw="${w.id}">Dodaj</button>`}</div>`).join('');
-  $('widgetCat').innerHTML = group('all', 'DLA KAŻDEGO') + group('rpt', 'REPEATERY');
+  $('widgetCat').innerHTML = group('all', 'DLA KAŻDEGO') + group('kaf', 'KAFELKI · POŁOWA SZEROKOŚCI') + group('rpt', 'REPEATERY');
 }
 $('dashAdd').addEventListener('click', () => { renderCat(); $('sheetBg').hidden = false; $('sheetWidgets').hidden = false; });
 $('widgetCat').addEventListener('click', (e) => {
   const b = e.target.closest('[data-addw]'); if (!b) return;
-  const l = layout(); l.push({ id: b.dataset.addw, size: 'full' }); saveLayout(l); renderCat();
+  const m = meta(b.dataset.addw), l = layout(); l.push({ id: b.dataset.addw, size: m.g === 'kaf' && !m.fullOnly ? 'half' : 'full' }); saveLayout(l); renderCat();
 });

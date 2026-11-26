@@ -1,5 +1,14 @@
 # MeshSpeed — historia zmian
 
+### 0.49.0 — kafelki na Pulpicie
+- Nowa grupa widżetów „Kafelki” (Dostosuj → Dodaj): Radio i dzień (nazwa, płytka · firmware, wschód i zachód słońca),
+  Bateria (procent z oceną: dobra ≥ 50%, średnia 20–50%, niska < 20%; napięcie, pasek), Połączenie (Bluetooth/WiFi,
+  stan, PIN; po rozłączeniu dotknięcie łączy), Radio (MHz, preset, SF · BW, CR · moc), GPS (źródło, współrzędne,
+  udostępnianie), Węzły, Czaty (nieprzeczytane, 2 ostatnie rozmowy), Akcje (Advert, Discovery, Moje RPT,
+  Lokalizacja + Narzędzia). Dochodzą do obecnych widżetów; kafelki dodają się w połowie szerokości.
+- Wschód i zachód słońca dla pozycji telefonu, a gdy jej brak — radia.
+- iPhone: powrót aplikacji na miejsce po schowaniu klawiatury działa od startu (wcześniej dopiero po kliknięciu
+  „Połącz urządzenie”).
 ### 0.48.2 — bateria jak w MeshCore
 - Procent baterii liczony tak jak w firmware MeshCore: liniowo 3,0–4,2 V (wcześniej krzywa LiPo z Meshtastic).
 - Repeatery: obok napięcia procent (kafelek „Bateria”, lista repeaterów, widżet na Pulpicie, ostrzeżenia).
