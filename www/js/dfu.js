@@ -148,6 +148,15 @@ export const speedHtml = (id = 'fwSpeed') => { const i = prnIdx(); return `<div 
 let sub = null;
 /* wgrywanie w toku (i minutę po nim) — w tym czasie Bluetooth jest zajęty, więc nie straszymy „radio nie odpowiada” */
 let dfuOn = false, dfuUntil = 0;
+/* iOS/Android pamięta parowanie z tą płytką, a bootloader go nie ma („Error 14: Peer removed pairing information”) —
+   zmiana prędkości nic nie da, trzeba zapomnieć urządzenie w ustawieniach Bluetooth telefonu */
+export const bondError = (m) => /peer removed pairing|pairing information|error 14\b|insufficient (authentication|encryption)|bond/i.test(String(m || ''));
+export function bondHelp(name) {
+  const n = name ? `„${name.replace(/_OTA$/, '')}”` : 'tej płytki';
+  return PLATFORM === 'android'
+    ? `Telefon pamięta stare parowanie z ${n}, którego płytka już nie ma. Ustawienia → Bluetooth → sparowane urządzenia → ${n} (albo jego poprzednia nazwa) → Rozłącz parowanie / Zapomnij. Potem „Wznów”.`
+    : `iPhone pamięta stare parowanie z ${n}, którego płytka już nie ma. Ustawienia → Bluetooth → ⓘ przy ${n} (albo jego poprzedniej nazwie) → „Zapomnij to urządzenie”. Potem „Wznów”.`;
+}
 export const dfuBusy = () => dfuOn || Date.now() < dfuUntil;
 export async function startDfu({ deviceId, name, b64, prn, kind = 'application' }, onEvent) {
   dfuOn = true;

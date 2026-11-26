@@ -17,6 +17,7 @@ MOCK_DFU = '''window.__dfuCalls = [];
 window.__MS_MOCK_DFU = {
   scan: async (o) => { window.__scan = o; await new Promise(r => setTimeout(r, 300)); return window.__noDfuDev ? [] : [{ id: 'C0:FF:EE:00:11:22', name: 'RAK4631_OTA', rssi: -61, score: 3 }]; },
   start: async (o, emit) => { window.__dfuCalls.push({ id: o.deviceId, len: o.b64.length, prn: o.prn });
+    if (window.__dfuBond) { window.__dfuBond = false; setTimeout(() => emit({ state: 'log', message: 'Error 14: Peer removed pairing information' }), 100); setTimeout(() => emit({ state: 'error', message: 'Device failed to connect' }), 200); return; }
     const ev = window.__dfuFail ? ['connecting', 'error'] : window.__dfuStuck ? ['connecting', 'starting', 'enabling', 10, 40, 75, 100] : ['connecting', 'starting', 'enabling', 10, 40, 75, 100, 'validating', 'completed'];
     if (window.__dfuStuck) { window.__dfuStuck = false; setTimeout(() => { window.__noDfuDev = true; }, 1300); }
     let t = 0; for (const e of ev) { t += 150; setTimeout(() => emit(typeof e === 'number' ? { state: 'uploading', percent: e, speed: 9000 } : e === 'error' ? { state: 'error', message: 'DFU: urządzenie rozłączone' } : { state: e }), t); }
@@ -80,6 +81,10 @@ try:
         print('BŁĄD:', pg.inner_text('#fwBody')[:900].replace('\n', ' | '))
         print(('OK  ' if 'Zmniejszyłem prędkość wysyłania na „standardowo”' in pg.inner_text('#fwBody') and pg.is_visible('#fwSpeed') else 'ZLE ') + 'po błędzie: wolniej i suwak przy „Wznów”')
         pg.screenshot(path='/tmp/fw3_blad.png', full_page=True)
+        pg.evaluate("window.__dfuBond = true"); pg.click("#fwResume"); pg.wait_for_timeout(5000)
+        bt = pg.inner_text('#fwBody')
+        print(('OK  ' if 'stare parowanie' in bt and 'Zapomnij to urządzenie' in bt and 'Zmniejszyłem' not in bt and 'podejdź bliżej' not in bt else 'ZLE ') + 'Error 14 (stare parowanie): porada „Zapomnij urządzenie”, bez zwalniania', bt[bt.find('Nie udało'):][:300].replace('\n', ' | '))
+        print(('OK  ' if not pg.is_visible('#sheetPair') else 'ZLE ') + 'bez arkusza „Radio nie odpowiada” na ekranie aktualizacji')
         pg.evaluate("window.__mockCli.ver = '> v1.18.0-sf6 (Build: 20 Nov 2026)'")
         pg.evaluate('window.__dfuStuck = true; window.__MS_DFU_STALL = 600')  # 100% bez potwierdzenia, repeater wychodzi z trybu aktualizacji
         pg.click('#fwResume'); pg.wait_for_timeout(12000)
@@ -87,7 +92,7 @@ try:
         print(('OK  ' if 'brak potwierdzenia końca' in lg and 'repeater wyszedł z trybu aktualizacji' in lg and 'v1.18.0-sf6' in pg.inner_text('#fwBody') else 'ZLE ') + 'aktualizacja: brak potwierdzenia końca → sprawdzenie repeatera i wersji')
         print('KONIEC:', pg.inner_text('#fwBody')[:900].replace('\n', ' | '))
         calls = pg.evaluate('window.__dfuCalls')
-        print(('OK  ' if [c['prn'] for c in calls] == [20, 12] else 'ZLE ') + 'prędkość: pierwsza próba wg suwaka (PRN 20), po błędzie o stopień wolniej (PRN 12)', [c['prn'] for c in calls])
+        print(('OK  ' if [c['prn'] for c in calls] == [20, 12, 12] else 'ZLE ') + 'prędkość: pierwsza próba wg suwaka (PRN 20), po błędzie o stopień wolniej (PRN 12), po Error 14 bez zmian', [c['prn'] for c in calls])
         print('DFU:', pg.evaluate('window.__dfuCalls'), 'SCAN:', pg.evaluate('window.__scan && [window.__scan.mac, window.__scan.otaName]'))
         print('KOPIA:', pg.evaluate("JSON.parse(localStorage.getItem('ms.rptBackup')||'{}')") )
         pg.screenshot(path='/tmp/fw4_koniec.png', full_page=True)

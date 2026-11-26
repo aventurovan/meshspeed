@@ -1,5 +1,9 @@
 # MeshSpeed — historia zmian
 
+### 0.48.1 — aktualizacja przez Bluetooth: stare parowanie
+- „Error 14: Peer removed pairing information” przy wysyłaniu firmware/OTAFIX: zamiast zwalniania prędkości aplikacja
+  mówi, co zrobić — zapomnieć płytkę w ustawieniach Bluetooth telefonu (iPhone / Android osobno), potem „Wznów”.
+- Na ekranach aktualizacji (repeater, OTAFIX, USB) nie wyskakuje arkusz „Radio nie odpowiada poprawnie”.
 ### 0.48.0 — Sprawdź zasięg, trace do 32 repeaterów
 - Narzędzie „Co tu słychać?” → „Sprawdź zasięg”: companion z anteną 2 m. Punkt z mapy, współrzędne albo moja pozycja.
   Najpierw najbliższe możliwe repeatery z rzeźby terenu (do 8 w promieniu 25 km, dalej do 150 km tylko z LOS), z oceną,

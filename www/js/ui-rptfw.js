@@ -6,7 +6,7 @@ import { R } from './radio.js';
 import { sess, cliAsk, cli, login, status, savedPassword } from './repeater.js';
 import { nodeCode } from './protocol.js';
 import { $, esc, nf, logHtml, logAfter, store, plural } from './util.js';
-import { FLASHER, boardInfo, dfuAvailable, loadManifest, fetchFirmware, scanDfu, startDfu, abortDfu, endDfu, keepAwake, platform, PRN_NAMES, prnIdx, prnNow, setPrnIdx, speedHtml, stallGuard, afterStall } from './dfu.js';
+import { FLASHER, boardInfo, dfuAvailable, loadManifest, fetchFirmware, scanDfu, startDfu, abortDfu, endDfu, keepAwake, platform, PRN_NAMES, prnIdx, prnNow, setPrnIdx, speedHtml, stallGuard, afterStall, bondError, bondHelp } from './dfu.js';
 import { otafixPreset } from './ui-otafix.js';
 
 let go = () => {}, toast = alert, current = () => '';
@@ -127,13 +127,13 @@ async function sendTo(dev) {
     }
     setStep('scan', 'ok', `${dev.name || dev.id}${dev.rssi ? ` · ${dev.rssi} dBm` : ''}`);
     setStep('send', 'run', 'łączenie…');
-    const prn = prnNow(); F.sending = true;
+    const prn = prnNow(); F.sending = true; F.bondSeen = '';
     log(`DFU → ${dev.name || ''} ${dev.id} · prędkość: ${PRN_NAMES[prnIdx()]} (PRN ${prn})`);
     let stuck = false;
     await new Promise((resolve, reject) => {
       const guard = stallGuard(() => { stuck = true; reject(new Error('stuck')); });
       startDfu({ deviceId: dev.id, name: dev.name, b64: F.pkg.b64, prn }, (ev) => {
-        if (ev.state === 'log') { log(ev.message); return; }
+        if (ev.state === 'log') { log(ev.message); if (bondError(ev.message)) F.bondSeen = dev.name || ' '; return; }
         if (ev.state === 'completed' || ev.state === 'aborted' || ev.state === 'error') guard.clear();
         if (ev.state === 'uploading' && ev.percent != null) {
           guard.tick(ev.percent);
@@ -192,7 +192,8 @@ function fail(e) {
   keepAwake(false);
   const s = F.steps.find((x) => x.st === 'run');
   // zerwane wysyłanie → następna próba o stopień wolniej (bootloader mógł nie nadążyć z zapisem)
-  F.slowed = false; if (s && s.k === 'send' && F.sending && prnIdx() > 0) { setPrnIdx(prnIdx() - 1); F.slowed = true; }
+  F.bond = F.bondSeen || (bondError(e && e.message) ? F.otaName || ' ' : '');
+  F.slowed = false; if (!F.bond && s && s.k === 'send' && F.sending && prnIdx() > 0) { setPrnIdx(prnIdx() - 1); F.slowed = true; }
   F.sending = false;
   if (s) { s.st = 'err'; s.note = e.message || String(e); }
   F.err = e.message || String(e);
@@ -262,7 +263,7 @@ function render() {
   if (F.phase === 'running' && step('send').st === 'run') h.push('<button class="btn" id="fwAbort">Przerwij</button>');
   if (F.phase === 'error') {
     const afterOta = step('ota').st === 'ok';
-    h.push(`<p class="banner"><b>Nie udało się:</b> ${esc(F.err)}${F.slowed ? `<br>Zmniejszyłem prędkość wysyłania na „${PRN_NAMES[prnIdx()]}” — następna próba pójdzie wolniej.` : ''}${afterOta ? '<br>Repeater z OTAFIX czeka w trybie aktualizacji — podejdź bliżej i wznów. Jeśli zrezygnujesz, uruchom go ponownie.' : ''}</p>`
+    h.push(`<p class="banner"><b>Nie udało się:</b> ${esc(F.err)}${F.bond ? `<br>${esc(bondHelp(F.bond.trim()))}` : ''}${F.slowed ? `<br>Zmniejszyłem prędkość wysyłania na „${PRN_NAMES[prnIdx()]}” — następna próba pójdzie wolniej.` : ''}${afterOta && !F.bond ? '<br>Repeater z OTAFIX czeka w trybie aktualizacji — podejdź bliżej i wznów. Jeśli zrezygnujesz, uruchom go ponownie.' : ''}</p>`
       + (afterOta ? speedHtml() + '<div class="grid2"><button class="btn primary" id="fwResume">Wznów</button><button class="btn warnbtn" id="fwReboot">Restart repeatera</button></div>' : '<button class="btn" id="fwRecheck">Sprawdź ponownie</button>'));
   }
   if (F.phase === 'done') h.push('<button class="btn" data-go="back">Wróć do repeatera</button>');
