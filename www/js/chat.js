@@ -67,7 +67,7 @@ export function setBlocked(name, on) {
 }
 async function touchConv(c, m) {
   if (!m.mine && isBlocked(m.from)) return;
-  c.lastTs = m.ts; c.lastText = m.text; c.lastFrom = m.mine ? 'Ty' : m.from;
+  if (m.ts >= (c.lastTs || 0)) { c.lastTs = m.ts; c.lastText = m.text; c.lastFrom = m.mine ? 'Ty' : m.from; }
   if (!m.mine && openConv !== c.key) c.unread = (c.unread || 0) + 1;
   await db.putConv(c);
   chat.emit('convs');
@@ -305,7 +305,7 @@ async function onChannelMsg(b) {
     if (!ch) { emptySlotMsgs++; return; }
   }
   const hops = pathLen === 0xff ? null : pathLen & 63;
-  const m = { conv: ch ? ch.key : 'ch:?' + idx, ts: Date.now(), sentTs: ts, from, text, mine: false, snr: s8(b[1]) / 4, hops, rx: 1 };
+  const m = { conv: ch ? ch.key : 'ch:?' + idx, ts: heardTs(ts), sentTs: ts, from, text, mine: false, snr: s8(b[1]) / 4, hops, rx: 1 };
   if (ch) {
     const e = claimRx((x) => x.type === PAYLOAD.GRP_TXT && x.first === ch.hash && (hops == null || x.hops === hops));
     if (e) { e.msg = m; m.path = e.path; m.hs = e.hs; m.rx = e.count; m.paths = e.paths.slice(); }
@@ -326,7 +326,7 @@ async function onContactMsg(b) {
   let from = contact ? contact.name : prefix.toUpperCase();
   if (author) { const a = [...R.contacts.values()].find((c) => c.pubKey.startsWith(author)); from = a ? a.name : author.toUpperCase(); }
   const hops = pathLen === 0xff ? null : pathLen & 63;
-  const m = { conv: 'dm:' + key, ts: Date.now(), sentTs: ts, from, text, mine: false, snr: s8(b[1]) / 4, hops, rx: 1, direct: pathLen === 0xff };
+  const m = { conv: 'dm:' + key, ts: heardTs(ts), sentTs: ts, from, text, mine: false, snr: s8(b[1]) / 4, hops, rx: 1, direct: pathLen === 0xff };
   const e = claimRx((x) => x.type === PAYLOAD.TXT_MSG && x.src === parseInt(prefix.slice(0, 2), 16) && (hops == null || x.hops === hops));
   if (e) { e.msg = m; m.path = e.path; m.hs = e.hs; m.rx = e.count; }
   if (type === 1) { chat.emit('cli', { prefix, text }); return; } // odpowiedź CLI repeatera
@@ -338,6 +338,15 @@ async function onContactMsg(b) {
 
 let syncingMsgs = false, again = false, syncFails = 0, syncStarted = 0;
 /* pobranie wiadomości zapamiętanych w radiu (także odebranych, gdy aplikacja nie była połączona) — aż do „brak więcej” */
+/* Wiadomości, które czekały w radiu, gdy aplikacja była rozłączona, dostają godzinę z nagłówka pakietu
+ * (zegar nadawcy — firmware nie zapisuje chwili odbioru). Nowe wiadomości przy połączeniu — godzinę odbioru w telefonie. */
+let backlog = true; // do pierwszego udanego pobrania po (ponownym) połączeniu
+radio.on('change', () => { if (!R.connected) backlog = true; });
+export function heardTs(sentTs, now = Date.now()) {
+  const t = sentTs * 1000;
+  if (!backlog || !(t > now - 30 * 864e5)) return now; // zegar nadawcy nieustawiony albo bardzo stary — godzina pobrania
+  return Math.min(t, now);
+}
 async function syncMessages() {
   // zabezpieczenie: pobieranie, które „wisi” ponad 30 s, uznajemy za zablokowane i zaczynamy od nowa
   if (syncingMsgs && Date.now() - syncStarted < 30000) { again = true; return; }
@@ -349,7 +358,7 @@ async function syncMessages() {
       if (b[0] === RESP.CHANNEL_MSG_V3) await onChannelMsg(b);
       else if (b[0] === RESP.CONTACT_MSG_V3) await onContactMsg(b);
       else if (b[0] === 27) continue; // dane binarne z kanału (nie wiadomość tekstowa) — pomijamy
-      else { ok = true; break; }
+      else { ok = true; backlog = false; break; }
     }
     syncFails = 0;
   } catch { syncFails++; if (syncFails >= 3) linkProblem('sync'); } // radio nie oddaje wiadomości mimo połączenia

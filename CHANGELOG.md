@@ -1,5 +1,8 @@
 # MeshSpeed — historia zmian
 
+## 0.51.3
+- Wiadomości, które czekały w radiu, gdy aplikacja była rozłączona, mają po pobraniu swoją godzinę z pakietu (zegar nadawcy), a nie godzinę synchronizacji, i trafiają na właściwe miejsce w rozmowie. Wiadomości odbierane przy połączeniu — jak dotąd godzina odbioru.
+
 ## 0.51.2
 - Zapis plików w aplikacji (kopia konfiguracji, firmware z „Wgraj przez USB”): plik trafia do systemowego okna „Udostępnij” — iPhone: „Zachowaj w Plikach”, Android: Dysk, Pobrane, komunikator. Wcześniej w aplikacji plik się nie zapisywał. Wymaga nowej wersji APK/IPA.
 

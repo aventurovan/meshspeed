@@ -30,7 +30,7 @@
   const rx = (code, snr, rssi, pkt) => emit && emit(Uint8Array.from([code, snr & 255, rssi & 255, ...pkt]));
   const queue = []; let air = 0;
   // test: n wiadomości na kanale 0 (Public) czekających w radiu
-  window.__queueChannelIdx = (idx, text) => { queue.push([17, 18, 0, 0, idx, 2, 0, ...le32(Math.floor(Date.now() / 1000)), ...new TextEncoder().encode(text)]); emit && emit(Uint8Array.from([0x83])); };
+  window.__queueChannelIdx = (idx, text, ago = 0) => { queue.push([17, 18, 0, 0, idx, 2, 0, ...le32(Math.floor(Date.now() / 1000) - ago), ...new TextEncoder().encode(text)]); emit && emit(Uint8Array.from([0x83])); };
   window.__emit = (arr) => emit && emit(Uint8Array.from(arr));
   window.__queuePublic = (n, from = 'Nocny') => { for (let i = 1; i <= n; i++) queue.push([17, 18, 0, 0, 0, 2, 0, ...le32(Math.floor(Date.now() / 1000) - 3600 + i), ...new TextEncoder().encode(`${from}: wiadomość ${i}`)]); emit && emit(Uint8Array.from([0x83])); };
   const now = () => Math.floor(Date.now() / 1000);

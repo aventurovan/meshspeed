@@ -223,7 +223,8 @@ function renderMsgs(scroll, unread = 0) {
 chat.on('msg', (m) => {
   if (!conv || m.conv !== conv.key) return;
   const i = msgs.findIndex((x) => x === m || (x.id != null && x.id === m.id));
-  if (i >= 0) msgs[i] = m; else msgs.push(m);
+  if (i >= 0) msgs[i] = m;
+  else { msgs.push(m); if (msgs.length > 1 && msgs[msgs.length - 2].ts > m.ts) msgs.sort((a, b) => a.ts - b.ts); } // zaległa wiadomość z radia — na swoje miejsce
   if (m.mine) unreadFrom = null; // po wysłaniu własnej wiadomości znacznik nie jest już potrzebny
   renderMsgs(m.mine);
 });
