@@ -76,7 +76,7 @@ public class MeshDfuPlugin extends Plugin {
             try (FileOutputStream out = new FileOutputStream(f)) { out.write(Base64.decode(b64, Base64.DEFAULT)); }
             DfuServiceInitiator ini = new DfuServiceInitiator(address.toUpperCase())
                 .setDeviceName(call.getString("name"))
-                .setKeepBond(false)
+                .setKeepBond(Boolean.TRUE.equals(call.getBoolean("keepBond", false)))  // companion: parowanie z telefonem zostaje (bootloader dostaje je od aplikacji)
                 .setForeground(false)
                 .setDisableNotification(true)
                 .setPacketsReceiptNotificationsEnabled(true)

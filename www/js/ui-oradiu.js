@@ -3,6 +3,7 @@ import { ble } from './ble.js';
 import { radio, R, nearCount, packetsPerMin, airtimePct, pollRadioFull, getRadioTime, syncTime, rebootRadio, powerOff, getTz } from './radio.js';
 import { C } from './chat.js';
 import { $, esc, nf, uptime, battPct, store } from './util.js';
+import { testFeatures } from './ui-rptfw.js';
 
 let o = { go: () => {}, toast: () => {}, current: () => '', advert: () => {}, preset: () => '', loc: () => '', region: () => '', loadRegion: async () => null };
 let clock = null, tz = null, since = 0, tick = 0;
@@ -65,7 +66,8 @@ export function renderORadiu() {
   $('orTime').innerHTML = row('Pozycja', s && s.hasPos ? `${nf(Math.abs(s.lat), 4)} ${s.lat >= 0 ? 'N' : 'S'} · ${nf(Math.abs(s.lon), 4)} ${s.lon >= 0 ? 'E' : 'W'}` : 'brak', o.loc())
     + `<div class="r"><span class="k">Zegar radia<small id="orClockS" style="${bad ? 'color:var(--bad)' : clock ? 'color:var(--good)' : ''}">${cs || (on ? 'sprawdzam…' : '')}</small></span><span class="v" id="orClockV">${ct}</span>${bad ? '<button class="mini-btn acc" id="orClockFix">Ustaw</button>' : ''}</div>`
     + `<button class="srow" data-go="ustpol"><span class="sn">Strefa czasowa (UTC)</span><span class="sv">${tz != null ? `UTC${tz >= 0 ? '+' : '−'}${Math.abs(tz)}` : on ? 'ustaw' : ''}</span><span class="chev" aria-hidden="true">›</span></button>`;
-  $('orLinks').innerHTML = link('radio', 'Nazwa i radio', s ? o.preset(s) : '') + link('ustlok', 'Lokalizacja i udostępnianie', o.loc()) + link('ustpol', 'Połączenie i bezpieczeństwo', dev.tcp ? 'WiFi' : 'Bluetooth') + link('ustwifi', 'WiFi radia', w && w.ip ? w.ip : '');
+  $('orLinks').innerHTML = link('radio', 'Nazwa i radio', s ? o.preset(s) : '') + link('ustlok', 'Lokalizacja i udostępnianie', o.loc()) + link('ustpol', 'Połączenie i bezpieczeństwo', dev.tcp ? 'WiFi' : 'Bluetooth') + link('ustwifi', 'WiFi radia', w && w.ip ? w.ip : '')
+    + (testFeatures() && on && !dev.tcp ? link('fwradio', 'Firmware radia', (d && d.version) || '') : '');
 }
 
 async function load() {

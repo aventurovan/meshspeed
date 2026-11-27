@@ -17,6 +17,7 @@ import { initMapStat } from './ui-mapstat.js';
 import { initLosUi, renderLos } from './ui-los.js';
 import { initLosTools, renderZasieg, renderCotu, renderNowy } from './ui-lostools.js';
 import { initFwUsb, renderFwUsb } from './ui-fwusb.js';
+import { initFwRadio, enterFwRadio } from './ui-fwradio.js';
 import { initOtafix, renderOtafix } from './ui-otafix.js';
 import { initDash, applyLayout, renderWidgets, renderEdit } from './dash.js';
 import { initTrackerUi, renderZrzut, checkOnMapper } from './ui-tracker.js';
@@ -37,7 +38,7 @@ import { initMapCfg, renderUstMapper } from './ui-mapcfg.js';
 import { initWyglad, renderWyglad, wallName } from './ui-wyglad.js';
 import { initWifiUi, renderPairWifi, renderUstWifi, wifiShort } from './ui-wifi.js';
 
-export const VERSION = '0.50.0';
+export const VERSION = '0.51.0';
 
 /* ---------- ikony (jedna ścieżka SVG każda) ---------- */
 const I = {
@@ -159,6 +160,7 @@ function show(name, push = true) {
   if (name === 'repeatery') renderRepeatery();
   if (name === 'repeater') renderRepeater();
   if (name === 'rptfw') renderRptFw();
+  if (name === 'fwradio') enterFwRadio();
   if (name === 'mapper') { renderMapper(); setTimeout(checkOnMapper, 600); } else leaveMapper();
   mapperTab(['mapper', 'ustmapper', 'rstat'].includes(name));
   if (name === 'los') renderLos();
@@ -181,6 +183,7 @@ initExtraUi(show, (m) => toast(m));
 initToolsUi({ go: show, toast: (m) => toast(m), openAdvert: () => openSheet(), current: () => current });
 initRepeaterUi({ go: show, toast: (m) => toast(m), current: () => current });
 initRptFw({ go: show, toast: (m) => toast(m), current: () => current });
+initFwRadio({ go: show, toast: (m) => toast(m), current: () => current });
 initFwUsb({ go: show, toast: (m) => toast(m), current: () => current });
 initOtafix({ go: show, toast: (m) => toast(m), current: () => current });
 document.addEventListener('click', (e) => {

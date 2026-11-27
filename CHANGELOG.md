@@ -1,5 +1,8 @@
 # MeshSpeed — historia zmian
 
+## 0.51.0
+- Funkcje testowe: „O radiu” → „Firmware radia” — aktualizacja połączonego companiona nRF52 przez Bluetooth do companion SF6 z flashera. Przed wysyłką kopia radia (nazwa, parametry, kanały z kluczami, kontakty, klucz prywatny), po restarcie aplikacja sama łączy się ponownie, porównuje radio z kopią i uzupełnia tylko to, czego brakuje. Bez łatki firmware — companion ma usługę DFU na sparowanym połączeniu.
+
 ### 0.50.0 — wzmianka przesunięciem
 - Czat: przesunięcie cudzej wiadomości w prawo (jak w WhatsAppie) wstawia „@[nadawca] ” do pola wiadomości.
   Po przekroczeniu progu pojawia się znak @ i krótka wibracja; krótkie przesunięcie i przewijanie nic nie robią.

@@ -106,7 +106,7 @@ export const chKey = (secretHex) => 'ch:' + secretHex;
 const OLD_KEY = /^ch:\d+$/;
 let chReady = Promise.resolve(), chRun = null, chAgain = false;
 /* odczyty kanałów zawsze po kolei: drugi odczyt w trakcie pierwszego czeka i robi jeszcze jeden przebieg na końcu */
-function loadChannels() {
+export function loadChannels() {
   if (chRun) { chAgain = true; return chRun; }
   let done;
   chReady = new Promise((r) => { done = r; });

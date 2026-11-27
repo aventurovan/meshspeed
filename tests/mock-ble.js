@@ -7,6 +7,7 @@
   const key = (seed) => Array.from({ length: 32 }, (_, i) => (seed * 31 + i * 7) & 255);
   const SELF = key(1); SELF[0] = 0xc3; SELF[1] = 0x7f;
   const contacts = [];
+  const SELF0 = SELF.slice();
   for (let i = 0; i < 198; i++) { const k = key(i + 10); contacts.push({ k, type: i % 5 === 0 ? 2 : 1, name: (i % 5 === 0 ? 'RPT ' : 'Node ') + i }); }
   contacts[0].k[0] = 0x7c; contacts[0].k[1] = 0x02; contacts[0].name = 'Repeater Skrzyczne';
   contacts[5].k[0] = 0xa3; contacts[5].k[1] = 0xf1; contacts[5].name = 'RPT Klimczok';
@@ -20,6 +21,8 @@
   Object.assign(contacts[15], { lat: 50.4, lon: 20.2 }); Object.assign(contacts[10], { lat: 49.68, lon: 18.80 }); Object.assign(contacts[2], { lat: 49.62, lon: 18.70 });
   let emit = null, drop = null, timers = [], devId = null, trkAcked = 4;
   const CHS = { 0: ['Public', '8b3387e9c5cdea6ac9e5edbaa115cd72'], 1: ['#test', '11223344556677889900aabbccddeeff'], 2: ['#test', '11223344556677889900aabbccddeeff'] };
+  // test: radio po aktualizacji firmware — część kontaktów i kanałów znika, opcjonalnie nowa tożsamość
+  window.__otaWipe = (o = {}) => { contacts.splice(o.keep ?? 190); for (const k of o.chs || [1, 2]) delete CHS[k]; if (o.name) ST.name = o.name; if (o.sf) ST.sf = o.sf; if (o.newKey) SELF[5] ^= 0xff; };
   window.__addChannelRaw = (i, n, s) => { CHS[i] = [n, s]; };
   window.__setChannels = (o) => { for (const k of Object.keys(CHS)) delete CHS[k]; Object.assign(CHS, o); };
   const ST = { name: 'Pawlo_Bielsko', freq: 869618, bw: 62500, sf: 6, cr: 8, tx: 22, pb: 1 };
@@ -79,6 +82,9 @@
       out([1, 1]); return;
     }
     switch (b[0]) {
+      case 23: if (window.__noKeyExport) out([15]); else out([14, ...SELF0, ...SELF0]); break;
+      case 24: for (let i = 0; i < 32; i++) SELF[i] = b[1 + i]; window.__keyImported = (window.__keyImported || 0) + 1; out([0]); break;
+      case 19: window.__rebooted = (window.__rebooted || 0) + 1; break;
       case 22: out([13, 10, 250, 40, ...le32(123456), ...pad('14 Aug 2026', 12), ...pad('Seeed Wio Tracker L1', 40), ...pad('v1.17.1', 20), 0, ST.pb]); break;
       case 1: out([5, 1, ST.tx & 255, 22, ...SELF, ...le32(49865200), ...le32(18995900), 0, 0, 0, 1, ...le32(ST.freq), ...le32(ST.bw), ST.sf, ST.cr, ...enc.encode(ST.name)]); break;
       case 8: ST.name = new TextDecoder().decode(b.slice(1)); out([0]); break;

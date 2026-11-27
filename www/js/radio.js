@@ -389,6 +389,15 @@ async function okOrThrow(bytes, what) {
   const r = await ask(bytes, [RESP.OK, RESP.ERR], 4000);
   if (r[0] !== RESP.OK) throw new Error('radio odrzuciło: ' + what);
 }
+/* klucz prywatny radia (tożsamość): eksport zwraca 64 bajty hex albo null, gdy firmware go nie wydaje (RESP_CODE_DISABLED) */
+export async function exportKey() {
+  const b = await ask(Uint8Array.of(23), [14, RESP.DISABLED, RESP.ERR], 4000);
+  return b[0] === 14 && b.length >= 65 ? [...b.subarray(1, 65)].map((x) => x.toString(16).padStart(2, '0')).join('') : null;
+}
+export async function importKey(hex64) {
+  const k = hex64.match(/../g).map((x) => parseInt(x, 16));
+  await okOrThrow(Uint8Array.of(24, ...k), 'klucz prywatny');
+}
 export async function getTuning() {
   try { const b = await ask(Uint8Array.of(43), [23, RESP.ERR], 3000); if (b[0] !== 23) return null; const d = new DataView(b.buffer, b.byteOffset); return { rx: d.getUint32(1, true) / 1000, af: d.getUint32(5, true) / 1000 }; } catch { return null; }
 }

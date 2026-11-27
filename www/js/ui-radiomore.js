@@ -44,7 +44,7 @@ export function openKonsola() { renderKonsola(); }
 
 /* ---------- kopia konfiguracji ---------- */
 const APP_KEYS = ['sendOpts', 'chatOpts', 'chatMeta', 'msgSignal', 'notifMode', 'nearMin', 'logRows', 'rptAutoClock', 'quick'];
-async function buildBackup() {
+export async function buildBackup() {
   const s = R.self, d = R.dev;
   let tz = null, reg = null;
   try { tz = await getTz(); } catch { tz = null; }
@@ -60,7 +60,7 @@ async function buildBackup() {
     settings,
   };
 }
-async function exportBackup() {
+export async function exportBackup() {
   if (!R.connected) return o.toast('Najpierw połącz radio');
   if (!confirm('Kopia zawiera klucze kanałów prywatnych. Każdy, kto dostanie ten plik, przeczyta te kanały. Zapisać kopię?')) return;
   const data = await buildBackup(), text = JSON.stringify(data, null, 1);

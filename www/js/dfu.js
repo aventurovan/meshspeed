@@ -158,13 +158,13 @@ export function bondHelp(name) {
     : `iPhone pamięta stare parowanie z ${n}, którego płytka już nie ma. Ustawienia → Bluetooth → ⓘ przy ${n} (albo jego poprzedniej nazwie) → „Zapomnij to urządzenie”. Potem „Wznów”.`;
 }
 export const dfuBusy = () => dfuOn || Date.now() < dfuUntil;
-export async function startDfu({ deviceId, name, b64, prn, kind = 'application' }, onEvent) {
+export async function startDfu({ deviceId, name, b64, prn, kind = 'application', keepBond = false }, onEvent) {
   dfuOn = true;
-  if (MOCK()) return MOCK().start({ deviceId, name, b64, prn, kind }, onEvent);
+  if (MOCK()) return MOCK().start({ deviceId, name, b64, prn, kind, keepBond }, onEvent);
   if (!Native) throw new Error('ta wersja aplikacji nie ma modułu aktualizacji');
   if (sub) { try { await sub.remove(); } catch { /* */ } }
   sub = await Native.addListener('dfu', onEvent);
-  await Native.start({ deviceId, name, zip: b64, kind, prn: prn || (PLATFORM === 'android' ? 8 : 12) });
+  await Native.start({ deviceId, name, zip: b64, kind, keepBond, prn: prn || (PLATFORM === 'android' ? 8 : 12) });
 }
 export async function abortDfu() {
   if (MOCK()) return MOCK().abort && MOCK().abort();
