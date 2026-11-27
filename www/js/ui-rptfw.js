@@ -183,6 +183,7 @@ async function verify() {
   const base = (F.target || '').replace(/-sf6$/, '');
   const ok = !base || ver.includes(base);
   F.info.ver = ver;
+  sess(pk).ver = ver;
   setStep('verify', ok ? 'ok' : 'err', ver + (ok ? '' : ` — oczekiwano ${F.target}`));
   F.phase = 'done'; render();
   toast(ok ? 'Repeater zaktualizowany' : 'Repeater działa, ale wersja się nie zgadza');

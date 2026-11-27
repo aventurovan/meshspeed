@@ -71,7 +71,8 @@ export function renderRepeater() {
   const tiles = st
     ? [['Bateria', `${battPct(st.mv)}% · ${nf(st.mv / 1000, 2)} V`], ['Działa', uptime(st.uptime)], ['Szum', String(st.noise).replace('-', '−')],
       ['Odebrane', st.recv.toLocaleString('pl-PL')], ['Wysłane', st.sent.toLocaleString('pl-PL')], ['Kolejka', String(st.queue)],
-      ['Ostatni SNR', nf(st.snr, 1)], ['Eter (nad.)', uptime(st.air)], ['Błędy', String(st.errors)]]
+      ['Ostatni SNR', nf(st.snr, 1)], ['Eter (nad.)', uptime(st.air)], ['Błędy', String(st.errors)],
+      ...(s.admin ? [['Zegar', s.clock && s.clock.sec ? rptTime(s.clock.sec) : '…'], ['Firmware', s.ver ? verShort(s.ver) : '…']] : [])]
     : [['Status', s.loggedIn ? (busy === 'status' ? 'pobieram…' : '—') : 'zaloguj się']];
   $('rpTiles').innerHTML = tiles.map(([k, v]) => `<div class="det"><span>${k}</span><b>${esc(v)}</b></div>`).join('') + (s.statusAt ? `<div class="det"><span>Odczyt</span><b>${hhmm(s.statusAt)}</b></div>` : '');
   const acts = testFeatures() ? [...ACTS.slice(0, -1), ['fw', 'Aktualizuj firmware'], ACTS[ACTS.length - 1]] : ACTS;
@@ -147,6 +148,8 @@ function renderCli() {
 }
 
 /* ---------- zegar repeatera: sprawdzenie po zalogowaniu jako admin, ostrzeżenie i synchronizacja ---------- */
+const rptTime = (sec) => { const d = new Date(sec * 1000); return `${d.toLocaleDateString('pl-PL', { day: '2-digit', month: '2-digit' })} ${d.toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' })}`; };
+const verShort = (v) => { const m = /v?\d+\.\d+(\.\d+)?[^\s(]*/.exec(v); return m ? m[0] : v.slice(0, 16); };
 const CLOCK_TOL = 180; // s — odpowiedź „clock” ma dokładność do minuty, a pytanie idzie przez sieć
 const autoClock = () => store.get('rptAutoClock', false);
 function parseClock(text) { // „19:20 - 23/11/2026 UTC”
@@ -159,14 +162,14 @@ async function checkClock(key) {
   const sec = parseClock(await cliAsk(key, 'clock'));
   if (sec == null) { s.clock = null; if (key === pk) renderClock(); return; }
   const diff = Math.round(sec - Date.now() / 1000);
-  s.clock = { state: Math.abs(diff) <= CLOCK_TOL ? 'ok' : diff < 0 ? 'behind' : 'ahead', diff, at: Date.now() };
+  s.clock = { state: Math.abs(diff) <= CLOCK_TOL ? 'ok' : diff < 0 ? 'behind' : 'ahead', diff, at: Date.now(), sec };
   if (key === pk) renderClock();
   if (s.clock.state === 'behind' && autoClock()) await syncClock(key, true);
 }
 async function syncClock(key, auto = false) {
   const s = sess(key);
   const r = await cliAsk(key, 'clock sync');
-  if (/^\s*>?\s*OK/i.test(r || '')) { s.clock = { state: 'ok', diff: 0, at: Date.now(), synced: true }; toast(auto ? 'Zegar repeatera był zły — zsynchronizowany automatycznie' : 'Zegar repeatera zsynchronizowany z telefonem'); }
+  if (/^\s*>?\s*OK/i.test(r || '')) { s.clock = { state: 'ok', diff: 0, at: Date.now(), sec: Date.now() / 1000, synced: true }; if (key === pk) renderRepeater(); toast(auto ? 'Zegar repeatera był zły — zsynchronizowany automatycznie' : 'Zegar repeatera zsynchronizowany z telefonem'); }
   else toast('Repeater: ' + String(r || 'brak odpowiedzi').replace(/^>\s*/, ''));
   if (key === pk) renderClock();
 }
@@ -198,7 +201,6 @@ async function doLogin(auto) {
     toast(sess(pk).admin ? 'Zalogowano jako administrator' : 'Zalogowano jako gość');
     sess(pk).pathFail = false; pathEdit = false;
     await act('status');
-    if (sess(pk).admin) checkClock(pk).catch(() => {});
   } catch (e) {
     busy = '';
     if (pathFailed(e)) { renderRepeater(); return; }
@@ -236,6 +238,14 @@ async function act(k) {
     if (fixedPath(pk)) sess(pk).pathFail = false;
   } catch (e) { if (!pathFailed(e)) toast(e.message); }
   busy = ''; renderRepeater();
+  if (k === 'status' && sess(pk).admin) statusExtra(pk).catch(() => {});
+}
+/* zegar i wersja firmware do kafelków statusu (polecenia CLI — tylko admin) */
+async function statusExtra(key) {
+  const s = sess(key);
+  await checkClock(key);
+  if (!s.ver) { const v = String((await cliAsk(key, 'ver')) || '').replace(/^\s*>\s*/, '').trim(); if (v && !/^\?\?|unknown/i.test(v)) s.ver = v; }
+  if (key === pk) renderRepeater();
 }
 $('rpActs').addEventListener('click', (e) => { const b = e.target.closest('[data-ra]'); if (b && !b.disabled) act(b.dataset.ra); });
 
