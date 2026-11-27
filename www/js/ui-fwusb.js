@@ -6,6 +6,7 @@
 import { FLASHER, loadManifest, keepAwake } from './dfu.js';
 import { usbAvailable, usbList, usbWait, UsbPort } from './usbserial.js';
 import { $, esc, nf, logHtml, logAfter } from './util.js';
+import { saveFile } from './savefile.js';
 
 let go = () => {}, toast = alert, current = () => '';
 const PLAT = { esp32: 'ESP32', nrf52: 'nRF52', rp2040: 'RP2040', stm32: 'STM32' };
@@ -67,13 +68,10 @@ async function download() {
   } catch (e) { F.dl = 'err'; F.dlNote = e.message; }
   render();
 }
-async function saveFile() {
+async function saveFw() {
   const f = F.plan.files[0], rec = F.blobs[f]; if (!rec) return;
-  const file = new File([rec.buf], base(f), { type: 'application/octet-stream' });
-  try {
-    if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: base(f) }); return toast('Plik przekazany — zapisz go w telefonie'); }
-  } catch (e) { if (e && e.name === 'AbortError') return; }
-  const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = base(f); document.body.appendChild(a); a.click(); a.remove(); toast('Plik zapisany w pobranych');
+  try { const r = await saveFile(base(f), rec.buf, 'application/octet-stream'); if (r === 'shared') toast('Wybierz, gdzie zapisać plik'); if (r === 'downloaded') toast('Plik zapisany w pobranych'); }
+  catch (e) { toast('Nie udało się zapisać pliku: ' + (e.message || e)); }
 }
 
 /* ---------- wgrywanie ---------- */
@@ -237,7 +235,7 @@ export function initFwUsb(o) {
     if (id === 'fuDl') return download();
     if (id === 'fuNext') { F.step = 2; F.phase = 'idle'; F.steps = []; F.pct = 0; await refreshUsb(); return render(); }
     if (id === 'fuBack') { F.step = 1; return render(); }
-    if (id === 'fuSave') return saveFile();
+    if (id === 'fuSave') return saveFw();
     if (id === 'fuScan') { await refreshUsb(); return render(); }
     if (id === 'fuStart') return start();
     if (id === 'fuAgain') { F.phase = 'idle'; F.steps = []; F.pct = 0; await refreshUsb(); return render(); }

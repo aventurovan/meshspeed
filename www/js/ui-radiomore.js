@@ -3,10 +3,9 @@ import { radio, R, cli, getRegion, setRegion, getTz, addContactManual, setFavour
 import { C } from './chat.js';
 import { applyConfig } from './ui-setup.js';
 import { $, esc, store, plural } from './util.js';
+import { saveFile } from './savefile.js';
 
 let o = { go: () => {}, toast: () => {}, current: () => '', open: () => {}, close: () => {} };
-const Cap = window.Capacitor;
-const NATIVE = !!(Cap && Cap.isNativePlatform && Cap.isNativePlatform());
 
 /* ---------- region ---------- */
 let region; // undefined = nie sprawdzono, null = brak, {name}
@@ -67,16 +66,13 @@ export async function exportBackup() {
   const fname = `meshspeed-${(data.name || 'radio').replace(/[^\p{L}\p{N}_-]+/gu, '_')}-${data.created.slice(0, 10)}.json`;
   $('bkText').value = text;
   try {
-    const file = new File([text], fname, { type: 'application/json' });
-    if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: 'Kopia konfiguracji MeshSpeed' }); return o.toast('Kopia przekazana'); }
-  } catch (e) { if (e && e.name === 'AbortError') return; }
-  if (!NATIVE) {
-    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' })); a.download = fname; document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-    return o.toast(`Zapisano plik ${fname}`);
+    const r = await saveFile(fname, text, 'application/json', 'Kopia konfiguracji MeshSpeed');
+    if (r === 'shared') o.toast('Wybierz, gdzie zapisać kopię (np. „Zachowaj w Plikach” albo Dysk)');
+    if (r === 'downloaded') o.toast(`Zapisano plik ${fname}`);
+  } catch (e) {
+    try { await navigator.clipboard.writeText(text); o.toast('Nie udało się zapisać pliku — kopia jest w schowku i w polu poniżej'); }
+    catch { o.toast('Kopia jest w polu poniżej — zaznacz i skopiuj'); }
   }
-  try { await navigator.clipboard.writeText(text); o.toast('Ten telefon nie pozwala zapisać pliku z aplikacji — kopia jest w schowku i w polu poniżej'); }
-  catch { o.toast('Kopia jest w polu poniżej — zaznacz i skopiuj'); }
 }
 let incoming = null;
 function readBackup(text) {

@@ -1,5 +1,8 @@
 # MeshSpeed — historia zmian
 
+## 0.51.2
+- Zapis plików w aplikacji (kopia konfiguracji, firmware z „Wgraj przez USB”): plik trafia do systemowego okna „Udostępnij” — iPhone: „Zachowaj w Plikach”, Android: Dysk, Pobrane, komunikator. Wcześniej w aplikacji plik się nie zapisywał. Wymaga nowej wersji APK/IPA.
+
 ## 0.51.1
 - Status repeatera (admin): nowe kafelki „Zegar” (data i godzina repeatera) i „Firmware” (wersja), odczytywane po każdym odświeżeniu statusu.
 
