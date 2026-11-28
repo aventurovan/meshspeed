@@ -1,5 +1,8 @@
 # MeshSpeed — historia zmian
 
+## 0.52.2
+- Pulpit → kafelek Akcje: mniejsze przyciski (ikona, nazwa i stan w jednym wierszu) — Advert: kiedy wysłany, Discovery: ile RPT w zasięgu, Moje RPT: ile i ile offline (bez advertu od doby), Lokalizacja: czy udostępniam.
+
 ## 0.52.1
 - Ustawienia repeatera → Klucz prywatny: „Eksportuj klucz” — zapis pliku z kluczem (do przywrócenia tożsamości repeatera). Działa z firmware SF6 z eksportem klucza (na razie wersja testowa); oficjalny firmware oddaje klucz tylko przez USB — aplikacja mówi to wprost. „Importuj klucz” przyjmuje też zawartość tego pliku.
 - Poprawka: ekran Statystyki RPT i Ustawienia repeatera miały wspólne identyfikatory elementów.

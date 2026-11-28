@@ -149,8 +149,14 @@ const kafel = {
     el.innerHTML = ktile('czaty', 'chat', '#6CB6FF', 'CZATY', top.length ? top.map((c) => `<span class="kc"><b>${esc(c.title || '')}</b><span class="mono">${hhmm(c.lastTs)}</span></span>${kline(esc((c.lastFrom ? c.lastFrom + ': ' : '') + (c.lastText || '')))}`).join('') : kline('brak rozmów'), unread ? `<span class="kbadge">${unread > 99 ? '99+' : unread}</span>` : '');
   },
   kakcje(el) {
-    const a = (k, icon, t, col, go = '') => `<button class="kact" data-kact="${k}"${go ? ` data-go="${go}"` : ''}><span class="kh"><span class="kai" style="background:${col}">${kic(KI[icon], '#fff', 19)}</span>${kic(KI.chev, 'var(--muted)', 15)}</span><b>${t}</b></button>`;
-    el.innerHTML = `<div class="kgrid">${a('advert', 'adv', 'Advert', '#B87A3E')}${a('discovery', 'disc', 'Discovery', '#7a4a1e', 'discovery')}${a('rpt', 'rpt', 'Moje RPT', '#3F7F64', 'repeatery')}${a('lok', 'gps', 'Lokalizacja', '#2F6F9F', 'ustlok')}</div>
+    const a = (k, icon, t, col, d, go = '') => `<button class="kact krow" data-kact="${k}"${go ? ` data-go="${go}"` : ''}><span class="kai" style="background:${col}">${kic(KI[icon], '#fff', 17)}</span><span class="kwt"><b>${t}</b>${kline(d)}</span></button>`;
+    const adv = store.get('advSentAt', 0);
+    const hits = D.last ? D.last.hits.filter((h) => h.type === 2).length : 0;
+    const disc = D.running ? 'szukam…' : D.last ? (hits ? `${hits} RPT w zasięgu` : 'brak odpowiedzi') : 'nie sprawdzano';
+    const mine = myList(), off = mine.filter((pk) => { const c = R.contacts.get(pk); return !c || !c.lastAdvert || Date.now() / 1000 - c.lastAdvert > 24 * 3600; }).length;
+    const rp = mine.length ? `${mine.length}${off ? ` · ${off} offline` : ''}` : 'dodaj swoje';
+    const lok = R.self ? (R.self.advertLocPolicy ? 'udostępniam' : 'nie udostępniam') : '—';
+    el.innerHTML = `<div class="kgrid">${a('advert', 'adv', 'Advert', '#B87A3E', adv ? ago(adv) : 'nie wysłany')}${a('discovery', 'disc', 'Discovery', '#7a4a1e', disc, 'discovery')}${a('rpt', 'rpt', 'Moje RPT', '#3F7F64', rp, 'repeatery')}${a('lok', 'gps', 'Lokalizacja', '#2F6F9F', lok, 'ustlok')}</div>
       <button class="ktile kwide" data-go="narzedzia"><span class="kai" style="background:#4A5560">${kic(KI.tools, '#fff', 19)}</span><span class="kwt"><b>Narzędzia</b>${kline('Trace · LOS · Sprawdź zasięg · Widmo')}</span>${kic(KI.chev, 'var(--muted)', 15)}</button>`;
   },
 };

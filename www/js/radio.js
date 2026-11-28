@@ -484,6 +484,7 @@ export function airtimePct(windowMs = 10 * 60 * 1000) {
 export async function sendAdvert(flood) {
   const r = await ask(cmd.advert(flood), [RESP.OK, RESP.ERR], 4000);
   if (r[0] !== RESP.OK) throw new Error('radio odrzuciło advert');
+  store.set('advSentAt', Date.now()); radio.emit('change');
 }
 
 /* dane z poprzedniej sesji — Pulpit nie jest pusty przed połączeniem */
