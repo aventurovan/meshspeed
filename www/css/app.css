@@ -975,3 +975,25 @@ html[data-wall="photo"] .ktile, html[data-wall="tapeta"] .ktile, html[data-wall=
 #msgList .msg:not(.mine)::before { content: '@'; position: absolute; left: -34px; top: 50%; width: 26px; height: 26px; margin-top: -13px; border-radius: 13px;
   display: flex; align-items: center; justify-content: center; font: 700 14px var(--mono); color: var(--on-accent); background: var(--accent);
   opacity: calc(var(--sw, 0) * 1); transform: scale(calc(.6 + var(--sw, 0) * .4)); pointer-events: none; }
+
+/* ustawienia repeatera */
+.rs-r { color: inherit; font: inherit; text-align: left; }
+.rs-r .v { color: var(--text) !important; font-size: 14px !important; }
+.rs-ch { color: var(--muted); margin-left: 2px; }
+.rs-chg { background: rgba(255, 159, 67, .10); }
+.rs-chg .v { color: var(--accent) !important; }
+.rs-seg { flex-direction: column; align-items: stretch !important; gap: 8px !important; }
+.rs-segs { display: flex; padding: 3px; border-radius: 14px; background: rgba(255, 255, 255, .08); gap: 2px; }
+.rs-segs button { flex: 1; height: 34px; border-radius: 11px; font: 600 13.5px var(--font, inherit); color: var(--muted); }
+.rs-segs button.on { background: rgba(255, 255, 255, .16); color: var(--text); }
+.rs-reg { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 14px; }
+.rs-chip { height: 32px; padding: 0 13px; border-radius: 16px; border: 0; box-shadow: inset 0 0 0 1px var(--line2); background: transparent; color: var(--text); font-size: 13.5px; font-weight: 600; }
+.rs-chip.on { background: linear-gradient(180deg, #b87a3e, #7a4a1e); box-shadow: inset 0 0 0 1px rgba(255, 190, 120, .5); color: #fff; }
+.rs-add { color: var(--accent); box-shadow: inset 0 0 0 1px rgba(255, 159, 67, .5); }
+.rs-act .k { font-weight: 600; }
+.rs-bar { position: sticky; bottom: 12px; margin-top: 16px; display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 18px; border-radius: 28px; background: var(--glass-over, #23262c); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), inset 0 0 0 1px rgba(255, 255, 255, .13); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); z-index: 3; }
+.rs-bar span { flex: 1; font-size: 15px; }
+.rs-bar .btn { width: auto; padding: 0 18px; height: 40px; margin: 0; }
+.rs-ed { display: flex; flex-direction: column; gap: 8px; }
+.rs-lab { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--muted); }
+.rs-load { margin: 4px 2px 0; }

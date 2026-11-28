@@ -144,11 +144,37 @@
       case 9: case 15: case 38: case 58: case 13: case 41: case 14: case 37: if (b[0] === 9) window.__f9 = Array.from(b); if (b[0] === 13) window.__n13 = (window.__n13 || 0) + 1; out([0]); window.__set = (window.__set || []).concat([b[0]]); break;
       case 59: out([25, 0x04, 0]); break;
       case 2: if (b[1] === 1) { out([6, 0, 1, 1, 1, 1, ...le32(3000)]); const cmdTxt = new TextDecoder().decode(b.slice(13)), pre = [...b.slice(7, 13)];
-          const ans = (window.__mockCli && window.__mockCli[cmdTxt]) || { 'get radio': '> 869.618,62.5,6,8', ver: '> v1.17.1 (14 Aug 2026)', advert: '> OK - Advert sent', reboot: '> OK', filter: 'on; rules 0/32; chans 1/32; ratelimit advert 0h; cache 0/512; limiter 0; aborted 0', 'filter chan': '0:Public:11', 'filter key': 'keys 0/16; priv off', 'clock sync': '> OK - clock set: 19:20 - 23/11/2026 UTC', clock: (() => { const d = new Date(Date.now() + (window.__rptSkew || 0) * 1000); return `> ${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')} - ${d.getUTCDate()}/${d.getUTCMonth() + 1}/${d.getUTCFullYear()} UTC`; })() }[cmdTxt] || (cmdTxt.startsWith('set name ') ? '> OK' : '> ??: ' + cmdTxt); window.__cliLog = (window.__cliLog || []).concat([cmdTxt]); if (cmdTxt === 'clock sync') window.__rptSkew = 0;
-          setTimeout(() => { queue.push([16, 30, 0, 0, ...pre, 0, 1, ...le32(now()), ...enc.encode(ans)]); if (!window.__noPush) emit && emit(Uint8Array.from([0x83])); }, 600); break; }
+          const ans = (window.__mockCli && window.__mockCli[cmdTxt]) || rptCfg(cmdTxt) || { 'get radio': '> 869.618,62.5,6,8', ver: '> v1.17.1 (14 Aug 2026)', advert: '> OK - Advert sent', reboot: '> OK', filter: 'on; rules 0/32; chans 1/32; ratelimit advert 0h; cache 0/512; limiter 0; aborted 0', 'filter chan': '0:Public:11', 'filter key': 'keys 0/16; priv off', 'clock sync': '> OK - clock set: 19:20 - 23/11/2026 UTC', clock: (() => { const d = new Date(Date.now() + (window.__rptSkew || 0) * 1000); return `> ${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')} - ${d.getUTCDate()}/${d.getUTCMonth() + 1}/${d.getUTCFullYear()} UTC`; })() }[cmdTxt] || (cmdTxt.startsWith('set name ') ? '> OK' : '> ??: ' + cmdTxt); window.__cliLog = (window.__cliLog || []).concat([cmdTxt]); if (cmdTxt === 'clock sync') window.__rptSkew = 0;
+          setTimeout(() => { queue.push([16, 30, 0, 0, ...pre, 0, 1, ...le32(now()), ...enc.encode(ans)]); if (!window.__noPush) emit && emit(Uint8Array.from([0x83])); }, window.__cliDelay || 600); break; }
       { const ack = [0xde, 0xad, 0xbe, b[2] + 1]; out([6, 0, ...ack, ...le32(5000)]); if (b[2] >= 1 && !window.__dmNoAck) setTimeout(() => emit && emit(Uint8Array.from([0x82, ...ack, ...le32(2300)])), 400); window.__dmAttempts = b[2] + 1; window.__dmSends = (window.__dmSends || 0) + 1; break; }
       default: out([1, 1]);
     }
+  }
+  // atrapa ustawień repeatera (CLI MeshCore v1.18)
+  const RC = window.__rptCfgState = { name: 'Skrzyczne RPT', lat: '49.6849', lon: '19.0302', 'owner.info': 'SP9PAW', radio: '869.618,62.5,6,8', tx: '22', af: '1.0', repeat: 'on', 'flood.max': '64', 'loop.detect': 'minimal',
+    'advert.interval': '120', 'flood.advert.interval': '12', 'flood.max.advert': '8', 'guest.password': 'gosc', 'allow.read.only': 'on', powersaving: 'off', gps: 'off',
+    'pwrmgt.bootreason': 'Reset: Power on; Shutdown: None', 'pwrmgt.bootmv': '3920 mV', 'public.key': 'e40d7c02a3f19b5512c0ffee00112233445566778899aabbccddeeff00112233', cad: 'off', 'radio.rxgain': 'on', 'int.thresh': '14', rxdelay: '0.0', txdelay: '0.5', 'direct.txdelay': '0.3', 'agc.reset.interval': '0',
+    regions: [{ n: 'Slask', p: '*', f: 1 }, { n: 'Beskidy', p: 'Slask', f: 1 }], home: 'Slask' };
+  function rptCfg(c) {
+    if (!window.__rptCfg) return null;
+    let m;
+    if ((m = /^get (.+)$/.exec(c)) && m[1] in RC && m[1] !== 'regions') return '> ' + RC[m[1]];
+    if (c === 'powersaving') return RC.powersaving;
+    if (c === 'gps') return RC.gps === 'on' ? 'on, active, fix, 7 sats' : 'off';
+    if ((m = /^powersaving (on|off)$/.exec(c))) { RC.powersaving = m[1]; return m[1] === 'on' ? 'on - Immediate effect' : 'off'; }
+    if ((m = /^gps (on|off)$/.exec(c))) { RC.gps = m[1]; return 'ok'; }
+    if (c === 'gps setloc') { RC.lat = '49.68510'; RC.lon = '19.02990'; return 'ok'; }
+    if ((m = /^set radio (.+)$/.exec(c))) { RC.radio = m[1]; return 'OK - reboot to apply'; }
+    if ((m = /^set (\S+) (.*)$/.exec(c))) { if (m[1] === 'tx' && +m[2] > 30) return 'Error'; if (m[1] === 'prv.key') return 'OK, reboot to apply! New pubkey: 0011'; RC[m[1]] = m[2]; return m[1] === 'repeat' ? `OK - repeat is now ${m[2].toUpperCase()}` : 'OK'; }
+    if ((m = /^password (.+)$/.exec(c))) { RC.__pass = m[1]; return 'password now: ' + m[1]; }
+    if (c === 'region') { const lines = ['* F']; const walk = (p, d) => RC.regions.filter((r) => r.p === p).forEach((r) => { lines.push(' '.repeat(d) + r.n + (RC.home === r.n ? '^' : '') + (r.f ? ' F' : '')); walk(r.n, d + 1); }); walk('*', 1); return lines.join('\n'); }
+    if ((m = /^region put (\S+)/.exec(c))) { RC.regions.push({ n: m[1], p: '*', f: 1 }); return 'OK - (flood allowed)'; }
+    if ((m = /^region remove (\S+)/.exec(c))) { RC.regions = RC.regions.filter((r) => r.n !== m[1]); return 'OK'; }
+    if ((m = /^region home (\S+)/.exec(c))) { RC.home = m[1]; return ' home is now ' + m[1]; }
+    if (c === 'region save') return 'OK';
+    if (c === 'clear stats') return '(OK - stats reset)';
+    if (c.startsWith('tempradio ')) return 'OK - temp params for ' + c.split(',').pop() + ' mins';
+    return null;
   }
   window.__MS_MOCK_BLE = {
     scan(cb) { setTimeout(() => cb({ id: 'AA:BB:CC:01', name: 'MeshCore-Pawlo_Bielsko', rssi: -58 }), 200); setTimeout(() => cb({ id: 'AA:BB:CC:02', name: 'MeshCore-Tracker2', rssi: -81 }), 400); },

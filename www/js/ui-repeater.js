@@ -5,6 +5,7 @@ import { rpt, sess, myList, addMine, removeMine, savedPassword, login, status, t
 import { secureNative } from './secrets.js';
 import { $, esc, nf, ago, uptime, plural, store, battPct } from './util.js';
 import { openRptFw, testFeatures } from './ui-rptfw.js';
+import { openRptSet } from './ui-rptset.js';
 
 let go = () => {}, toast = alert, current = () => '';
 export function initRepeaterUi(o) { ({ go, toast, current } = o); }
@@ -52,7 +53,7 @@ export async function openRepeater(key) {
   if (!s.loggedIn && $('rpPass').value && R.connected) doLogin(true); // zapisane hasło — logujemy od razu
 }
 
-const ACTS = [['status', 'Odśwież status'], ['tel', 'Telemetria'], ['nb', 'Sąsiedzi'], ['flt', 'Filtr pakietów'], ['advert', 'Wyślij advert'], ['clock', 'Synchronizuj zegar'], ['name', 'Zmień nazwę'], ['path', 'Resetuj ścieżkę'], ['reboot', 'Restart']];
+const ACTS = [['status', 'Odśwież status'], ['tel', 'Telemetria'], ['nb', 'Sąsiedzi'], ['flt', 'Filtr pakietów'], ['advert', 'Wyślij advert'], ['clock', 'Synchronizuj zegar'], ['set', 'Ustawienia'], ['path', 'Resetuj ścieżkę'], ['reboot', 'Restart']];
 const QUICK = ['get radio', 'get name', 'get tx', 'get af', 'get repeat', 'get flood.max', 'ver', 'clock', 'neighbors'];
 $('rpQuick').innerHTML = QUICK.map((q) => `<button data-q="${q}">${q}</button>`).join('');
 
@@ -76,7 +77,7 @@ export function renderRepeater() {
     : [['Status', s.loggedIn ? (busy === 'status' ? 'pobieram…' : '—') : 'zaloguj się']];
   $('rpTiles').innerHTML = tiles.map(([k, v]) => `<div class="det"><span>${k}</span><b>${esc(v)}</b></div>`).join('') + (s.statusAt ? `<div class="det"><span>Odczyt</span><b>${hhmm(s.statusAt)}</b></div>` : '');
   const acts = testFeatures() ? [...ACTS.slice(0, -1), ['fw', 'Aktualizuj firmware'], ACTS[ACTS.length - 1]] : ACTS;
-  $('rpActs').innerHTML = acts.map(([k, l]) => `<button class="btn${k === 'reboot' ? ' warnbtn' : ''}" data-ra="${k}" ${(!s.loggedIn && k !== 'path') || ((k === 'clock' || k === 'name' || k === 'fw') && !s.admin) || busy || !R.connected ? 'disabled' : ''}>${busy === k ? 'Czekam…' : l}</button>`).join('');
+  $('rpActs').innerHTML = acts.map(([k, l]) => `<button class="btn${k === 'reboot' ? ' warnbtn' : ''}" data-ra="${k}" ${(!s.loggedIn && k !== 'path') || ((k === 'clock' || k === 'set' || k === 'fw') && !s.admin) || busy || !R.connected ? 'disabled' : ''}>${busy === k ? 'Czekam…' : l}</button>`).join('');
   const nb = s.neighbours;
   $('rpNbCard').hidden = !nb;
   if (nb) {
@@ -209,20 +210,9 @@ async function doLogin(auto) {
 }
 $('rpLoginBtn').addEventListener('click', () => doLogin(false));
 
-/* zmiana nazwy repeatera: „set name” przez zdalne CLI (wymaga admina), potem advert, żeby sieć poznała nową nazwę */
-async function renameRepeater() {
-  const c = contact(pk), cur = c ? c.name : '';
-  const name = (prompt('Nowa nazwa repeatera (do 31 znaków):', cur) || '').trim();
-  if (!name || name === cur) return false;
-  if (new TextEncoder().encode(name).length > 31) throw new Error('nazwa jest za długa (najwyżej 31 bajtów)');
-  const r = await cliAsk(pk, 'set name ' + name);
-  if (!/ok/i.test(r || '')) throw new Error('repeater nie potwierdził zmiany nazwy' + (r ? `: ${r}` : ''));
-  if (c) c.name = name;
-  await cli(pk, 'advert');
-  return true;
-}
 async function act(k) {
   if (k === 'fw') return openRptFw(pk);
+  if (k === 'set') return openRptSet(pk);
   if (k === 'reboot' && !confirm('Uruchomić repeater ponownie? Przez chwilę nie będzie przekazywał pakietów.')) return;
   busy = k; renderRepeater();
   try {
@@ -233,7 +223,6 @@ async function act(k) {
     if (k === 'flt') await loadFilter();
     if (k === 'advert') { await cli(pk, 'advert'); toast('Wysłano polecenie advert'); }
     if (k === 'clock') await syncClock(pk);
-    if (k === 'name') { if (await renameRepeater()) toast('Nazwa zmieniona — repeater wysłał advert z nową nazwą'); }
     if (k === 'reboot') { await cli(pk, 'reboot'); toast('Wysłano polecenie restartu'); }
     if (fixedPath(pk)) sess(pk).pathFail = false;
   } catch (e) { if (!pathFailed(e)) toast(e.message); }

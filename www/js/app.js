@@ -11,6 +11,7 @@ import { initExtraUi, closeSheets, openSheet as openAnySheet } from './ui-extra.
 import { initToolsUi, renderNarzedzia, renderDiscovery, renderTrace, renderWidmo, renderUstNarz } from './ui-tools.js';
 import { initRepeaterUi, renderRepeatery, renderRepeater } from './ui-repeater.js';
 import { initRptFw, renderRptFw, testFeatures } from './ui-rptfw.js';
+import { initRptSet, renderRptSet } from './ui-rptset.js';
 import { initMapperUi, renderMapper, leaveMapper } from './ui-mapper.js';
 import { mapperTab } from './watch.js';
 import { initMapStat } from './ui-mapstat.js';
@@ -38,7 +39,7 @@ import { initMapCfg, renderUstMapper } from './ui-mapcfg.js';
 import { initWyglad, renderWyglad, wallName } from './ui-wyglad.js';
 import { initWifiUi, renderPairWifi, renderUstWifi, wifiShort } from './ui-wifi.js';
 
-export const VERSION = '0.51.4';
+export const VERSION = '0.52.0';
 
 /* ---------- ikony (jedna ścieżka SVG każda) ---------- */
 const I = {
@@ -160,6 +161,7 @@ function show(name, push = true) {
   if (name === 'repeatery') renderRepeatery();
   if (name === 'repeater') renderRepeater();
   if (name === 'rptfw') renderRptFw();
+  if (name === 'rptset') renderRptSet();
   if (name === 'fwradio') enterFwRadio();
   if (name === 'mapper') { renderMapper(); setTimeout(checkOnMapper, 600); } else leaveMapper();
   mapperTab(['mapper', 'ustmapper', 'rstat'].includes(name));
@@ -195,6 +197,7 @@ document.addEventListener('click', (e) => {
 initWyglad({ toast: (m) => toast(m) });
 initSignal();
 initMapCfg({ toast: (m) => toast(m), open: openAnySheet, close: closeSheets, current: () => current });
+initRptSet({ go: show, toast: (m) => toast(m), current: () => current, open: openAnySheet, close: closeSheets });
 initRadioMore({ go: show, toast: (m) => toast(m), current: () => current, open: openAnySheet, close: closeSheets });
 radio.on('otherapp', () => toast('Z tym radiem rozmawia też inna aplikacja — odpowiedzi mogą się mieszać'));
 initORadiu({ go: show, toast: (m) => toast(m), current: () => current, advert: () => openSheet(), preset: (x) => presetName(x), loc: () => locShort(), region: () => regionShort(), loadRegion: () => loadRegion() });
