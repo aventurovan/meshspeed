@@ -502,6 +502,10 @@ radio.on('ready', async () => {
   setTimeout(syncMessages, 8000); // drugi przebieg — gdy radio było zajęte zaraz po połączeniu
 });
 ble.on('state', (s) => { if (s !== 'on') for (const [k, w] of acks) { acks.delete(k); w.res(null); } });
+/* w tle (ponowne połączenie przy uśpionej aplikacji): wiadomości od razu po powitaniu — kanały z poprzedniego połączenia z tym radiem */
+radio.on('greeted', () => { if (document.hidden && C.channels.size) syncMessages(); });
+/* powrót do aplikacji: dociągnij to, co mogło umknąć, gdy system wstrzymał aplikację */
+document.addEventListener('visibilitychange', () => { if (!document.hidden && R.connected && R.contactsOk) syncMessages(); });
 export { syncMessages };
 
 /* ---------- reakcje (wysyłane jako zwykła wiadomość „@[nadawca] emoji”, przypięte lokalnie do wiadomości) ---------- */

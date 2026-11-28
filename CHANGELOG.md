@@ -1,5 +1,10 @@
 # MeshSpeed — historia zmian
 
+## 0.51.4
+- iPhone: po utracie połączenia z radiem (telefon poza zasięgiem) aplikacja po dwóch szybkich próbach zostawia w systemie oczekujące połączenie — iOS sam łączy się z radiem, gdy telefon wróci w zasięg, i budzi aplikację także w tle. Wcześniej ponawianie stało, dopóki aplikacja była w tle.
+- Po ponownym połączeniu w tle wiadomości są pobierane od razu po powitaniu radia, przed pełną listą kontaktów.
+- Powrót do aplikacji: przy zerwanym połączeniu łączy od razu (bez czekania na odliczanie) i dociąga wiadomości.
+
 ## 0.51.3
 - Wiadomości, które czekały w radiu, gdy aplikacja była rozłączona, mają po pobraniu swoją godzinę z pakietu (zegar nadawcy), a nie godzinę synchronizacji, i trafiają na właściwe miejsce w rozmowie. Wiadomości odbierane przy połączeniu — jak dotąd godzina odbioru.
 

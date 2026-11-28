@@ -224,6 +224,7 @@ async function handshake() {
   if (!R.connected) return;
   if (!okQ && !okA) { linkProblem('cisza'); return; } // bez powitania reszta nie ma sensu — nie udajemy, że radio działa
   await quiet(() => ask(cmd.setTime(), [RESP.OK, RESP.ERR], 3000)); // radio bez GPS dostaje czas z telefonu
+  radio.emit('greeted'); // w tle: wiadomości najpierw, zanim system znów uśpi aplikację (pełna lista kontaktów potrwa)
   await refreshStatus();
   await quiet(() => ask(cmd.customVars(), [RESP.CUSTOM_VARS, RESP.ERR, RESP.DISABLED], 3000));
   syncing = true;

@@ -84,11 +84,32 @@ function onDrop() {
   reconnect(0);
 }
 
-async function reconnect(n) {
-  if (userClosed || ble.state === 'on') return;
-  try { await open(ble.device); log('Połączenie z radiem przywrócone'); }
-  catch { setTimeout(() => reconnect(n + 1), Math.min(15000, 1000 * 2 ** n)); }
+/* Ponowne łączenie. iOS: po dwóch szybkich próbach — połączenie oczekujące bez limitu czasu: system sam je kończy,
+   gdy radio wróci w zasięg, i budzi aplikację także w tle (bluetooth-central). Timery JS w tle stoją, więc bez setTimeout. */
+let gen = 0, pending = false;
+const PENDING_MS = 6 * 3600e3;
+async function reconnect(n, g = gen) {
+  if (g !== gen || userClosed || ble.state === 'on') return;
+  const dev = ble.device;
+  const long = PLATFORM === 'ios' && ble.native && !MOCK() && !(dev && dev.tcp) && n >= 2;
+  try {
+    pending = long;
+    await open(dev, long ? PENDING_MS : 0);
+    pending = false;
+    if (g !== gen) return;
+    log('Połączenie z radiem przywrócone');
+  } catch {
+    pending = false;
+    if (g !== gen || userClosed || ble.state === 'on') return;
+    if (long) { await sleep(3000); reconnect(n + 1, g); return; }
+    setTimeout(() => reconnect(n + 1, g), Math.min(15000, 1000 * 2 ** n));
+  }
 }
+/* powrót do aplikacji: nie czekamy na kolejny krok odliczania — próbujemy od razu */
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden || ble.state !== 'reconnecting' || pending || userClosed) return;
+  gen++; reconnect(0, gen);
+});
 
 /* iOS łączy się tylko z urządzeniem znanym w tej sesji: najpierw pytamy system o zapamiętane radio (getDevices),
    a gdy go nie zna — krótko skanujemy, aż radio się pokaże */
@@ -103,11 +124,11 @@ async function makeKnown(dev) {
   });
 }
 
-async function openNative(dev) {
+async function openNative(dev, timeout = 0) {
   await init();
   await makeKnown(dev);
   for (let attempt = 1; ; attempt++) {
-    await Ble.connect(dev.id, onDrop, { timeout: 15000 });
+    await Ble.connect(dev.id, onDrop, { timeout: timeout || 15000 });
     let mtu = 0;
     try { mtu = await Ble.getMtu(dev.id); } catch { /* iOS */ }
     if (!mtu || mtu >= 100 || attempt >= 3) {
@@ -174,10 +195,10 @@ async function openTcp(dev) {
   tcpGen = r && r.gen != null ? r.gen : 0;
 }
 
-async function open(dev) {
+async function open(dev, timeout = 0) {
   if (dev && dev.tcp) await openTcp(dev);
   else if (MOCK()) await MOCK().connect(dev, (f) => ble.emit('frame', f), onDrop);
-  else if (ble.native) await openNative(dev);
+  else if (ble.native) await openNative(dev, timeout);
   else await openWeb(dev);
   wq = Promise.resolve();
   setState('on');
@@ -185,6 +206,9 @@ async function open(dev) {
 
 /* połącz z radiem z listy (aplikacja) albo z okna wyboru (przeglądarka) */
 export async function connect(dev, mode = 'radio') {
+  gen++;
+  const old = ble.device;
+  if (ble.state === 'reconnecting' && old && ble.native && !old.tcp && !MOCK()) { try { await Ble.disconnect(old.id); } catch { /* nic */ } } // anuluj oczekujące łączenie
   userClosed = false;
   ble.mode = mode;
   await stopScan();
@@ -202,6 +226,7 @@ export async function connect(dev, mode = 'radio') {
 }
 
 export async function disconnect() {
+  gen++;
   userClosed = true;
   const dev = ble.device;
   setState('off');

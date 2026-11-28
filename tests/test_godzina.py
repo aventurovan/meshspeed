@@ -23,6 +23,19 @@ try:
         pg.evaluate("window.__queueChannelIdx(0, 'Teraz: na żywo', 7200)"); pg.wait_for_timeout(2500)
         m = pg.evaluate(MSGS); live = [x for x in m['Public'] if x[0] == 'na żywo']
         ok('wiadomość na żywo: godzina odbioru', live and live[0][1] < 10, live)
+        # telefon odchodzi od radia: połączenie zerwane, wiadomości czekają w radiu
+        pg.evaluate("window.__away = true; window.__MS_MOCK_BLE.kill()"); pg.wait_for_timeout(5000)
+        ok('rozłączenie: aplikacja próbuje się łączyć', pg.evaluate("window.__tries") >= 2, pg.evaluate("window.__tries"))
+        pg.evaluate("window.__queuePublic(2, 'Wieczorny')")
+        pg.wait_for_timeout(500)
+        # powrót do radia i do aplikacji — łączy od razu, nie czeka na odliczanie
+        n0 = pg.evaluate("window.__cmds.filter(c => c.startsWith('1:')).length")
+        pg.evaluate("window.__away = false; document.dispatchEvent(new Event('visibilitychange'))"); pg.wait_for_timeout(1200)
+        ok('powrót do aplikacji: łączy od razu', pg.evaluate("window.__cmds.filter(c => c.startsWith('1:')).length") > n0)
+        pg.wait_for_timeout(6000)
+        m = pg.evaluate(MSGS); w = [x for x in m['Public'] if x[0].startswith('wiadomość') and x[1] < 3700 and x[1] > 3500]
+        ok('po ponownym połączeniu: zaległe pobrane, z godziną z pakietu', len(w) == 5, [x[:2] for x in m['Public']])
+        ok('pasek „Utracono połączenie” zniknął', not pg.is_visible('#connBanner .bh') or 'Utracono' not in pg.inner_text('#connBanner'))
         br.close()
 finally:
     srv.terminate()

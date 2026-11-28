@@ -153,6 +153,7 @@
   window.__MS_MOCK_BLE = {
     scan(cb) { setTimeout(() => cb({ id: 'AA:BB:CC:01', name: 'MeshCore-Pawlo_Bielsko', rssi: -58 }), 200); setTimeout(() => cb({ id: 'AA:BB:CC:02', name: 'MeshCore-Tracker2', rssi: -81 }), 400); },
     async connect(dev, onFrame, onDrop) {
+      if (window.__away) { window.__tries = (window.__tries || 0) + 1; throw new Error('radio poza zasięgiem'); }
       emit = onFrame; drop = onDrop; devId = dev && dev.id;
       if (devId === 'AA:BB:CC:02') return; // tracker: bez ruchu companiona
       timers.push(setTimeout(() => emit && emit(Uint8Array.from([0x88, 35, -61 & 255, ...advertPacket(contacts[0], 0, [])])), 1500));
