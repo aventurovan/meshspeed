@@ -19,11 +19,17 @@ try:
         pg.fill('#rlSearch', 'Skrzy'); pg.click('#rlAdd [data-rp] >> nth=0'); pg.wait_for_timeout(300)
         pg.fill('#rpPass', 'admin'); pg.click('#rpLoginBtn'); pg.wait_for_timeout(2500)
         ok('przycisk „Ustawienia” dla admina', pg.locator('[data-ra=set]').is_enabled())
-        pg.click('[data-ra=set]'); pg.wait_for_selector('#scr-rptset:not([hidden])')
-        pg.wait_for_function("!document.querySelector('.rs-load') && document.querySelector('.rs-chip')", timeout=90000)
+        pg.evaluate("window.__cliLog = []"); pg.click('[data-ra=set]'); pg.wait_for_selector('#scr-rptset:not([hidden])')
+        pg.wait_for_timeout(300); pg.wait_for_function("!document.querySelector('.rs-when.busy')", timeout=60000)
+        ok('po wejściu czytane tylko Podstawowe i Radio', sorted(pg.evaluate("window.__cliLog")) == sorted(['get name', 'get lat', 'get lon', 'get owner.info', 'get radio', 'get tx', 'get af']), pg.evaluate("window.__cliLog"))
+        ok('pozostałe sekcje zwinięte', pg.locator('[data-rso]').count() == 9 and 'nie odczytano' in pg.inner_text('[data-rso=fwd]'))
+        pg.screenshot(path=S + 'rs0.png', full_page=True)
+        for sec in ['fwd', 'adv', 'reg', 'rx']:
+            pg.click(f'[data-rso={sec}]'); pg.wait_for_timeout(200); pg.wait_for_function("!document.querySelector('.rs-when.busy')", timeout=60000)
         t = pg.inner_text('#rsetBody').replace('\n', ' | ')
         ok('odczyt: nazwa, lokalizacja, radio, moc', 'Skrzyczne RPT' in t and '49.6849, 19.0302' in t and '869.618 MHz' in t and '62.5 kHz · SF6 · 4/8' in t and '22 dBm' in t, t[:300])
         ok('odczyt: adverty, dostęp, odbiornik', 'co 120 min' in t and 'co 12 h' in t and '14 dB' in t and 'Opóźnienie TX flood' in t, t[300:700])
+        ok('rozwinięta sekcja: czas odczytu', 'PRZEKAZYWANIE' in t and 'przed chwilą' in t)
         ok('regiony z repeatera, domowy wyróżniony', pg.locator('.rs-chip.on').inner_text() == 'Slask' and pg.locator('.rs-chip').count() == 3)
         ok('wykrywanie pętli: minimal', pg.locator('[data-rsg=loop].on').inner_text() == 'minimal')
         pg.screenshot(path=S + 'rs1.png', full_page=True)
@@ -59,6 +65,7 @@ try:
         pg.wait_for_function("window.__rptCfgState.lon === '19.05' && !document.getElementById('rsReload').disabled", timeout=15000)
         ok('lokalizacja zapisana (przecinek też działa)', RC(pg, 'lat') == '49.7')
         # hasło admina
+        pg.click('[data-rso=acc]'); pg.wait_for_timeout(200); pg.wait_for_function("!document.querySelector('.rs-when.busy')", timeout=60000)
         pg.click('[data-rse=pass]'); pg.fill('#rsIn', 'nowe123'); pg.click('#rsEdGo'); pg.wait_for_function("window.__rptCfgState.__pass === 'nowe123' && !document.getElementById('rsReload').disabled", timeout=15000)
         ok('hasło admina zmienione', True)
         # region: dodaj
@@ -66,10 +73,12 @@ try:
         pg.wait_for_function("document.querySelectorAll('.rs-chip').length === 4", timeout=15000)
         ok('region dodany i zapisany', 'region save' in pg.evaluate("window.__cliLog"))
         # GPS włączony → lokalizacja z GPS
+        pg.click('[data-rso=pwr]'); pg.wait_for_timeout(200); pg.wait_for_function("!document.querySelector('.rs-when.busy')", timeout=60000)
         pg.click('[data-rst=gps]'); pg.click('#rsSave'); pg.wait_for_selector('[data-rsa=gpsloc]', timeout=15000)
         pg.click('[data-rsa=gpsloc]'); pg.wait_for_function("document.getElementById('rsetBody').innerText.includes('49.6851')", timeout=15000)
         ok('GPS: lokalizacja z GPS', True)
         # tymczasowe radio
+        pg.click('[data-rso=temp]'); pg.click('[data-rso=key]'); pg.wait_for_timeout(200)
         pg.evaluate("window.__cliLog = []"); pg.click('[data-rsa=temp]'); pg.wait_for_timeout(1500)
         ok('tymczasowe radio', pg.evaluate("window.__cliLog") == ['tempradio 869.618,62.5,8,8,30'], pg.evaluate("window.__cliLog"))
         # klucz: zły format
@@ -91,10 +100,16 @@ try:
           const out = [await a, await b]; window.__cliDelayFor = null; return out; })()""")
         ok('spóźniona odpowiedź nie trafia do następnego pytania', r[0] == 'timeout' and 'v1.' in r[1], r)
         # nieobsługiwane pole znika
-        pg.evaluate("window.__mockCli = { 'get radio.rxgain': 'Error: unsupported' }"); pg.click('#rsReload')
-        pg.wait_for_function("!document.querySelector('.rs-load') && document.querySelector('.rs-chip')", timeout=90000)
+        pg.evaluate("window.__mockCli = { 'get radio.rxgain': 'Error: unsupported' }"); pg.click('[data-rsl=rx]')
+        pg.wait_for_timeout(300); pg.wait_for_function("!document.querySelector('.rs-when.busy')", timeout=60000)
         ok('nieobsługiwane ustawienie ukryte', 'Wzmocnienie RX' not in pg.inner_text('#rsetBody'))
         pg.screenshot(path=S + 'rs4.png', full_page=True)
+        # zapamiętane: ponowne wejście pokazuje od razu wartości i rozwinięte sekcje
+        pg.click('#scr-rptset [data-go=back]'); pg.wait_for_timeout(300); pg.evaluate("window.__cliLog = []")
+        pg.evaluate("(async () => { const m = await import('./js/repeater.js'); for (const s of m.S.values()) delete s.set; })()")
+        pg.click('[data-ra=set]'); pg.wait_for_timeout(150)
+        t = pg.inner_text('#rsetBody')
+        ok('ponowne wejście: wartości z telefonu od razu, sekcje rozwinięte', 'Skrzyczne SF6' in t and 'PRZEKAZYWANIE' in t and 'ODBIORNIK' in t and 'get cad' not in pg.evaluate("window.__cliLog"), pg.evaluate("window.__cliLog"))
         br.close()
 finally:
     srv.terminate()

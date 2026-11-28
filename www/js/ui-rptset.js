@@ -4,7 +4,7 @@
 import { R } from './radio.js';
 import { sess, cli, cliAsk } from './repeater.js';
 import { phoneFix } from './mapper.js';
-import { $, esc, nf } from './util.js';
+import { $, esc, nf, ago, store } from './util.js';
 import { saveFile } from './savefile.js';
 
 let go = () => {}, toast = alert, current = () => '', open = () => {}, close = () => {};
@@ -49,57 +49,77 @@ const F = {
   agc: { label: 'Reset AGC', get: 'get agc.reset.interval', parse: num, set: (v) => `set agc.reset.interval ${v}`, show: (v) => (v ? `co ${v} s` : 'wył.'), edit: 'num', min: 0, max: 1020, unit: 's', step: 4 },
 };
 const SECTIONS = [
-  ['PODSTAWOWE', ['name', 'loc', 'owner']],
-  ['RADIO', ['radio', 'tx', 'af']],
-  ['PRZEKAZYWANIE', ['repeat', 'fmax', 'loop']],
-  ['ADVERTY', ['adv', 'fadv', 'fmaxadv']],
-  ['DOSTĘP', ['pass', 'guest', 'ro']],
-  ['REGION', []],
-  ['ZASILANIE I GPS', ['psave', 'gps', 'boot']],
-  ['SERWIS', ['pub']],
-  ['ODBIORNIK', ['cad', 'rxgain', 'ithr', 'rxd', 'txd', 'dtxd', 'agc']],
-  ['TYMCZASOWE RADIO', []],
-  ['KLUCZ PRYWATNY', []],
+  ['base', 'PODSTAWOWE', 'Podstawowe', ['name', 'loc', 'owner']],
+  ['radio', 'RADIO', 'Radio', ['radio', 'tx', 'af']],
+  ['fwd', 'PRZEKAZYWANIE', 'Przekazywanie', ['repeat', 'fmax', 'loop']],
+  ['adv', 'ADVERTY', 'Adverty', ['adv', 'fadv', 'fmaxadv']],
+  ['acc', 'DOSTĘP', 'Dostęp', ['pass', 'guest', 'ro']],
+  ['reg', 'REGION', 'Region', []],
+  ['pwr', 'ZASILANIE I GPS', 'Zasilanie i GPS', ['psave', 'gps', 'boot']],
+  ['svc', 'SERWIS', 'Serwis', ['pub']],
+  ['rx', 'ODBIORNIK', 'Odbiornik', ['cad', 'rxgain', 'ithr', 'rxd', 'txd', 'dtxd', 'agc']],
+  ['temp', 'TYMCZASOWE RADIO', 'Tymczasowe radio', []],
+  ['key', 'KLUCZ PRYWATNY', 'Klucz prywatny', []],
 ];
-const ORDER = SECTIONS.flatMap(([, ks]) => ks).filter((k) => !F[k].noget);
+const FIXED = ['base', 'radio']; // zawsze rozwinięte i czytane przy wejściu
+const SEC = Object.fromEntries(SECTIONS.map(([id, , , ks]) => [id, ks]));
+const reads = (id) => SEC[id].filter((k) => !F[k].noget);
+const readable = (id) => reads(id).length > 0 || id === 'reg';
 
-let pk = null, S = null, loading = false, saving = false, edit = null, gen = 0;
+let pk = null, S = null, saving = false, edit = null;
+/* stan ustawień repeatera: wartości i czasy odczytu sekcji zapisane na telefonie (bez zmian czekających na zapis) */
 const st = () => {
   const s = sess(pk);
-  if (!s.set) s.set = { v: {}, miss: {}, err: {}, pend: {}, regions: null, temp: { f: 869.618, bw: '62.5', sf: 8, cr: 8, min: 30 }, at: 0 };
+  if (!s.set) {
+    const c = (store.get('rptSet', {}) || {})[pk] || {};
+    s.set = { v: c.v || {}, miss: c.miss || {}, err: {}, pend: {}, regions: c.regions ?? null, secAt: c.secAt || {}, open: c.open || [], busy: {}, temp: c.temp || { f: 869.618, bw: '62.5', sf: 8, cr: 8, min: 30 } };
+  }
   return s.set;
 };
+function persist(P = pk, X = S) {
+  const all = store.get('rptSet', {}) || {};
+  all[P] = { v: { ...X.v, pass: undefined }, miss: X.miss, regions: X.regions, secAt: X.secAt, open: X.open, temp: X.temp };
+  store.set('rptSet', all);
+}
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const val = (k) => (k in S.pend ? S.pend[k] : S.v[k]);
+const isOpen = (id) => FIXED.includes(id) || S.open.includes(id);
 
 export function openRptSet(key) {
   pk = key; S = st();
   go('rptset');
   render();
-  if (!S.at && !loading) load();
+  for (const id of FIXED) loadSec(id);
+  for (const id of S.open) if (!S.secAt[id] && readable(id)) loadSec(id);
 }
 export const renderRptSet = () => { if (pk) { S = st(); render(); } };
 
-/* ---------- odczyt ---------- */
-async function load(keys = ORDER) {
-  const my = ++gen; loading = true; render();
-  for (const k of keys) {
-    if (my !== gen || current() !== 'rptset') break;
+/* ---------- odczyt: sekcja po sekcji (polecenia do repeatera i tak idą po kolei) ---------- */
+async function loadSec(id) {
+  const S = st(), P = pk;
+  if (S.busy[id] || !readable(id)) return;
+  const ks = reads(id), b = (S.busy[id] = { done: 0, total: ks.length + (id === 'reg' ? 1 : 0) });
+  let got = 0;
+  if (P === pk) render();
+  for (const k of ks) {
     const f = F[k];
     try {
       const gets = Array.isArray(f.get) ? f.get : [f.get];
       const rs = [];
-      for (const g of gets) rs.push(await cliAsk(pk, g, 15000));
+      for (const g of gets) rs.push(await cliAsk(P, g, 15000));
       if (bad(rs[0])) { S.miss[k] = true; delete S.v[k]; }
       else { S.v[k] = f.parse(...rs); delete S.miss[k]; delete S.err[k]; }
+      got++;
     } catch (e) { S.err[k] = e.message; }
-    render();
+    b.done++; if (P === pk) render();
   }
-  if (my === gen && keys === ORDER) {
-    try { const r = await cliAsk(pk, 'region', 15000); S.regions = bad(r) ? false : parseRegions(r); } catch { /* zostaje stara lista */ }
-    S.at = Date.now();
+  if (id === 'reg') {
+    try { const r = await cliAsk(P, 'region', 15000); S.regions = bad(r) ? false : parseRegions(r); got++; } catch { /* zostaje stara lista */ }
+    b.done++;
   }
-  if (my === gen) { loading = false; render(); }
+  delete S.busy[id];
+  if (got) S.secAt[id] = Date.now();
+  persist(P, S); if (P === pk) render();
 }
 function parseRegions(r) {
   const out = [];
@@ -128,7 +148,7 @@ async function save() {
     } catch (e) { fail.push(`${f.label}: ${e.message}`); }
     render();
   }
-  saving = false;
+  saving = false; persist();
   if (done.includes('name') || done.includes('loc')) {
     const c = R.contacts.get(pk); if (c && done.includes('name')) c.name = S.v.name;
     try { await cli(pk, 'advert'); } catch { /* bez advertu */ }
@@ -150,7 +170,7 @@ async function regionOp(cmd) {
   const r = await run(cmd, '', (x) => /^\s*>?\s*ok/i.test(x || '') || /home is now|default scope is now/i.test(x || ''));
   if (r == null) return;
   await run('region save', 'Region zapisany');
-  try { S.regions = parseRegions(await cliAsk(pk, 'region', 15000)); } catch { /* nic */ }
+  try { S.regions = parseRegions(await cliAsk(pk, 'region', 15000)); S.secAt.reg = Date.now(); persist(); } catch { /* nic */ }
   render();
 }
 
@@ -173,31 +193,35 @@ function row(k, last) {
   const click = f.edit !== 'none' && has && !saving;
   return `<${click ? 'button' : 'div'} class="${cls}${click ? ' row-btn' : ''}" ${click ? `data-rse="${k}"` : ''}><span class="k">${f.label}</span><span class="v">${esc(txt)}</span>${click && f.edit !== 'copy' ? CH : ''}</${click ? 'button' : 'div'}>`;
 }
+const REF = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>';
+function secBody(id) {
+  if (id === 'reg') {
+    if (S.regions === false) return '<div class="card rows"><div class="r"><span class="k muted">Ten firmware nie ma regionów</span></div></div>';
+    return `<div class="card rs-reg">${(S.regions || []).map((r) => `<button class="rs-chip${r.home ? ' on' : ''}" data-rsr="${esc(r.name)}" ${saving ? 'disabled' : ''}>${esc(r.name)}</button>`).join('')}${S.regions ? `<button class="rs-chip rs-add" data-rsa="regadd" ${saving ? 'disabled' : ''}>+ Dodaj</button>` : '<span class="muted small">…</span>'}</div>`;
+  }
+  if (id === 'temp') {
+    const tr = S.temp;
+    return `<div class="card rows"><button class="r rs-r row-btn" data-rse="temp"><span class="k">Częstotliwość</span><span class="v">${tr.f.toFixed(3)} MHz</span>${CH}</button><button class="r rs-r row-btn" data-rse="temp"><span class="k">BW · SF · CR</span><span class="v">${tr.bw} kHz · SF${tr.sf} · 4/${tr.cr}</span>${CH}</button><button class="r rs-r row-btn" data-rse="tempmin"><span class="k">Czas</span><span class="v">${tr.min} min</span>${CH}</button><button class="r rs-r row-btn rs-act" data-rsa="temp" ${saving ? 'disabled' : ''}><span class="k" style="color:var(--accent)">Przełącz tymczasowo</span></button></div>`;
+  }
+  if (id === 'key') return `<div class="card rows"><button class="r rs-r row-btn rs-act" data-rsa="export" ${saving ? 'disabled' : ''}><span class="k">Eksportuj klucz</span></button><button class="r rs-r row-btn rs-act" data-rsa="key" ${saving ? 'disabled' : ''}><span class="k" style="color:var(--bad)">Importuj klucz</span></button></div>`;
+  const rows = SEC[id].map((k) => row(k)).join('');
+  return `<div class="card rows">${rows}${id === 'svc' ? `<button class="r rs-r row-btn rs-act" data-rsa="clear" ${saving ? 'disabled' : ''}><span class="k">Wyczyść statystyki</span></button><button class="r rs-r row-btn rs-act" data-rsa="off" ${saving ? 'disabled' : ''}><span class="k" style="color:var(--bad)">Wyłącz repeater</span></button>` : ''}</div>`;
+}
+const secWhen = (id) => (S.busy[id] ? `odczytuję ${S.busy[id].done + 1 > S.busy[id].total ? S.busy[id].total : S.busy[id].done + 1}/${S.busy[id].total}…` : S.secAt[id] ? ago(S.secAt[id]) : readable(id) ? 'nie odczytano' : '');
 function render() {
   if (!pk || current() !== 'rptset') return;
   const c = R.contacts.get(pk);
   $('rsetSub').textContent = `${(c && c.name) || 'repeater'} · admin`;
-  $('rsReload').disabled = loading || saving;
+  const any = Object.keys(S.busy).length > 0;
+  $('rsReload').disabled = any || saving;
   const h = [];
-  const left = ORDER.filter((k) => !(k in S.v) && !S.miss[k] && !S.err[k]).length;
-  if (loading) h.push(`<p class="muted small rs-load">Odczytuję ustawienia… ${ORDER.length - left}/${ORDER.length}</p>`);
-  for (const [t, ks] of SECTIONS) {
-    let body = '';
-    if (t === 'REGION') {
-      if (S.regions === false) continue;
-      body = `<div class="card rs-reg">${(S.regions || []).map((r) => `<button class="rs-chip${r.home ? ' on' : ''}" data-rsr="${esc(r.name)}" ${saving ? 'disabled' : ''}>${esc(r.name)}</button>`).join('')}${S.regions ? `<button class="rs-chip rs-add" data-rsa="regadd" ${saving ? 'disabled' : ''}>+ Dodaj</button>` : '<span class="muted small">…</span>'}</div>`;
-    } else if (t === 'TYMCZASOWE RADIO') {
-      const tr = S.temp;
-      body = `<div class="card rows"><button class="r rs-r row-btn" data-rse="temp"><span class="k">Częstotliwość</span><span class="v">${tr.f.toFixed(3)} MHz</span>${CH}</button><button class="r rs-r row-btn" data-rse="temp"><span class="k">BW · SF · CR</span><span class="v">${tr.bw} kHz · SF${tr.sf} · 4/${tr.cr}</span>${CH}</button><button class="r rs-r row-btn" data-rse="tempmin"><span class="k">Czas</span><span class="v">${tr.min} min</span>${CH}</button><button class="r rs-r row-btn rs-act" data-rsa="temp" ${saving ? 'disabled' : ''}><span class="k" style="color:var(--accent)">Przełącz tymczasowo</span></button></div>`;
-    } else if (t === 'KLUCZ PRYWATNY') {
-      body = `<div class="card rows"><button class="r rs-r row-btn rs-act" data-rsa="export" ${saving ? 'disabled' : ''}><span class="k">Eksportuj klucz</span></button><button class="r rs-r row-btn rs-act" data-rsa="key" ${saving ? 'disabled' : ''}><span class="k" style="color:var(--bad)">Importuj klucz</span></button></div>`;
-    } else {
-      const rows = ks.map((k) => row(k)).join('');
-      if (!rows && t !== 'SERWIS') continue;
-      body = `<div class="card rows">${rows}${t === 'SERWIS' ? `<button class="r rs-r row-btn rs-act" data-rsa="clear" ${saving ? 'disabled' : ''}><span class="k">Wyczyść statystyki</span></button><button class="r rs-r row-btn rs-act" data-rsa="off" ${saving ? 'disabled' : ''}><span class="k" style="color:var(--bad)">Wyłącz repeater</span></button>` : ''}</div>`;
-    }
-    h.push(`<span class="label">${t}</span>${body}`);
+  for (const [id, T] of SECTIONS) {
+    if (!isOpen(id)) continue;
+    const fixed = FIXED.includes(id);
+    h.push(`<div class="rs-sh"><button class="rs-st" ${fixed ? 'disabled' : `data-rsc="${id}"`}>${T}<span class="rs-when${S.busy[id] ? ' busy' : ''}">${secWhen(id)}</span></button>${readable(id) ? `<button class="rs-ref" data-rsl="${id}" aria-label="Odczytaj ${T.toLowerCase()}" ${S.busy[id] || saving ? 'disabled' : ''}>${REF}</button>` : ''}</div>${secBody(id)}`);
   }
+  const rest = SECTIONS.filter(([id]) => !isOpen(id));
+  if (rest.length) h.push(`<span class="label">POZOSTAŁE</span><div class="card rows">${rest.map(([id, , name]) => `<button class="r rs-r row-btn rs-coll" data-rso="${id}"><span class="k">${name}</span><span class="v rs-when">${secWhen(id)}</span><span class="rs-ch" aria-hidden="true">⌄</span></button>`).join('')}</div>`);
   $('rsetBody').innerHTML = h.join('');
   const n = Object.keys(S.pend).filter((k) => !same(S.pend[k], S.v[k]) || F[k].noget).length;
   $('rsBar').hidden = !n;
@@ -243,8 +267,8 @@ function readRadio() {
 async function editDone() {
   const k = edit;
   try {
-    if (k === 'temp') { Object.assign(S.temp, readRadio()); close(); render(); return; }
-    if (k === 'tempmin') { const m = parseInt($('rsIn').value, 10); if (!(m > 0 && m <= 1440)) throw new Error('podaj od 1 do 1440 minut'); S.temp.min = m; close(); render(); return; }
+    if (k === 'temp') { Object.assign(S.temp, readRadio()); persist(); close(); render(); return; }
+    if (k === 'tempmin') { const m = parseInt($('rsIn').value, 10); if (!(m > 0 && m <= 1440)) throw new Error('podaj od 1 do 1440 minut'); S.temp.min = m; persist(); close(); render(); return; }
     const f = F[k];
     let v;
     if (f.edit === 'text') { v = $('rsIn').value.trim(); if (k === 'name' && (!v || new TextEncoder().encode(v).length > 31)) throw new Error('nazwa: od 1 do 31 bajtów'); }
@@ -269,12 +293,15 @@ async function editDone() {
 /* ---------- zdarzenia ---------- */
 document.addEventListener('click', async (e) => {
   if (current() !== 'rptset' || !pk) return;
-  const t = e.target.closest('[data-rst],[data-rsg],[data-rse],[data-rsa],[data-rsr],[data-rss] button,#rsSave,#rsUndo,#rsReload,#rsEdGo,#rsPhone');
+  const t = e.target.closest('[data-rst],[data-rsg],[data-rse],[data-rsa],[data-rsr],[data-rso],[data-rsc],[data-rsl],[data-rss] button,#rsSave,#rsUndo,#rsReload,#rsEdGo,#rsPhone');
   if (!t) return;
   if (t.closest('[data-rss]')) { for (const b of t.parentNode.children) b.classList.toggle('on', b === t); return; }
   if (t.dataset.rst) { const k = t.dataset.rst, cur = val(k); S.pend[k] = k === 'gps' ? { ...cur, on: !cur.on } : !cur; if (same(S.pend[k], S.v[k])) delete S.pend[k]; render(); return; }
   if (t.dataset.rsg) { const k = t.dataset.rsg; S.pend[k] = t.dataset.v; if (same(S.pend[k], S.v[k])) delete S.pend[k]; render(); return; }
   if (t.dataset.rse) { openEdit(t.dataset.rse); return; }
+  if (t.dataset.rso) { const id = t.dataset.rso; if (!S.open.includes(id)) S.open.push(id); persist(); render(); loadSec(id); return; }
+  if (t.dataset.rsc) { S.open = S.open.filter((x) => x !== t.dataset.rsc); persist(); render(); return; }
+  if (t.dataset.rsl) { loadSec(t.dataset.rsl); return; }
   if (t.dataset.rsr) {
     const name = t.dataset.rsr, r = (S.regions || []).find((x) => x.name === name);
     if (r && !r.home && confirm(`Ustawić „${name}” jako region domowy repeatera?`)) return regionOp(`region home ${name}`);
@@ -284,7 +311,7 @@ document.addEventListener('click', async (e) => {
   const id = t.id || t.dataset.rsa;
   if (id === 'rsSave') save();
   if (id === 'rsUndo') { S.pend = {}; render(); }
-  if (id === 'rsReload') { S.v = {}; S.miss = {}; S.err = {}; S.pend = {}; S.regions = null; S.at = 0; load(); }
+  if (id === 'rsReload') { S.err = {}; for (const [sid] of SECTIONS) if (isOpen(sid)) loadSec(sid); }
   if (id === 'rsEdGo') editDone();
   if (id === 'rsPhone') { t.disabled = true; const p = await phoneFix(); t.disabled = false; if (!p) return toast('Brak pozycji telefonu'); $('rsLat').value = p.lat.toFixed(5); $('rsLon').value = p.lon.toFixed(5); }
   if (id === 'regadd') { const n = (prompt('Nazwa nowego regionu (np. Beskidy):') || '').trim(); if (n) { if (/\s|,/.test(n)) return toast('Nazwa bez spacji i przecinków'); regionOp(`region put ${n}`); } }

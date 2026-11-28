@@ -1,5 +1,8 @@
 # MeshSpeed — historia zmian
 
+## 0.52.4
+- Ustawienia repeatera wczytują się szybciej: po wejściu tylko Podstawowe i Radio (7 pytań zamiast ~30), pozostałe sekcje zwinięte i czytane dopiero po rozwinięciu. Ostatnie wartości i rozwinięte sekcje zapamiętane na telefonie dla każdego repeatera — ekran otwiera się od razu z ostatnim odczytem („2 dni temu”). Odświeżanie jednej sekcji albo wszystkich rozwiniętych; czytelniejsza ikona odświeżania.
+
 ## 0.52.3
 - Poprawka: odpowiedź repeatera, która przyszła po czasie, trafiała do następnego polecenia (np. kafelek Firmware pokazywał nazwę repeatera, a w Ustawieniach wartości mogły się przesunąć). Polecenia do jednego repeatera idą teraz po kolei, a spóźniona odpowiedź jest odrzucana. Kafelek Firmware przyjmuje tylko numer wersji.
 

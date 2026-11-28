@@ -1003,3 +1003,13 @@ html[data-wall="photo"] .ktile, html[data-wall="tapeta"] .ktile, html[data-wall=
 .kact.krow .kai { width: 34px; height: 34px; border-radius: 10px; }
 .kact.krow .kwt { display: flex; flex-direction: column; min-width: 0; flex: 1; }
 .kact.krow b { font-size: 15px; }
+.rs-sh { display: flex; align-items: center; gap: 8px; margin: 18px 4px 8px; }
+.rs-st { all: unset; flex: 1; display: flex; align-items: baseline; gap: 8px; font-size: 12px; letter-spacing: .8px; font-weight: 700; color: var(--muted); cursor: pointer; }
+.rs-st:disabled { cursor: default; }
+.rs-when { font-size: 12.5px; letter-spacing: 0; font-weight: 500; color: rgba(240, 243, 241, .45); }
+.rs-when.busy { color: var(--accent); }
+.rs-ref { all: unset; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; color: var(--muted); border-radius: 16px; cursor: pointer; }
+.rs-ref:disabled { opacity: .35; }
+.rs-coll .k { font-weight: 600; }
+.rs-coll .v { color: var(--muted) !important; font-size: 13px !important; font-family: inherit !important; }
+.rs-coll .rs-ch { margin-left: 8px; }
