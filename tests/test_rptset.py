@@ -84,6 +84,12 @@ try:
         ok('eksport: plik z kluczem', d['prvKey'] == 'ab' * 64 and d['kind'] == 'repeater-key' and dl.value.suggested_filename.startswith('klucz-'), dl.value.suggested_filename)
         ANS['v'] = _j.dumps(d); pg.evaluate("window.__cliLog = []"); pg.click('[data-rsa=key]'); pg.wait_for_timeout(1500)
         ok('import: zawartość pliku klucza przyjęta', ('set prv.key ' + 'ab' * 64) in pg.evaluate("window.__cliLog"), pg.evaluate("window.__cliLog"))
+        # spóźniona odpowiedź nie trafia do następnego pytania (kolejka pytań i okno na spóźnione)
+        r = pg.evaluate("""(async () => { const m = await import('./js/repeater.js'); const pk = [...(await import('./js/radio.js')).R.contacts.keys()].find(k => k.startsWith('7c02'));
+          window.__cliDelayFor = { 'get name': 2500 };
+          const a = m.cliAsk(pk, 'get name', 800).catch(e => 'timeout'); const b = m.cliAsk(pk, 'ver', 8000);
+          const out = [await a, await b]; window.__cliDelayFor = null; return out; })()""")
+        ok('spóźniona odpowiedź nie trafia do następnego pytania', r[0] == 'timeout' and 'v1.' in r[1], r)
         # nieobsługiwane pole znika
         pg.evaluate("window.__mockCli = { 'get radio.rxgain': 'Error: unsupported' }"); pg.click('#rsReload')
         pg.wait_for_function("!document.querySelector('.rs-load') && document.querySelector('.rs-chip')", timeout=90000)

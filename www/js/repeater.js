@@ -168,17 +168,33 @@ chat.on('cli', ({ prefix, text }) => {
   s.cli.push({ dir: 'in', text, ts: Date.now() });
   if (s.cli.length > 200) s.cli.splice(0, s.cli.length - 200);
   rpt.emit('cli', pk);
-  const q = waiters.get(pk);
+  const q = waiters.get(pk), l = late.get(pk);
   if (q && q.length) q.shift()(text);
+  else if (l && l.n > 0) l.n--; // spóźniona odpowiedź na pytanie, które już się przeterminowało — nie przypisujemy jej następnemu
 });
 
 /** polecenie CLI z czekaniem na odpowiedź (kolejne odpowiedzi trafiają do kolejnych oczekujących) */
+/* Repeater nie powtarza polecenia w odpowiedzi, więc pytania do jednego repeatera idą po kolei, jedno naraz.
+   Po przeterminowaniu czekamy chwilę na spóźnioną odpowiedź, zanim wyślemy kolejne pytanie — inaczej trafiłaby do niego. */
+const chain = new Map(), late = new Map(); // klucz → ostatnie pytanie w kolejce; klucz → {n, until}
+const LATE_MS = 12000;
 export function cliAsk(pk, command, ms = 20000) {
+  const p = (chain.get(pk) || Promise.resolve()).then(() => askNow(pk, command, ms));
+  chain.set(pk, p.catch(() => {}));
+  return p;
+}
+async function askNow(pk, command, ms) {
+  const l = late.get(pk);
+  if (l) { while (l.n > 0 && Date.now() < l.until) await new Promise((r) => setTimeout(r, 250)); late.delete(pk); }
   return new Promise((resolve, reject) => {
     const q = waiters.get(pk) || waiters.set(pk, []).get(pk);
     let done = false;
     const fn = (text) => { if (!done) { done = true; clearTimeout(t); resolve(text); } };
-    const t = setTimeout(() => { done = true; const i = q.indexOf(fn); if (i >= 0) q.splice(i, 1); reject(new Error('repeater nie odpowiedział')); }, ms);
+    const t = setTimeout(() => {
+      done = true; const i = q.indexOf(fn); if (i >= 0) q.splice(i, 1);
+      const l = late.get(pk) || { n: 0 }; late.set(pk, { n: l.n + 1, until: Date.now() + LATE_MS });
+      reject(new Error('repeater nie odpowiedział'));
+    }, ms);
     q.push(fn);
     cli(pk, command).catch((e) => { done = true; clearTimeout(t); const i = q.indexOf(fn); if (i >= 0) q.splice(i, 1); reject(e); });
   });

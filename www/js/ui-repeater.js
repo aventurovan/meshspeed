@@ -73,7 +73,7 @@ export function renderRepeater() {
     ? [['Bateria', `${battPct(st.mv)}% · ${nf(st.mv / 1000, 2)} V`], ['Działa', uptime(st.uptime)], ['Szum', String(st.noise).replace('-', '−')],
       ['Odebrane', st.recv.toLocaleString('pl-PL')], ['Wysłane', st.sent.toLocaleString('pl-PL')], ['Kolejka', String(st.queue)],
       ['Ostatni SNR', nf(st.snr, 1)], ['Eter (nad.)', uptime(st.air)], ['Błędy', String(st.errors)],
-      ...(s.admin ? [['Zegar', s.clock && s.clock.sec ? rptTime(s.clock.sec) : '…'], ['Firmware', s.ver ? verShort(s.ver) : '…']] : [])]
+      ...(s.admin ? [['Zegar', s.clock && s.clock.sec ? rptTime(s.clock.sec) : '…'], ['Firmware', isVer(s.ver) ? verShort(s.ver) : '…']] : [])]
     : [['Status', s.loggedIn ? (busy === 'status' ? 'pobieram…' : '—') : 'zaloguj się']];
   $('rpTiles').innerHTML = tiles.map(([k, v]) => `<div class="det"><span>${k}</span><b>${esc(v)}</b></div>`).join('') + (s.statusAt ? `<div class="det"><span>Odczyt</span><b>${hhmm(s.statusAt)}</b></div>` : '');
   const acts = testFeatures() ? [...ACTS.slice(0, -1), ['fw', 'Aktualizuj firmware'], ACTS[ACTS.length - 1]] : ACTS;
@@ -150,6 +150,7 @@ function renderCli() {
 
 /* ---------- zegar repeatera: sprawdzenie po zalogowaniu jako admin, ostrzeżenie i synchronizacja ---------- */
 const rptTime = (sec) => { const d = new Date(sec * 1000); return `${d.toLocaleDateString('pl-PL', { day: '2-digit', month: '2-digit' })} ${d.toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' })}`; };
+const isVer = (v) => /^v?\d+\.\d+/.test(String(v || '').trim());
 const verShort = (v) => { const m = /v?\d+\.\d+(\.\d+)?[^\s(]*/.exec(v); return m ? m[0] : v.slice(0, 16); };
 const CLOCK_TOL = 180; // s — odpowiedź „clock” ma dokładność do minuty, a pytanie idzie przez sieć
 const autoClock = () => store.get('rptAutoClock', false);
@@ -233,7 +234,7 @@ async function act(k) {
 async function statusExtra(key) {
   const s = sess(key);
   await checkClock(key);
-  if (!s.ver) { const v = String((await cliAsk(key, 'ver')) || '').replace(/^\s*>\s*/, '').trim(); if (v && !/^\?\?|unknown/i.test(v)) s.ver = v; }
+  if (!isVer(s.ver)) { const v = String((await cliAsk(key, 'ver')) || '').replace(/^\s*>\s*/, '').trim(); if (isVer(v)) s.ver = v; }
   if (key === pk) renderRepeater();
 }
 $('rpActs').addEventListener('click', (e) => { const b = e.target.closest('[data-ra]'); if (b && !b.disabled) act(b.dataset.ra); });
