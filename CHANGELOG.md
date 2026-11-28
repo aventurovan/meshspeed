@@ -1,5 +1,9 @@
 # MeshSpeed — historia zmian
 
+## 0.52.1
+- Ustawienia repeatera → Klucz prywatny: „Eksportuj klucz” — zapis pliku z kluczem (do przywrócenia tożsamości repeatera). Działa z firmware SF6 z eksportem klucza (na razie wersja testowa); oficjalny firmware oddaje klucz tylko przez USB — aplikacja mówi to wprost. „Importuj klucz” przyjmuje też zawartość tego pliku.
+- Poprawka: ekran Statystyki RPT i Ustawienia repeatera miały wspólne identyfikatory elementów.
+
 ## 0.52.0
 - Repeater (admin) → „Ustawienia”: wszystkie ustawienia repeatera MeshCore przez sieć — nazwa, lokalizacja (też z telefonu), właściciel; radio (częstotliwość, BW, SF, CR — z restartem), moc TX, airtime factor; repeat, maks. skoków floodu, wykrywanie pętli; interwały advertów i skoki advertu flood; hasło admina i gościa, dostęp tylko do odczytu; regiony (dodaj, domowy, usuń); oszczędzanie energii, GPS i lokalizacja z GPS, przyczyna ostatniego startu; klucz publiczny, czyszczenie statystyk, wyłączenie; odbiornik (CAD, wzmocnienie RX, próg zakłóceń, opóźnienia, reset AGC); tymczasowe radio; import klucza prywatnego.
 - Przełączniki i wybory czekają na „Zapisz”, okno edycji zapisuje od razu; do repeatera idą tylko zmienione ustawienia. Ustawienia, których firmware nie obsługuje, są ukryte.

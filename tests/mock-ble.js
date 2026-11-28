@@ -158,6 +158,7 @@
   function rptCfg(c) {
     if (!window.__rptCfg) return null;
     let m;
+    if (c === 'get prv.key') return window.__prvExport ? '> ' + 'ab'.repeat(64) : '??: prv.key';
     if ((m = /^get (.+)$/.exec(c)) && m[1] in RC && m[1] !== 'regions') return '> ' + RC[m[1]];
     if (c === 'powersaving') return RC.powersaving;
     if (c === 'gps') return RC.gps === 'on' ? 'on, active, fix, 7 sats' : 'off';

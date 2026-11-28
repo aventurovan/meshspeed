@@ -5,6 +5,7 @@ import { R } from './radio.js';
 import { sess, cli, cliAsk } from './repeater.js';
 import { phoneFix } from './mapper.js';
 import { $, esc, nf } from './util.js';
+import { saveFile } from './savefile.js';
 
 let go = () => {}, toast = alert, current = () => '', open = () => {}, close = () => {};
 export function initRptSet(o) { ({ go, toast, current, open, close } = o); }
@@ -175,7 +176,7 @@ function row(k, last) {
 function render() {
   if (!pk || current() !== 'rptset') return;
   const c = R.contacts.get(pk);
-  $('rsSub').textContent = `${(c && c.name) || 'repeater'} · admin`;
+  $('rsetSub').textContent = `${(c && c.name) || 'repeater'} · admin`;
   $('rsReload').disabled = loading || saving;
   const h = [];
   const left = ORDER.filter((k) => !(k in S.v) && !S.miss[k] && !S.err[k]).length;
@@ -189,7 +190,7 @@ function render() {
       const tr = S.temp;
       body = `<div class="card rows"><button class="r rs-r row-btn" data-rse="temp"><span class="k">Częstotliwość</span><span class="v">${tr.f.toFixed(3)} MHz</span>${CH}</button><button class="r rs-r row-btn" data-rse="temp"><span class="k">BW · SF · CR</span><span class="v">${tr.bw} kHz · SF${tr.sf} · 4/${tr.cr}</span>${CH}</button><button class="r rs-r row-btn" data-rse="tempmin"><span class="k">Czas</span><span class="v">${tr.min} min</span>${CH}</button><button class="r rs-r row-btn rs-act" data-rsa="temp" ${saving ? 'disabled' : ''}><span class="k" style="color:var(--accent)">Przełącz tymczasowo</span></button></div>`;
     } else if (t === 'KLUCZ PRYWATNY') {
-      body = `<div class="card rows"><button class="r rs-r row-btn rs-act" data-rsa="key" ${saving ? 'disabled' : ''}><span class="k" style="color:var(--bad)">Importuj klucz</span></button></div>`;
+      body = `<div class="card rows"><button class="r rs-r row-btn rs-act" data-rsa="export" ${saving ? 'disabled' : ''}><span class="k">Eksportuj klucz</span></button><button class="r rs-r row-btn rs-act" data-rsa="key" ${saving ? 'disabled' : ''}><span class="k" style="color:var(--bad)">Importuj klucz</span></button></div>`;
     } else {
       const rows = ks.map((k) => row(k)).join('');
       if (!rows && t !== 'SERWIS') continue;
@@ -197,7 +198,7 @@ function render() {
     }
     h.push(`<span class="label">${t}</span>${body}`);
   }
-  $('rsBody').innerHTML = h.join('');
+  $('rsetBody').innerHTML = h.join('');
   const n = Object.keys(S.pend).filter((k) => !same(S.pend[k], S.v[k]) || F[k].noget).length;
   $('rsBar').hidden = !n;
   $('rsBarN').textContent = `${n} ${n === 1 ? 'zmiana' : n < 5 ? 'zmiany' : 'zmian'}`;
@@ -294,8 +295,21 @@ document.addEventListener('click', async (e) => {
     const tr = S.temp;
     if (confirm(`Przełączyć repeater na ${tr.f.toFixed(3)} MHz · ${tr.bw} kHz · SF${tr.sf} · 4/${tr.cr} na ${tr.min} min? W tym czasie nie będzie słyszał sieci SF6.`)) run(`tempradio ${tr.f},${tr.bw},${tr.sf},${tr.cr},${tr.min}`, `Tymczasowe radio na ${tr.min} min`, (r) => /ok/i.test(r || ''));
   }
+  if (id === 'export') {
+    if (!confirm('Klucz prywatny to tożsamość repeatera — kto go ma, może podszyć się pod ten repeater. Pobrać go i zapisać?')) return;
+    const r = await run('get prv.key', '', (x) => /^[0-9a-f]{128}$/i.test(strip(x)) || bad(x));
+    if (r == null) return;
+    if (bad(r)) return toast('Firmware tego repeatera oddaje klucz tylko przez USB — potrzebny firmware SF6 z eksportem klucza');
+    const c = R.contacts.get(pk), name = ((c && c.name) || 'repeater').replace(/[^\p{L}\p{N}_-]+/gu, '_');
+    const text = JSON.stringify({ app: 'MeshSpeed', kind: 'repeater-key', name: (c && c.name) || '', pubKey: S.v.pub || pk, prvKey: strip(r).toLowerCase(), created: new Date().toISOString() }, null, 1);
+    try { const w = await saveFile(`klucz-${name}-${new Date().toISOString().slice(0, 10)}.json`, text, 'application/json', 'Klucz repeatera'); if (w === 'downloaded') toast('Klucz zapisany w pobranych'); if (w === 'shared') toast('Wybierz, gdzie zapisać klucz'); }
+    catch { try { await navigator.clipboard.writeText(strip(r)); toast('Klucz skopiowany do schowka'); } catch { toast('Nie udało się zapisać klucza'); } }
+    return;
+  }
   if (id === 'key') {
-    const hex = (prompt('Klucz prywatny repeatera (128 znaków hex):') || '').trim().toLowerCase();
+    let hex = (prompt('Klucz prywatny repeatera (128 znaków hex albo zawartość pliku klucza):') || '').trim();
+    try { const j = JSON.parse(hex); if (j && j.prvKey) hex = j.prvKey; } catch { /* sam klucz */ }
+    hex = hex.toLowerCase();
     if (!hex) return;
     if (!/^[0-9a-f]{128}$/.test(hex)) return toast('Klucz musi mieć 128 znaków hex');
     if (!confirm('Repeater dostanie nową tożsamość po restarcie — zmieni się jego klucz publiczny i kod w sieci. Kontynuować?')) return;

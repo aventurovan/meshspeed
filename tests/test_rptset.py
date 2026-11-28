@@ -21,7 +21,7 @@ try:
         ok('przycisk „Ustawienia” dla admina', pg.locator('[data-ra=set]').is_enabled())
         pg.click('[data-ra=set]'); pg.wait_for_selector('#scr-rptset:not([hidden])')
         pg.wait_for_function("!document.querySelector('.rs-load') && document.querySelector('.rs-chip')", timeout=90000)
-        t = pg.inner_text('#rsBody').replace('\n', ' | ')
+        t = pg.inner_text('#rsetBody').replace('\n', ' | ')
         ok('odczyt: nazwa, lokalizacja, radio, moc', 'Skrzyczne RPT' in t and '49.6849, 19.0302' in t and '869.618 MHz' in t and '62.5 kHz · SF6 · 4/8' in t and '22 dBm' in t, t[:300])
         ok('odczyt: adverty, dostęp, odbiornik', 'co 120 min' in t and 'co 12 h' in t and '14 dB' in t and 'Opóźnienie TX flood' in t, t[300:700])
         ok('regiony z repeatera, domowy wyróżniony', pg.locator('.rs-chip.on').inner_text() == 'Slask' and pg.locator('.rs-chip').count() == 3)
@@ -39,7 +39,7 @@ try:
         # okno edycji: moc TX zapisuje od razu
         pg.click('[data-rse=tx]'); pg.wait_for_selector('#sheetRsEdit:not([hidden])'); pg.fill('#rsIn', '20'); pg.click('#rsEdGo')
         pg.wait_for_function("window.__rptCfgState.tx === '20' && !document.getElementById('rsReload').disabled", timeout=15000)
-        ok('moc TX zapisana', '20 dBm' in pg.inner_text('#rsBody'))
+        ok('moc TX zapisana', '20 dBm' in pg.inner_text('#rsetBody'))
         pg.click('[data-rse=tx]'); pg.fill('#rsIn', '40'); pg.click('#rsEdGo'); pg.wait_for_timeout(300)
         ok('zła wartość: komunikat, nic nie wysłano', 'od -9 do 30' in pg.inner_text('#toast') and RC(pg, 'tx') == '20')
         pg.evaluate("document.getElementById('sheetBg').click()")
@@ -67,7 +67,7 @@ try:
         ok('region dodany i zapisany', 'region save' in pg.evaluate("window.__cliLog"))
         # GPS włączony → lokalizacja z GPS
         pg.click('[data-rst=gps]'); pg.click('#rsSave'); pg.wait_for_selector('[data-rsa=gpsloc]', timeout=15000)
-        pg.click('[data-rsa=gpsloc]'); pg.wait_for_function("document.getElementById('rsBody').innerText.includes('49.6851')", timeout=15000)
+        pg.click('[data-rsa=gpsloc]'); pg.wait_for_function("document.getElementById('rsetBody').innerText.includes('49.6851')", timeout=15000)
         ok('GPS: lokalizacja z GPS', True)
         # tymczasowe radio
         pg.evaluate("window.__cliLog = []"); pg.click('[data-rsa=temp]'); pg.wait_for_timeout(1500)
@@ -75,10 +75,19 @@ try:
         # klucz: zły format
         ANS['v'] = 'abc'; pg.click('[data-rsa=key]'); pg.wait_for_timeout(300)
         ok('import klucza: zły format odrzucony', '128 znaków' in pg.inner_text('#toast'))
+        # eksport klucza: oficjalny firmware odmawia, SF6 z łatką oddaje
+        pg.click('[data-rsa=export]'); pg.wait_for_timeout(1200)
+        ok('eksport: oficjalny firmware — komunikat', 'tylko przez USB' in pg.inner_text('#toast'), pg.inner_text('#toast'))
+        pg.evaluate("window.__prvExport = true")
+        with pg.expect_download() as dl: pg.click('[data-rsa=export]')
+        import json as _j; d = _j.load(open(dl.value.path()))
+        ok('eksport: plik z kluczem', d['prvKey'] == 'ab' * 64 and d['kind'] == 'repeater-key' and dl.value.suggested_filename.startswith('klucz-'), dl.value.suggested_filename)
+        ANS['v'] = _j.dumps(d); pg.evaluate("window.__cliLog = []"); pg.click('[data-rsa=key]'); pg.wait_for_timeout(1500)
+        ok('import: zawartość pliku klucza przyjęta', ('set prv.key ' + 'ab' * 64) in pg.evaluate("window.__cliLog"), pg.evaluate("window.__cliLog"))
         # nieobsługiwane pole znika
         pg.evaluate("window.__mockCli = { 'get radio.rxgain': 'Error: unsupported' }"); pg.click('#rsReload')
         pg.wait_for_function("!document.querySelector('.rs-load') && document.querySelector('.rs-chip')", timeout=90000)
-        ok('nieobsługiwane ustawienie ukryte', 'Wzmocnienie RX' not in pg.inner_text('#rsBody'))
+        ok('nieobsługiwane ustawienie ukryte', 'Wzmocnienie RX' not in pg.inner_text('#rsetBody'))
         pg.screenshot(path=S + 'rs4.png', full_page=True)
         br.close()
 finally:

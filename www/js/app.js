@@ -39,7 +39,7 @@ import { initMapCfg, renderUstMapper } from './ui-mapcfg.js';
 import { initWyglad, renderWyglad, wallName } from './ui-wyglad.js';
 import { initWifiUi, renderPairWifi, renderUstWifi, wifiShort } from './ui-wifi.js';
 
-export const VERSION = '0.52.0';
+export const VERSION = '0.52.1';
 
 /* ---------- ikony (jedna ścieżka SVG każda) ---------- */
 const I = {
