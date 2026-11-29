@@ -1,5 +1,8 @@
 # MeshSpeed — historia zmian
 
+## 0.52.5
+- iPhone: po utracie połączenia aplikacja od razu zostawia systemowi oczekujące połączenie z radiem (wcześniej dopiero po dwóch szybkich próbach — a przerwa między nimi w tle stawała, więc łączenie ruszało dopiero po otwarciu aplikacji). Między próbami w tle nie ma już odliczania ani skanowania z limitem czasu.
+
 ## 0.52.4
 - Ustawienia repeatera wczytują się szybciej: po wejściu tylko Podstawowe i Radio (7 pytań zamiast ~30), pozostałe sekcje zwinięte i czytane dopiero po rozwinięciu. Ostatnie wartości i rozwinięte sekcje zapamiętane na telefonie dla każdego repeatera — ekran otwiera się od razu z ostatnim odczytem („2 dni temu”). Odświeżanie jednej sekcji albo wszystkich rozwiniętych; czytelniejsza ikona odświeżania.
 

@@ -84,14 +84,16 @@ function onDrop() {
   reconnect(0);
 }
 
-/* Ponowne łączenie. iOS: po dwóch szybkich próbach — połączenie oczekujące bez limitu czasu: system sam je kończy,
-   gdy radio wróci w zasięg, i budzi aplikację także w tle (bluetooth-central). Timery JS w tle stoją, więc bez setTimeout. */
+/* Ponowne łączenie. iOS: od razu połączenie oczekujące bez limitu czasu — system sam je kończy, gdy radio wróci
+   w zasięg, i budzi aplikację także w tle (bluetooth-central). Timery JS w uśpionej aplikacji stoją, więc żadnych
+   przerw na setTimeout między próbami: wcześniej po pierwszej nieudanej próbie odliczanie zatrzymywało się w tle. */
 let gen = 0, pending = false;
 const PENDING_MS = 6 * 3600e3;
 async function reconnect(n, g = gen) {
   if (g !== gen || userClosed || ble.state === 'on') return;
   const dev = ble.device;
-  const long = PLATFORM === 'ios' && ble.native && !MOCK() && !(dev && dev.tcp) && n >= 2;
+  const long = PLATFORM === 'ios' && ble.native && !MOCK() && !(dev && dev.tcp);
+  const t0 = Date.now();
   try {
     pending = long;
     await open(dev, long ? PENDING_MS : 0);
@@ -101,7 +103,7 @@ async function reconnect(n, g = gen) {
   } catch {
     pending = false;
     if (g !== gen || userClosed || ble.state === 'on') return;
-    if (long) { await sleep(3000); reconnect(n + 1, g); return; }
+    if (long) { if (Date.now() - t0 < 5000) await sleep(3000); reconnect(n + 1, g); return; } // szybki błąd: krótka przerwa; po limicie czasu — od razu dalej
     setTimeout(() => reconnect(n + 1, g), Math.min(15000, 1000 * 2 ** n));
   }
 }
@@ -113,9 +115,9 @@ document.addEventListener('visibilitychange', () => {
 
 /* iOS łączy się tylko z urządzeniem znanym w tej sesji: najpierw pytamy system o zapamiętane radio (getDevices),
    a gdy go nie zna — krótko skanujemy, aż radio się pokaże */
-async function makeKnown(dev) {
+async function makeKnown(dev, quiet = false) {
   try { const l = await Ble.getDevices([dev.id]); if (l && l.length) return; } catch { /* starsza wtyczka / Android */ }
-  if (PLATFORM !== 'ios') return;
+  if (PLATFORM !== 'ios' || quiet) return; // w tle skan bez filtra usług nic nie zwraca, a jego limit czasu by stanął
   await new Promise((res, rej) => {
     let done = false;
     const fin = (ok) => { if (done) return; done = true; Ble.stopLEScan().catch(() => {}); ok ? res() : rej(new Error('nie widzę radia — włącz je i podejdź bliżej')); };
@@ -126,7 +128,7 @@ async function makeKnown(dev) {
 
 async function openNative(dev, timeout = 0) {
   await init();
-  await makeKnown(dev);
+  await makeKnown(dev, timeout > 60000);
   for (let attempt = 1; ; attempt++) {
     await Ble.connect(dev.id, onDrop, { timeout: timeout || 15000 });
     let mtu = 0;
