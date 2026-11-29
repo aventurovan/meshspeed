@@ -175,6 +175,27 @@ async function syncClock(key, auto = false) {
   else toast('Repeater: ' + String(r || 'brak odpowiedzi').replace(/^>\s*/, ''));
   if (key === pk) renderClock();
 }
+/* Zegar w przyszłości: oficjalne „clkreboot” ustawia zegar na 15.05.2024 i restartuje repeater (zwykły restart zostawia
+   zegar, który przetrwał w RTC albo w pamięci). Potem ponowne logowanie i „clock sync” — zegar może już iść tylko do przodu. */
+async function resetClock(key) {
+  const s = sess(key), step = (t) => { s.clock = { ...(s.clock || {}), state: 'resetting', step: t }; if (key === pk) renderClock(); };
+  const pass = await savedPassword(key);
+  if (pass == null) throw new Error('zaloguj się z zapamiętaniem hasła — po restarcie trzeba zalogować się ponownie');
+  step('Cofam zegar i uruchamiam repeater ponownie…');
+  await cli(key, 'clkreboot');
+  for (let t = 30; t > 0; t--) { step(`Repeater uruchamia się ponownie… ${t} s`); await new Promise((r) => setTimeout(r, 1000)); }
+  let ok = false;
+  for (let i = 1; i <= 4 && !ok; i++) {
+    step(`Loguję się ponownie (${i}/4)…`);
+    try { await login(key, pass, true); ok = true; } catch { await new Promise((r) => setTimeout(r, 8000)); }
+  }
+  if (!ok) { s.clock = null; if (key === pk) renderRepeater(); throw new Error('repeater nie odpowiada po restarcie — spróbuj zalogować się za chwilę'); }
+  step('Ustawiam czas z telefonu…');
+  const r = await cliAsk(key, 'clock sync');
+  if (/^\s*>?\s*OK/i.test(r || '')) { s.clock = { state: 'ok', diff: 0, at: Date.now(), sec: Date.now() / 1000, synced: true }; toast('Zegar repeatera cofnięty i zsynchronizowany'); }
+  else { await checkClock(key).catch(() => {}); toast('Repeater: ' + String(r || 'brak odpowiedzi').replace(/^>\s*/, '')); }
+  if (key === pk) renderRepeater();
+}
 const diffTxt = (d) => { const a = Math.abs(d); return a < 3600 ? `${Math.round(a / 60)} min` : a < 172800 ? `${Math.round(a / 3600)} h` : `${Math.round(a / 86400)} dni`; };
 function renderClock() {
   const s = sess(pk), c = s.clock, el = $('rpClock');
@@ -186,13 +207,18 @@ function renderClock() {
   else if (c.state === 'checking') body = '<span class="muted small">Sprawdzam zegar repeatera…</span>';
   else if (c.state === 'ok') body = `<span class="small" style="color:var(--good)">● Zegar repeatera jest dobry${c.synced ? ' (zsynchronizowany)' : ''}</span>`;
   else if (c.state === 'behind') body = `<p class="banner"><b>Zegar repeatera spóźnia się o ${diffTxt(c.diff)}.</b> Przez zły czas inne węzły mogą odrzucać jego adverty i wiadomości. Zsynchronizować z telefonem?</p><button class="btn primary" data-rc="sync">Synchronizuj zegar</button>`;
-  else body = `<p class="banner"><b>Zegar repeatera spieszy się o ${diffTxt(c.diff)}.</b> Zegara nie da się cofnąć zdalnie. Uruchom repeater ponownie („Restart”), a po ponownym zalogowaniu zsynchronizuj zegar.</p>`;
+  else if (c.state === 'resetting') body = `<span class="small" style="color:var(--accent)">● ${esc(c.step || 'Cofam zegar…')}</span>`;
+  else body = `<p class="banner"><b>Zegar repeatera spieszy się o ${diffTxt(c.diff)}.</b> Zwykłe „Synchronizuj” nie cofa zegara. „Cofnij zegar” uruchamia repeater ponownie z zegarem ustawionym na 2024 r., loguje się jeszcze raz i synchronizuje czas z telefonem.</p><button class="btn primary" data-rc="reset">Cofnij zegar</button>`;
   el.innerHTML = `<span class="label">ZEGAR REPEATERA</span>${body}${auto}`;
 }
 $('rpClock').addEventListener('click', async (e) => {
   const b = e.target.closest('[data-rc]'); if (!b || !R.connected) return;
   b.disabled = true;
-  try { if (b.dataset.rc === 'sync') await syncClock(pk); else await checkClock(pk); } catch (err) { toast(err.message); renderClock(); }
+  try {
+    if (b.dataset.rc === 'sync') await syncClock(pk);
+    else if (b.dataset.rc === 'reset') { if (confirm('Repeater uruchomi się ponownie (ok. 30 s przerwy w pracy), a potem aplikacja ustawi mu czas z telefonu. Cofnąć zegar?')) await resetClock(pk); else b.disabled = false; }
+    else await checkClock(pk);
+  } catch (err) { toast(err.message); renderClock(); }
 });
 $('rpClock').addEventListener('change', (e) => { if (e.target.id === 'rpAutoClock') store.set('rptAutoClock', e.target.checked); });
 async function doLogin(auto) {

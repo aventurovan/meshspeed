@@ -1,5 +1,8 @@
 # MeshSpeed — historia zmian
 
+## 0.52.6
+- Repeater (admin): zegar w przyszłości — przycisk „Cofnij zegar”: polecenie MeshCore „clkreboot” (zegar na 15.05.2024 i restart), potem aplikacja sama loguje się ponownie (zapamiętane hasło) i ustawia czas z telefonu. Zwykły restart nie zawsze cofał zegar.
+
 ## 0.52.5
 - iPhone: po utracie połączenia aplikacja od razu zostawia systemowi oczekujące połączenie z radiem (wcześniej dopiero po dwóch szybkich próbach — a przerwa między nimi w tle stawała, więc łączenie ruszało dopiero po otwarciu aplikacji). Między próbami w tle nie ma już odliczania ani skanowania z limitem czasu.
 

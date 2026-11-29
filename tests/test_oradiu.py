@@ -36,6 +36,14 @@ try:
         ok('ostrzeżenie po zalogowaniu jako admin', 'spóźnia się o 2 h' in pg.inner_text('#rpClock'), pg.inner_text('#rpClock').replace('\n', ' ')[:120]); pg.screenshot(path=S + 'o3.png')
         pg.click('[data-rc=sync]'); pg.wait_for_function("document.getElementById('rpClock').innerText.includes('jest dobry')", timeout=20000)
         ok('synchronizacja ręczna', True, pg.inner_text('#toast'))
+        # zegar w przyszłości: zwykła synchronizacja odmawia, „Cofnij zegar” = clkreboot + logowanie + clock sync
+        pg.evaluate('window.__rptSkew = 3 * 3600; window.__cliLog = []'); pg.click('#rpClock [data-rc]') if pg.locator('#rpClock [data-rc=check]').count() else None
+        pg.evaluate("(async () => { const m = await import('./js/repeater.js'); })()")
+        pg.click('[data-ra=status]'); pg.wait_for_function("document.getElementById('rpClock').innerText.includes('spieszy')", timeout=20000)
+        ok('zegar w przyszłości: przycisk „Cofnij zegar”', pg.locator('[data-rc=reset]').count() == 1, pg.inner_text('#rpClock').replace('\n', ' ')[:160])
+        pg.screenshot(path=S + 'o5.png')
+        pg.click('[data-rc=reset]'); pg.wait_for_function("document.getElementById('rpClock').innerText.includes('jest dobry')", timeout=90000)
+        ok('cofnięcie zegara: clkreboot, logowanie, clock sync', pg.evaluate("window.__cliLog.filter(c => c !== 'clock' && c !== 'ver')") == ['clkreboot', 'clock sync'] and pg.evaluate('window.__rptSkew') == 0, pg.evaluate('window.__cliLog'))
         # automatyczna po zalogowaniu
         pg.check('#rpAutoClock'); pg.evaluate('window.__rptSkew = -86400 * 3; window.__cliLog = []')
         pg.reload(); pg.wait_for_timeout(5000); pg.evaluate('window.__rptSkew = -86400 * 3; window.__cliLog = []')
