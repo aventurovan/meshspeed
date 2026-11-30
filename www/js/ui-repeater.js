@@ -1,7 +1,7 @@
 /* MeshSpeed — ekrany Moje repeatery i szczegóły repeatera (etap 3). */
 import { R } from './radio.js';
 import { nodeCode } from './protocol.js';
-import { rpt, sess, myList, addMine, removeMine, savedPassword, login, status, telemetry, neighbours, cli, cliAsk, resetPath, pathCfg, fixedPath, setPathCfg, PATH_MAX } from './repeater.js';
+import { rpt, sess, myList, addMine, removeMine, savedPassword, login, status, telemetry, neighbours, cli, cliAsk, resetPath, pathCfg, fixedPath, radioPath, setPathCfg, PATH_MAX } from './repeater.js';
 import { secureNative } from './secrets.js';
 import { $, esc, nf, ago, uptime, plural, store, battPct } from './util.js';
 import { openRptFw, testFeatures } from './ui-rptfw.js';
@@ -14,7 +14,7 @@ const bytes = () => (R.dev && R.dev.pathBytes) || 2;
 const contact = (pk) => R.contacts.get(pk);
 const snrCol = (s) => (s >= 5 ? 'var(--good)' : s >= 0 ? 'var(--mid)' : 'var(--bad)');
 const hhmm = (ts) => new Date(ts).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' });
-const pathTxt = (c) => (!c ? '' : fixedPath(c.pubKey) ? 'stała trasa: ' + fixedPath(c.pubKey).join(' → ') : c.outPathLen < 0 ? 'trasa: flood' : c.outPathLen === 0 ? 'bezpośrednio' : `${c.outPathLen & 63} ${plural(c.outPathLen & 63, 'hop', 'hopy', 'hopów')}`);
+const pathTxt = (c) => (!c ? '' : pathCfg(c.pubKey).direct ? 'trasa: bezpośrednio' : fixedPath(c.pubKey) ? 'stała trasa: ' + fixedPath(c.pubKey).join(' → ') : c.outPathLen < 0 ? 'trasa: flood' : c.outPathLen === 0 ? 'bezpośrednio' : `${c.outPathLen & 63} ${plural(c.outPathLen & 63, 'hop', 'hopy', 'hopów')}`);
 
 /* ---------- lista ---------- */
 export function renderRepeatery() {
@@ -100,19 +100,31 @@ export function renderRepeater() {
 /* ---------- trasa do repeatera: flood albo stała trasa ustawiona ręcznie (jak w Trace) ---------- */
 let pathEdit = false;
 const pathFailed = (e) => { if (!fixedPath(pk) || !/nie odpowiedział/.test(e.message)) return false; sess(pk).pathFail = true; return true; };
+/* trasa zapisana w radiu, z nazwami repeaterów */
+function radioPathHtml() {
+  const rp = radioPath(pk);
+  if (rp === undefined) return '';
+  const b = bytes(), nm = (code) => { const c = [...R.contacts.values()].find((x) => (x.type === 2 || x.type === 3) && nodeCode(x.pubKey, code.length / 2) === code); return c ? c.name : ''; };
+  const txt = rp === null ? 'flood (radio samo szuka trasy)' : !rp.length ? 'bezpośrednio (0 hop)' : rp.map((x) => { const n = nm(x); return `<b class="mono">${esc(x)}</b>${n ? ` ${esc(n)}` : ''}`; }).join(' → ') + ` · ${rp.length} ${plural(rp.length, 'hop', 'hopy', 'hopów')}`;
+  return `<p class="rp-pv rp-radio">Teraz w radiu: ${txt}</p>`;
+}
 function renderPath() {
   const cfg = pathCfg(pk), s = sess(pk), logged = !!s.loggedIn, edit = !logged || pathEdit, c = contact(pk);
   const name = c ? c.name : nodeCode(pk, bytes());
-  const box = `<span class="label">TRASA DO REPEATERA</span><div class="mode-seg sm"><button data-pm="0" class="${cfg.on ? '' : 'on'}">Flood (automatycznie)</button><button data-pm="1" class="${cfg.on ? 'on' : ''}">Stała trasa</button></div>`
-    + (cfg.on ? `<div class="route">${cfg.codes.length ? cfg.codes.map((x, i) => `${i ? '<span class="arr">→</span>' : ''}<button class="hopchip" data-prm="${i}">${esc(x)}<span class="x" aria-label="Usuń">×</span></button>`).join('') : '<span class="muted small">Dodaj repeatery z listy poniżej, od najbliższego.</span>'}</div>`
-      + (cfg.codes.length ? `<p class="rp-pv">Ty → ${cfg.codes.map(esc).join(' → ')} → ${esc(name)}</p>` : '') : '');
+  const mode = cfg.direct ? 'direct' : cfg.on ? 'fixed' : 'flood';
+  const box = `<span class="label">TRASA DO REPEATERA</span><div class="mode-seg sm"><button data-pm="0" class="${mode === 'flood' ? 'on' : ''}">Flood</button><button data-pm="2" class="${mode === 'direct' ? 'on' : ''}">Bezpośrednio</button><button data-pm="1" class="${mode === 'fixed' ? 'on' : ''}">Stała trasa</button></div>`
+    + (mode === 'direct' ? `<p class="rp-pv">Ty → ${esc(name)} · 0 hop, bez repeaterów po drodze</p>` : '')
+    + (mode === 'fixed' ? `<div class="route">${cfg.codes.length ? cfg.codes.map((x, i) => `${i ? '<span class="arr">→</span>' : ''}<button class="hopchip" data-prm="${i}">${esc(x)}<span class="x" aria-label="Usuń">×</span></button>`).join('') : '<span class="muted small">Dodaj repeatery z listy poniżej, od najbliższego.</span>'}</div>`
+      + (cfg.codes.length ? `<p class="rp-pv">Ty → ${cfg.codes.map(esc).join(' → ')} → ${esc(name)}</p>` : '') : '')
+    + radioPathHtml();
   $('rpPathIn').innerHTML = logged ? '' : box;
   $('rpPathCard').hidden = !logged;
+  const sum = mode === 'direct' ? 'bezpośrednio (0 hop)' : mode === 'fixed' && cfg.codes.length ? 'stała · ' + cfg.codes.map(esc).join(' → ') : 'flood (automatycznie)';
   if (logged) $('rpPathCard').innerHTML = edit ? box + '<button class="btn" data-pm="done" style="margin-top:4px">Gotowe</button>'
-    : `<div class="rp-prow"><span class="k">Trasa do repeatera<small>${cfg.on && cfg.codes.length ? 'stała · ' + cfg.codes.map(esc).join(' → ') : 'flood (automatycznie)'}</small></span><button class="link" data-pm="edit">Zmień</button></div>`;
+    : `<div class="rp-prow"><span class="k">Trasa do repeatera<small>${sum}</small></span><button class="link" data-pm="edit">Zmień</button></div>${radioPathHtml()}`;
   $('rpPathWarn').hidden = !(s.pathFail && fixedPath(pk));
-  if (!$('rpPathWarn').hidden) $('rpPathWarn').innerHTML = `<div class="banner"><b>Stała trasa nie odpowiada.</b> Repeater nie odpowiedział przez ${cfg.codes.map(esc).join(' → ')}.</div><div class="grid2"><button class="btn primary" data-pf="flood">Spróbuj floodem</button><button class="btn" data-pf="edit">Zmień trasę</button></div>`;
-  $('rpPathPick').hidden = !(cfg.on && edit);
+  if (!$('rpPathWarn').hidden) $('rpPathWarn').innerHTML = `<div class="banner"><b>${mode === 'direct' ? 'Bezpośrednio nie odpowiada.' : 'Stała trasa nie odpowiada.'}</b> Repeater nie odpowiedział ${mode === 'direct' ? 'bezpośrednio (0 hop) — może jest poza zasięgiem' : 'przez ' + cfg.codes.map(esc).join(' → ')}.</div><div class="grid2"><button class="btn primary" data-pf="flood">Spróbuj floodem</button><button class="btn" data-pf="edit">Zmień trasę</button></div>`;
+  $('rpPathPick').hidden = !(mode === 'fixed' && edit);
   if (!$('rpPathPick').hidden) renderPathPick();
 }
 function renderPathPick() {
@@ -132,12 +144,12 @@ document.addEventListener('click', (e) => {
   if (m) {
     if (m.dataset.pm === 'edit') { pathEdit = true; return renderPath(); }
     if (m.dataset.pm === 'done') { pathEdit = false; return renderPath(); }
-    setPathCfg(pk, { ...cfg, on: m.dataset.pm === '1' });
+    setPathCfg(pk, { ...cfg, on: m.dataset.pm === '1', direct: m.dataset.pm === '2' });
   }
   if (rm) { cfg.codes.splice(+rm.dataset.prm, 1); setPathCfg(pk, cfg); }
   if (add) { if (cfg.codes.length >= PATH_MAX) return toast(`Najwyżej ${PATH_MAX} repeaterów w trasie`); cfg.codes.push(add.dataset.padd); setPathCfg(pk, cfg); }
   if (pf && pf.dataset.pf === 'edit') { pathEdit = true; sess(pk).pathFail = false; renderPath(); $('rpPathCard').scrollIntoView({ block: 'start', behavior: 'smooth' }); }
-  if (pf && pf.dataset.pf === 'flood') { setPathCfg(pk, { ...cfg, on: false }); if (sess(pk).loggedIn) act('status'); else doLogin(false); }
+  if (pf && pf.dataset.pf === 'flood') { setPathCfg(pk, { ...cfg, on: false, direct: false }); if (sess(pk).loggedIn) act('status'); else doLogin(false); }
 });
 function renderCli() {
   const s = sess(pk), el = $('rpCli');
@@ -243,7 +255,7 @@ async function act(k) {
   if (k === 'reboot' && !confirm('Uruchomić repeater ponownie? Przez chwilę nie będzie przekazywał pakietów.')) return;
   busy = k; renderRepeater();
   try {
-    if (k === 'path') { if (fixedPath(pk)) toast('Włączona jest stała trasa — przełącz na flood w „Trasa do repeatera”'); else { await resetPath(pk); toast('Ścieżka skasowana — następne zapytanie pójdzie floodem'); } }
+    if (k === 'path') { if (fixedPath(pk)) toast('Włączona jest stała trasa albo bezpośrednio — przełącz na flood w „Trasa do repeatera”'); else { await resetPath(pk); toast('Ścieżka skasowana — następne zapytanie pójdzie floodem'); } }
     if (k === 'status') await status(pk);
     if (k === 'tel') await telemetry(pk);
     if (k === 'nb') await neighbours(pk);

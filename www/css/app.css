@@ -1013,3 +1013,5 @@ html[data-wall="photo"] .ktile, html[data-wall="tapeta"] .ktile, html[data-wall=
 .rs-coll .k { font-weight: 600; }
 .rs-coll .v { color: var(--muted) !important; font-size: 13px !important; font-family: inherit !important; }
 .rs-coll .rs-ch { margin-left: 8px; }
+.rp-radio { color: var(--muted); }
+.rp-radio b { color: var(--text); font-weight: 600; }

@@ -1,5 +1,8 @@
 # MeshSpeed — historia zmian
 
+## 0.52.7
+- Repeater → Trasa do repeatera: trzecia opcja „Bezpośrednio” (0 hop) — przy repeaterze logowanie i polecenia idą wprost, bez floodu. Pod spodem „Teraz w radiu”: trasa zapisana w kontakcie radia (flood, bezpośrednio albo kody hopów z nazwami repeaterów).
+
 ## 0.52.6
 - Repeater (admin): zegar w przyszłości — przycisk „Cofnij zegar”: polecenie MeshCore „clkreboot” (zegar na 15.05.2024 i restart), potem aplikacja sama loguje się ponownie (zapamiętane hasło) i ustawia czas z telefonu. Zwykły restart nie zawsze cofał zegar.
 

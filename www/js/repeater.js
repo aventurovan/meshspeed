@@ -247,11 +247,22 @@ ble.on('state', (st) => { if (st !== 'on') for (const s of S.values()) s.loggedI
    zapisana na stałe w telefonie; dopóki jest włączona, przed każdym zapytaniem (logowanie, status, CLI, odczyty)
    aplikacja wpisuje ją do kontaktu w radiu zamiast kasować trasę na flood */
 export const PATH_MAX = 8;
-export const pathCfg = (pk) => ({ on: false, codes: [], ...((store.get('rptPath', {}) || {})[pk] || {}) });
-export const fixedPath = (pk) => { const p = pathCfg(pk); return p.on && p.codes.length ? p.codes : null; };
+export const pathCfg = (pk) => ({ on: false, direct: false, codes: [], ...((store.get('rptPath', {}) || {})[pk] || {}) });
+/* stała trasa: lista kodów, [] = bezpośrednio (0 hop), null = flood */
+export const fixedPath = (pk) => { const p = pathCfg(pk); return p.direct ? [] : p.on && p.codes.length ? p.codes : null; };
+/* trasa zapisana teraz w kontakcie radia: null = flood, [] = bezpośrednio, inaczej kody hopów */
+export function radioPath(pk) {
+  const c = R.contacts.get(pk);
+  if (!c) return undefined;
+  const pl = c.raw && c.raw.length > 36 ? c.raw[35] : (c.outPathLen < 0 ? 0xff : c.outPathLen);
+  if (pl === 0xff || pl == null) return null;
+  const n = pl & 63, hs = (pl >> 6) + 1;
+  if (!c.raw || c.raw.length < 36 + n * hs) return Array(n).fill('?');
+  return Array.from({ length: n }, (_, i) => Array.from(c.raw.subarray(36 + i * hs, 36 + (i + 1) * hs), (v) => v.toString(16).padStart(2, '0')).join('').toUpperCase());
+}
 export function setPathCfg(pk, cfg) {
   const all = store.get('rptPath', {}) || {};
-  all[pk] = { on: !!cfg.on, codes: (cfg.codes || []).slice(0, PATH_MAX) };
+  all[pk] = { on: !!cfg.on, direct: !!cfg.direct, codes: (cfg.codes || []).slice(0, PATH_MAX) };
   store.set('rptPath', all);
   sess(pk).pathFail = false;
   rpt.emit('change', pk);
