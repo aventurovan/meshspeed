@@ -35,6 +35,8 @@ try:
         pg.wait_for_timeout(6000)
         m = pg.evaluate(MSGS); w = [x for x in m['Public'] if x[0].startswith('wiadomość') and x[1] < 3700 and x[1] > 3500]
         ok('po ponownym połączeniu: zaległe pobrane, z godziną z pakietu', len(w) == 5, [x[:2] for x in m['Public']])
+        lg = pg.evaluate("localStorage.getItem('ms.btlog') || ''")
+        ok('dziennik połączenia: zerwanie, próby, przywrócenie', 'połączenie zerwane' in lg and 'Łączenie nieudane' in lg and 'przywrócone' in lg, lg[-300:])
         ok('pasek „Utracono połączenie” zniknął', not pg.is_visible('#connBanner .bh') or 'Utracono' not in pg.inner_text('#connBanner'))
         br.close()
 finally:

@@ -3,7 +3,7 @@ import './maplabels.js';
 import { ble, startScan, stopScan, connect, disconnect } from './ble.js';
 import { radio, R, nearCount, sendAdvert, nearMin } from './radio.js';
 import { ADV_TYPE } from './protocol.js';
-import { $, esc, nf, ago, uptime, battPct, distBearing, fmtDist, store, plural } from './util.js';
+import { $, esc, nf, ago, uptime, battPct, distBearing, fmtDist, store, plural, logHtml, logAfter } from './util.js';
 import { chat } from './chat.js';
 import { initChatUi, renderCzaty, renderUstCzaty, renderPulpitChats, leaveConversation } from './ui-chat.js';
 import { initNodesUi, renderWezly, renderUstWezly, aaSummary, showNodesMap } from './ui-nodes.js';
@@ -39,7 +39,7 @@ import { initMapCfg, renderUstMapper } from './ui-mapcfg.js';
 import { initWyglad, renderWyglad, wallName } from './ui-wyglad.js';
 import { initWifiUi, renderPairWifi, renderUstWifi, wifiShort } from './ui-wifi.js';
 
-export const VERSION = '0.52.8';
+export const VERSION = '0.52.9';
 
 /* ---------- ikony (jedna ścieżka SVG każda) ---------- */
 const I = {
@@ -236,7 +236,17 @@ function toast(msg) {
   const t = $('toast'); t.textContent = msg; t.hidden = false;
   clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 3500);
 }
-ble.on('log', (m) => console.log('[BT]', m));
+/* dziennik połączenia Bluetooth (Połączenia → Dziennik) — do diagnozy ponownego łączenia na telefonie */
+const BTLOG = (() => { try { return JSON.parse(localStorage.getItem('ms.btlog') || '[]'); } catch { return []; } })();
+ble.on('log', (m) => {
+  console.log('[BT]', m);
+  const d = new Date();
+  BTLOG.push(`${d.toLocaleDateString('pl-PL', { day: '2-digit', month: '2-digit' })} ${d.toLocaleTimeString('pl-PL')}${document.hidden ? ' (w tle)' : ''} ${m}`);
+  if (BTLOG.length > 120) BTLOG.splice(0, BTLOG.length - 120);
+  try { localStorage.setItem('ms.btlog', JSON.stringify(BTLOG)); } catch { /* bez zapisu */ }
+  if (current === 'polaczenia') renderPolaczenia();
+});
+ble.on('state', (st) => { if (st === 'on' || st === 'off' || st === 'reconnecting') ble.emit('log', { on: 'połączono', off: 'rozłączono', reconnecting: 'połączenie zerwane' }[st]); });
 radio.on('log', (m) => console.log('[radio]', m));
 
 /* ---------- Parowanie ---------- */
@@ -420,6 +430,7 @@ function renderSettings() {
   $('ulShort').textContent = locShort();
 }
 function renderPolaczenia() {
+  { const el = $('pcLog'); if (el) { el.innerHTML = BTLOG.length ? logHtml('bt', BTLOG) : ''; logAfter(el); } }
   const st = ble.state, dev = ble.device || store.get('device', null), s = R.self;
   $('pcLabel').textContent = st === 'on' ? 'POŁĄCZONE' : 'ZAPISANE RADIO';
   $('pcCard').innerHTML = dev ? `<div class="whead"><span><b style="font-size:17px">${esc((s && s.name) || dev.name)}</b><br><span class="small" style="color:var(--muted)">${st === 'on' ? 'połączono' : st === 'off' ? 'rozłączono' : 'łączenie…'} · Bluetooth${R.dev && R.dev.model ? ' · ' + esc(R.dev.model) : ''}</span></span></div>

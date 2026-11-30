@@ -84,33 +84,45 @@ function onDrop() {
   reconnect(0);
 }
 
-/* Ponowne łączenie. iOS: od razu połączenie oczekujące bez limitu czasu — system sam je kończy, gdy radio wróci
-   w zasięg, i budzi aplikację także w tle (bluetooth-central). Timery JS w uśpionej aplikacji stoją, więc żadnych
-   przerw na setTimeout między próbami: wcześniej po pierwszej nieudanej próbie odliczanie zatrzymywało się w tle. */
-let gen = 0, pending = false;
+/* Ponowne łączenie.
+   iOS w tle: połączenie oczekujące bez limitu czasu — system sam je kończy, gdy radio wróci w zasięg, i budzi
+   aplikację (bluetooth-central). Timery JS w uśpionej aplikacji stoją, więc w tle żadnych przerw na setTimeout.
+   Na ekranie (aplikacja otwarta): zwykłe próby co kilka sekund — oczekujące połączenie bywa, że iOS nie kończy
+   (aplikacja wisiała na „Łączę…” do wyłączenia radia), więc po powrocie do aplikacji je anulujemy i łączymy od nowa. */
+let gen = 0, pending = false, backoff = null;
 const PENDING_MS = 6 * 3600e3;
+const iosBg = (dev) => PLATFORM === 'ios' && ble.native && !MOCK() && !(dev && dev.tcp) && document.hidden;
 async function reconnect(n, g = gen) {
   if (g !== gen || userClosed || ble.state === 'on') return;
+  clearTimeout(backoff); backoff = null;
   const dev = ble.device;
-  const long = PLATFORM === 'ios' && ble.native && !MOCK() && !(dev && dev.tcp);
+  const long = iosBg(dev);
   const t0 = Date.now();
   try {
     pending = long;
+    log(long ? 'Radio poza zasięgiem — czekam, aż wróci (system połączy sam)' : `Ponowne łączenie z radiem (${n + 1})…`);
     await open(dev, long ? PENDING_MS : 0);
     pending = false;
     if (g !== gen) return;
     log('Połączenie z radiem przywrócone');
-  } catch {
+  } catch (e) {
     pending = false;
     if (g !== gen || userClosed || ble.state === 'on') return;
-    if (long) { if (Date.now() - t0 < 5000) await sleep(3000); reconnect(n + 1, g); return; } // szybki błąd: krótka przerwa; po limicie czasu — od razu dalej
-    setTimeout(() => reconnect(n + 1, g), Math.min(15000, 1000 * 2 ** n));
+    log('Łączenie nieudane: ' + ((e && e.message) || e));
+    if (iosBg(dev)) { if (Date.now() - t0 < 5000) await sleep(3000); reconnect(n + 1, g); return; } // w tle: od razu dalej (szybki błąd — krótka przerwa)
+    backoff = setTimeout(() => reconnect(n + 1, g), Math.min(8000, 1000 * 2 ** n));
   }
 }
-/* powrót do aplikacji: nie czekamy na kolejny krok odliczania — próbujemy od razu */
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden || ble.state !== 'reconnecting' || pending || userClosed) return;
-  gen++; reconnect(0, gen);
+async function cancelPending() {
+  const dev = ble.device;
+  if (!pending || !dev || !ble.native) return;
+  gen++; pending = false;
+  try { await Ble.disconnect(dev.id); } catch { /* nic do anulowania */ }
+}
+document.addEventListener('visibilitychange', async () => {
+  if (ble.state !== 'reconnecting' || userClosed) return;
+  if (!document.hidden) { await cancelPending(); gen++; reconnect(0, gen); return; } // na ekranie: łączymy od razu, aktywnie
+  if (backoff) { gen++; reconnect(0, gen); } // schowana w trakcie odliczania: od razu połączenie oczekujące (timer by stanął)
 });
 
 /* iOS łączy się tylko z urządzeniem znanym w tej sesji: najpierw pytamy system o zapamiętane radio (getDevices),

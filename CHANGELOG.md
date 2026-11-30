@@ -1,5 +1,9 @@
 # MeshSpeed — historia zmian
 
+## 0.52.9
+- iPhone: po powrocie w zasięg radia z otwartą aplikacją — zamiast czekać na systemowe połączenie oczekujące (bywało, że iOS go nie kończył i aplikacja wisiała na „Łączę…” do wyłączenia radia) aplikacja anuluje je i łączy się aktywnie co kilka sekund. Połączenie oczekujące zostaje tylko w tle; schowanie aplikacji w trakcie odliczania od razu je zakłada.
+- Połączenia → Dziennik: zapis zerwań, prób i przywróceń połączenia z godziną (także w tle) — do diagnozy problemów z ponownym łączeniem.
+
 ## 0.52.8
 - Repeater, trasa „Flood”: aplikacja nie kasuje już trasy przed każdym logowaniem i odczytem — używa trasy, którą radio zapamiętało z floodu. Logowanie zapamiętaną albo ręcznie ustawioną trasą (stała, bezpośrednio): do 3 prób; gdy repeater nie odpowie — szukanie trasy floodem (radio zapamięta nową). Na przycisku widać próbę („Loguję zapamiętaną trasą 2/3…”, „szukam floodem…”).
 - Gdy stała trasa nie odpowie 3 razy, a flood się uda: komunikat i do końca połączenia trasa z floodu. Przełączenie ze stałej trasy na flood kasuje ręczną trasę w radiu.
