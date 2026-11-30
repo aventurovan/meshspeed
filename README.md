@@ -17,7 +17,7 @@ Działa z każdą siecią MeshCore — mapper włącza się tylko przy presecie 
 
 Potrzebne radio z firmware MeshCore **companion (Bluetooth)**, np. Heltec V3/V4, RAK4631, T-Echo, ThinkNode, XIAO.
 
-**Aktualna wersja: 0.40.0** · instrukcja z ekranami aplikacji: [meshcoresouth.pl/meshspeed-instrukcja.php](https://meshcoresouth.pl/meshspeed-instrukcja.php)
+**Aktualna wersja: 0.52.6** · instrukcja z ekranami aplikacji: [meshcoresouth.pl/meshspeed-instrukcja.php](https://meshcoresouth.pl/meshspeed-instrukcja.php)
 
 ## Co potrafi
 
@@ -29,6 +29,8 @@ zostają zakładki **Kontakty**, **Czaty** i **Ustawienia**. Zakładki Pulpit, N
 ### Pulpit
 - Widżety do ułożenia po swojemu (tryb „Dostosuj”) i skróty do najczęstszych czynności.
 - Pierścienie stanu radia — dotknięcie otwiera stronę **„O radiu”**.
+- Kafelki: Radio i dzień (płytka, firmware, wschód i zachód słońca), Bateria (procent jak w MeshCore: 3,0–4,2 V),
+  Połączenie, Radio, GPS, Węzły, Czaty i Akcje (Advert, Discovery, Moje RPT, Lokalizacja — z bieżącym stanem).
 
 ### Czaty
 - Kanały (Public, kanały #hashtag i prywatne), wiadomości prywatne i roomy — historia zapisana tylko na telefonie.
@@ -57,7 +59,8 @@ zostają zakładki **Kontakty**, **Czaty** i **Ustawienia**. Zakładki Pulpit, N
 
 ### Narzędzia
 **Sieć na żywo**
-- **Discovery** (repeatery w zasięgu), **Trace**, **widmo szumu**.
+- **Discovery** (repeatery w zasięgu), **widmo szumu**.
+- **Trace** — do 32 repeaterów, wklejanie trasy kodami, czas pakietu w ms, odległości w km i mapa odcinków z SNR.
 - **Obserwator** — pakiety usłyszane przez Twoje radio na żywo na mapie. Animacja jak na mapie live MeshCore
   Południe: kometa biegnie trasą skok po skoku, przebyty skok się rozświetla, często używane skoki mają poświatę.
   Filtr typów (adverty, kanały, prywatne, inne), pauza, szczegóły wybranego pakietu; zwinięty panel pokazuje
@@ -75,15 +78,17 @@ zostają zakładki **Kontakty**, **Czaty** i **Ustawienia**. Zakładki Pulpit, N
 - **Zasięg LOS** — łączny zasięg 1–10 anten (repeatery albo dowolne punkty, także ze współrzędnych) z wkładem
   każdej, albo **Wspólny LOS**: część wspólna zasięgów, repeatery wykluczone, tryb „min. N z M”, zawężenie
   ramką, zapis zestawów. Wysokości anten zapamiętywane w telefonie.
-- **Co tu słychać?** — które repeatery były słyszane w wybranym miejscu (z pomiarów mappera). W miejscu bez
-  pomiarów: szacunek z terenu i propozycja, gdzie postawić repeater.
+- **Sprawdź zasięg** — companion z anteną 2 m w wybranym miejscu: najbliższe możliwe repeatery z rzeźby terenu
+  (ocena, km, tłumienie), pomiary mappera z okolicy osobno, propozycja miejsca na repeater bez czystej LOS.
 - **Nowy repeater** — co widać z planowanego miejsca, ocena łączy do istniejących repeaterów, ile zmierzonych
   miejsc obejmie; **punkty pośrednie**, gdy miejsce nie widzi sieci.
 
 ### Moje repeatery
 - Zapisane hasła (bezpieczny magazyn telefonu), status, telemetria, sąsiedzi, CLI, odczyt raz na dobę albo na żądanie.
-- Jako administrator: zmiana nazwy, synchronizacja zegara (ręczna albo automatyczna po zalogowaniu) i ostrzeżenie,
-  gdy zegar repeatera różni się o ponad 3 minuty.
+- Jako administrator: **Ustawienia** — wszystkie ustawienia repeatera przez sieć (nazwa, lokalizacja, radio, moc,
+  przekazywanie, adverty, hasła, regiony, zasilanie i GPS, odbiornik, tymczasowe radio, klucz prywatny), czytane
+  sekcjami i zapamiętane w telefonie; zegar i wersja firmware w statusie; synchronizacja zegara (ręczna albo
+  automatyczna) i „Cofnij zegar”, gdy zegar repeatera jest w przyszłości (clkreboot + ponowne logowanie).
 - **Aktualizacja firmware przez Bluetooth** (funkcja testowa — Ustawienia → O aplikacji → „Funkcje testowe”):
   płytki nRF52 z bootloaderem **OTAFIX**; kopia ustawień, pobranie firmware SF6, wysyłanie z postępem, wznowienie
   po przerwaniu, sprawdzenie wersji po restarcie. Bez OTAFIX aktualizacja jest zablokowana.
