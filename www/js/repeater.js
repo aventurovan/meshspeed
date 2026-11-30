@@ -47,16 +47,31 @@ async function request(bytes, pushCode, matchPrefix, ms = 30000) {
 const byPrefix = (pk) => (b) => hex(b.subarray(2, 8)) === pk.slice(0, 12);
 
 /* ---------- logowanie ---------- */
+/* Logowanie: trasą zapamiętaną w radiu (ustaloną wcześniej floodem) albo ustawioną ręcznie — do 3 prób;
+   gdy repeater nie odpowie, szukamy trasy floodem (radio samo zapamięta nową). Bez znanej trasy — od razu flood. */
+export const LOGIN_TRIES = 3;
+async function loginOnce(pk, password, ms) {
+  const done = waitFrame((b) => (b[0] === 0x85 || b[0] === 0x86) && hex(b.subarray(2, 8)) === pk.slice(0, 12), ms);
+  const r = await ask(Uint8Array.of(26, ...keyBytes(pk), ...enc.encode(password)), [RESP.SENT, RESP.ERR], 5000);
+  if (r[0] !== RESP.SENT) { done.cancel && done.cancel(); throw new Error('radio nie zna tego repeatera'); }
+  try { return await done; } catch { throw new Error('repeater nie odpowiedział'); }
+}
 export async function login(pk, password, remember = true) {
   if (!R.connected) throw new Error('radio rozłączone');
-  await floodPath(pk); // logowanie floodem (zapisana trasa bywa nieaktualna) albo ustawioną ręcznie stałą trasą
-  const done = waitFrame((b) => (b[0] === 0x85 || b[0] === 0x86) && hex(b.subarray(2, 8)) === pk.slice(0, 12), 30000);
-  const r = await ask(Uint8Array.of(26, ...keyBytes(pk), ...enc.encode(password)), [RESP.SENT, RESP.ERR], 5000);
-  if (r[0] !== RESP.SENT) throw new Error('radio nie zna tego repeatera');
+  const s = sess(pk), fixed = s.floodNow ? null : fixedPath(pk);
+  const routed = !!fixed || radioPath(pk) != null;
   let b;
-  try { b = await done; } catch { throw new Error('repeater nie odpowiedział'); }
-  if (b[0] !== 0x85) throw new Error('nieprawidłowe hasło');
-  const s = sess(pk);
+  for (let i = 1; ; i++) {
+    const flood = !routed || i > LOGIN_TRIES;
+    s.loginTry = { n: i, of: routed ? LOGIN_TRIES : 0, flood }; rpt.emit('change', pk);
+    if (flood) { await resetPath(pk); if (fixed) s.floodNow = true; } else if (fixed) await pinPath(pk);
+    const hops = flood ? 0 : (fixed || radioPath(pk) || []).length;
+    try { b = await loginOnce(pk, password, flood ? 30000 : 10000 + hops * 4000); break; }
+    catch (e) { if (flood || e.message !== 'repeater nie odpowiedział') { s.loginTry = null; if (flood && fixed) s.floodNow = false; rpt.emit('change', pk); throw e; } }
+  }
+  s.loginTry = null;
+  if (fixed && s.floodNow) s.pathFail = true; // stała trasa nie odpowiedziała — w tej sesji flood
+  if (b[0] !== 0x85) { rpt.emit('change', pk); throw new Error('nieprawidłowe hasło'); }
   s.loggedIn = Date.now(); s.admin = (b[1] & 1) === 1;
   if (remember) { await setSecret('pw.' + pk, password); addMine(pk); }
   rpt.emit('change', pk);
@@ -204,8 +219,7 @@ async function askNow(pk, command, ms) {
 /* ścieżka do repeatera: przed odczytem kasujemy zapisaną trasę (CMD_RESET_PATH 13) — zapytanie idzie floodem,
    a odpowiedź sama ustali aktualną trasę */
 export async function floodPath(pk) {
-  if (await pinPath(pk)) return;
-  return resetPath(pk);
+  await pinPath(pk); // stała trasa; przy floodzie zostaje trasa zapamiętana przez radio (kasujemy ją dopiero, gdy nie działa)
 }
 export async function resetPath(pk) {
   try { await ask(Uint8Array.of(13, ...keyBytes(pk)), [RESP.OK, RESP.ERR], 3000); } catch { /* starsze radio */ }
@@ -223,7 +237,7 @@ async function readOnce(pk, nb, tel) {
 export async function refreshOne(pk, { nb = false, tel = false } = {}) {
   const s = sess(pk);
   for (let attempt = 1; attempt <= 2; attempt++) {
-    try { s.tryNo = attempt; rpt.emit('change', pk); await readOnce(pk, nb, tel); s.tryNo = 0; return true; }
+    try { s.tryNo = attempt; rpt.emit('change', pk); if (attempt === 2 && !fixedPath(pk)) await resetPath(pk); await readOnce(pk, nb, tel); s.tryNo = 0; return true; }
     catch (e) { s.failMsg = e.message; s.loggedIn = attempt === 1 ? null : s.loggedIn; }
   }
   s.tryNo = 0; s.fail = true; s.failAt = Date.now(); persist(pk); rpt.emit('change', pk);
@@ -241,7 +255,7 @@ export async function refreshAll(opts = {}) {
 export const isRefreshing = () => refreshing;
 export const dailyDue = () => myList().length > 0 && Date.now() - store.get('rptDaily', 0) > 24 * 3600e3;
 
-ble.on('state', (st) => { if (st !== 'on') for (const s of S.values()) s.loggedIn = null; });
+ble.on('state', (st) => { if (st !== 'on') for (const s of S.values()) { s.loggedIn = null; s.floodNow = false; } });
 
 /* ---------- stała trasa do repeatera (ustawiana ręcznie, jak w Trace) ----------
    zapisana na stałe w telefonie; dopóki jest włączona, przed każdym zapytaniem (logowanie, status, CLI, odczyty)
@@ -264,11 +278,11 @@ export function setPathCfg(pk, cfg) {
   const all = store.get('rptPath', {}) || {};
   all[pk] = { on: !!cfg.on, direct: !!cfg.direct, codes: (cfg.codes || []).slice(0, PATH_MAX) };
   store.set('rptPath', all);
-  sess(pk).pathFail = false;
+  sess(pk).pathFail = false; sess(pk).floodNow = false;
   rpt.emit('change', pk);
 }
 async function pinPath(pk) {
-  const codes = fixedPath(pk);
+  const codes = sess(pk).floodNow ? null : fixedPath(pk);
   if (!codes || !R.contacts.has(pk)) return false;
   const hs = (R.dev && R.dev.pathBytes) || 2;
   const bytes = Uint8Array.from(codes.flatMap((c) => c.toLowerCase().padStart(hs * 2, '0').slice(-hs * 2).match(/../g).map((x) => parseInt(x, 16))));

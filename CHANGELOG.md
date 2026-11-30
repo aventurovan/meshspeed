@@ -1,5 +1,9 @@
 # MeshSpeed — historia zmian
 
+## 0.52.8
+- Repeater, trasa „Flood”: aplikacja nie kasuje już trasy przed każdym logowaniem i odczytem — używa trasy, którą radio zapamiętało z floodu. Logowanie zapamiętaną albo ręcznie ustawioną trasą (stała, bezpośrednio): do 3 prób; gdy repeater nie odpowie — szukanie trasy floodem (radio zapamięta nową). Na przycisku widać próbę („Loguję zapamiętaną trasą 2/3…”, „szukam floodem…”).
+- Gdy stała trasa nie odpowie 3 razy, a flood się uda: komunikat i do końca połączenia trasa z floodu. Przełączenie ze stałej trasy na flood kasuje ręczną trasę w radiu.
+
 ## 0.52.7
 - Repeater → Trasa do repeatera: trzecia opcja „Bezpośrednio” (0 hop) — przy repeaterze logowanie i polecenia idą wprost, bez floodu. Pod spodem „Teraz w radiu”: trasa zapisana w kontakcie radia (flood, bezpośrednio albo kody hopów z nazwami repeaterów).
 

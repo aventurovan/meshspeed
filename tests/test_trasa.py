@@ -52,7 +52,7 @@ try:
         pg.reload(); pg.wait_for_timeout(4000); pg.evaluate('window.__mockNoReply = true'); pg.click('[data-sc=repeatery]'); pg.wait_for_timeout(400); pg.click('#rlList [data-rp] >> nth=0'); pg.wait_for_timeout(600)
         ok('trasa zapamiętana na stałe', 'stała trasa: ' + ' → '.join(codes) in pg.inner_text('#rpSub'), pg.inner_text('#rpSub'))
         if True:
-            pg.wait_for_timeout(32000)  # automatyczne logowanie zapamiętanym hasłem — repeater milczy
+            pg.wait_for_function("!document.getElementById('rpPathWarn').hidden", timeout=150000)  # automatyczne logowanie: 3 próby stałą trasą + flood — repeater milczy
             ok('komunikat: stała trasa nie odpowiada', vis('#rpPathWarn') and 'Stała trasa nie odpowiada' in pg.inner_text('#rpPathWarn'), pg.inner_text('#rpPathWarn')[:80] if vis('#rpPathWarn') else '')
             SHOT and pg.screenshot(path=f'{SHOT}/trasa_3.png')
             pg.evaluate('window.__mockNoReply = false; window.__n13 = 0'); pg.click('[data-pf=flood]'); pg.wait_for_timeout(2500)
@@ -60,6 +60,28 @@ try:
             pg.click('#rpPathCard [data-pm=edit]'); pg.wait_for_timeout(200); pg.click('#rpPathCard [data-pm="1"]'); pg.wait_for_timeout(200)
             ok('po przełączeniu z powrotem kody są te same', pg.eval_on_selector_all('#rpPathCard .hopchip', 'e => e.map(x => x.firstChild.textContent)') == codes)
         else: ok('ekran logowania po restarcie', False)
+        # stała trasa milczy 3 razy → flood się udaje: komunikat i dalej flood w tej sesji
+        pg.click('#rpPathCard [data-pm=done]') if pg.is_visible('#rpPathCard [data-pm=done]') else None
+        pg.click('#rpPathCard [data-pm=edit]'); pg.wait_for_timeout(200); pg.click('#rpPathCard [data-pm="1"]'); pg.click('#rpPathCard [data-pm=done]'); pg.wait_for_timeout(200)
+        pg.click('#rpLogout'); pg.wait_for_timeout(300)
+        pg.evaluate('window.__noReplyN = 3; window.__nLogin = 0; window.__n13 = 0'); pg.fill('#rpPass', 'admin'); pg.click('#rpLoginBtn'); pg.wait_for_timeout(1500)
+        lbl = pg.inner_text('#rpLoginBtn')
+        ok('logowanie stałą trasą: licznik prób', 'Loguję zapamiętaną trasą 1/3' in lbl, lbl)
+        pg.wait_for_function("document.getElementById('rpRole') && document.getElementById('rpRole').innerText === 'Admin'", timeout=120000)
+        ok('po 3 nieudanych próbach: flood i zalogowano', pg.evaluate('window.__nLogin') == 4 and pg.evaluate('window.__n13') >= 1, f"logowań {pg.evaluate('window.__nLogin')}, reset {pg.evaluate('window.__n13')}")
+        ok('komunikat: połączono floodem', vis('#rpPathWarn') and 'połączono floodem' in pg.inner_text('#rpPathWarn'), pg.inner_text('#rpPathWarn')[:120] if vis('#rpPathWarn') else '')
+        pg.evaluate('window.__f9 = null'); pg.click('[data-ra=status]'); pg.wait_for_timeout(1500)
+        ok('w tej sesji bez wpisywania stałej trasy', pg.evaluate('window.__f9') is None)
+        pg.click('[data-pf=flood]'); pg.wait_for_timeout(300)
+        # flood z trasą zapamiętaną w radiu: bez kasowania, a po 3 próbach flood
+        pg.evaluate("""(async () => { const r = await import('./js/radio.js'); const pk = [...r.R.contacts.keys()].find(k => k.startsWith('7c02')); await r.savePath(pk, { pl: (1 << 6) | 1, bytes: Uint8Array.of(0xa3, 0xf1) }); })()""")
+        pg.click('#rpLogout'); pg.wait_for_timeout(300)
+        pg.evaluate('window.__nLogin = 0; window.__n13 = 0'); pg.fill('#rpPass', 'admin'); pg.click('#rpLoginBtn'); pg.wait_for_timeout(2500)
+        ok('flood: zapamiętana trasa z radia używana, bez kasowania', pg.inner_text('#rpRole') == 'Admin' and pg.evaluate('window.__n13') == 0 and pg.evaluate('window.__nLogin') == 1, f"reset {pg.evaluate('window.__n13')}")
+        pg.click('#rpLogout'); pg.wait_for_timeout(300)
+        pg.evaluate('window.__noReplyN = 3; window.__nLogin = 0; window.__n13 = 0'); pg.fill('#rpPass', 'admin'); pg.click('#rpLoginBtn')
+        pg.wait_for_function("document.getElementById('rpRole') && document.getElementById('rpRole').innerText === 'Admin'", timeout=120000)
+        ok('flood: zapamiętana trasa milczy 3 razy → szukanie floodem', pg.evaluate('window.__nLogin') == 4 and pg.evaluate('window.__n13') == 1, f"logowań {pg.evaluate('window.__nLogin')}, reset {pg.evaluate('window.__n13')}")
         # wylogowanie: z gościa na admina
         pg.click('#rpPathCard [data-pm=done]') if pg.is_visible('#rpPathCard [data-pm=done]') else None
         pg.click('#rpLogout'); pg.wait_for_timeout(300)

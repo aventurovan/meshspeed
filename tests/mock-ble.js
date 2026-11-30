@@ -120,7 +120,9 @@
         setTimeout(() => emit && emit(Uint8Array.from([0x89, 0, hashes.length, flags, ...tag, 0, 0, 0, 0, ...hashes, ...snrs, 22])), 1200);
         break; }
       case 26: { const k = [...b.slice(1, 33)], pw = new TextDecoder().decode(b.slice(33)); out([6, 0, ...k.slice(0, 4), ...le32(4000)]);
+        window.__nLogin = (window.__nLogin || 0) + 1;
         if (window.__mockNoReply) break;
+        if (window.__noReplyN > 0) { window.__noReplyN--; break; }
         setTimeout(() => emit && emit(Uint8Array.from([pw === 'tajne' || pw === 'admin' ? 0x85 : 0x86, pw === 'admin' ? 1 : 0, ...k.slice(0, 6)])), 500);
         if (pw === 'tajne') setTimeout(() => { queue.push([16, 30, 0, 0, ...k.slice(0, 6), 0xff, 2, ...le32(now()), ...contacts[2].k.slice(0, 4), ...enc.encode('Spotkanie w sobotę')]); emit && emit(Uint8Array.from([0x83])); }, 900);
         break; }

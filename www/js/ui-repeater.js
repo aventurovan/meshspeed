@@ -1,7 +1,7 @@
 /* MeshSpeed — ekrany Moje repeatery i szczegóły repeatera (etap 3). */
 import { R } from './radio.js';
 import { nodeCode } from './protocol.js';
-import { rpt, sess, myList, addMine, removeMine, savedPassword, login, status, telemetry, neighbours, cli, cliAsk, resetPath, pathCfg, fixedPath, radioPath, setPathCfg, PATH_MAX } from './repeater.js';
+import { rpt, sess, myList, addMine, removeMine, savedPassword, login, LOGIN_TRIES, status, telemetry, neighbours, cli, cliAsk, resetPath, pathCfg, fixedPath, radioPath, setPathCfg, PATH_MAX } from './repeater.js';
 import { secureNative } from './secrets.js';
 import { $, esc, nf, ago, uptime, plural, store, battPct } from './util.js';
 import { openRptFw, testFeatures } from './ui-rptfw.js';
@@ -68,7 +68,8 @@ export function renderRepeater() {
   $('rpLogout').hidden = !s.loggedIn;
   renderClock();
   $('rpLoginBtn').disabled = busy === 'login' || !R.connected;
-  $('rpLoginBtn').textContent = busy === 'login' ? 'Loguję…' : 'Zaloguj';
+  const lt = sess(pk).loginTry;
+  $('rpLoginBtn').textContent = busy === 'login' ? (lt && lt.flood ? (lt.of ? 'Trasa nie odpowiada — szukam floodem…' : 'Loguję floodem…') : lt && lt.of ? `Loguję zapamiętaną trasą ${lt.n}/${lt.of}…` : 'Loguję…') : 'Zaloguj';
   const tiles = st
     ? [['Bateria', `${battPct(st.mv)}% · ${nf(st.mv / 1000, 2)} V`], ['Działa', uptime(st.uptime)], ['Szum', String(st.noise).replace('-', '−')],
       ['Odebrane', st.recv.toLocaleString('pl-PL')], ['Wysłane', st.sent.toLocaleString('pl-PL')], ['Kolejka', String(st.queue)],
@@ -123,7 +124,8 @@ function renderPath() {
   if (logged) $('rpPathCard').innerHTML = edit ? box + '<button class="btn" data-pm="done" style="margin-top:4px">Gotowe</button>'
     : `<div class="rp-prow"><span class="k">Trasa do repeatera<small>${sum}</small></span><button class="link" data-pm="edit">Zmień</button></div>${radioPathHtml()}`;
   $('rpPathWarn').hidden = !(s.pathFail && fixedPath(pk));
-  if (!$('rpPathWarn').hidden) $('rpPathWarn').innerHTML = `<div class="banner"><b>${mode === 'direct' ? 'Bezpośrednio nie odpowiada.' : 'Stała trasa nie odpowiada.'}</b> Repeater nie odpowiedział ${mode === 'direct' ? 'bezpośrednio (0 hop) — może jest poza zasięgiem' : 'przez ' + cfg.codes.map(esc).join(' → ')}.</div><div class="grid2"><button class="btn primary" data-pf="flood">Spróbuj floodem</button><button class="btn" data-pf="edit">Zmień trasę</button></div>`;
+  if (!$('rpPathWarn').hidden && s.floodNow) $('rpPathWarn').innerHTML = `<div class="banner"><b>${mode === 'direct' ? 'Bezpośrednio nie odpowiada' : 'Stała trasa nie odpowiada'}</b> — ${LOGIN_TRIES} próby bez odpowiedzi, połączono floodem. Do końca połączenia aplikacja używa trasy znalezionej floodem.</div><div class="grid2"><button class="btn primary" data-pf="flood">Przełącz na flood</button><button class="btn" data-pf="edit">Zmień trasę</button></div>`;
+  else if (!$('rpPathWarn').hidden) $('rpPathWarn').innerHTML = `<div class="banner"><b>${mode === 'direct' ? 'Bezpośrednio nie odpowiada.' : 'Stała trasa nie odpowiada.'}</b> Repeater nie odpowiedział ${mode === 'direct' ? 'bezpośrednio (0 hop) — może jest poza zasięgiem' : 'przez ' + cfg.codes.map(esc).join(' → ')}.</div><div class="grid2"><button class="btn primary" data-pf="flood">Spróbuj floodem</button><button class="btn" data-pf="edit">Zmień trasę</button></div>`;
   $('rpPathPick').hidden = !(mode === 'fixed' && edit);
   if (!$('rpPathPick').hidden) renderPathPick();
 }
@@ -138,18 +140,20 @@ function renderPathPick() {
   }).join('') : `<p class="empty">${R.contacts.size ? 'Brak pasujących repeaterów.' : 'Połącz radio, żeby pobrać kontakty.'}</p>`;
 }
 $('rpPathQ').addEventListener('input', renderPathPick);
-document.addEventListener('click', (e) => {
+document.addEventListener('click', async (e) => {
   if (!pk || !e.target.closest('#scr-repeater')) return;
   const cfg = pathCfg(pk), m = e.target.closest('[data-pm]'), rm = e.target.closest('[data-prm]'), add = e.target.closest('[data-padd]'), pf = e.target.closest('[data-pf]');
   if (m) {
     if (m.dataset.pm === 'edit') { pathEdit = true; return renderPath(); }
     if (m.dataset.pm === 'done') { pathEdit = false; return renderPath(); }
+    const was = fixedPath(pk);
     setPathCfg(pk, { ...cfg, on: m.dataset.pm === '1', direct: m.dataset.pm === '2' });
+    if (was && m.dataset.pm === '0') resetPath(pk); // ręczna trasa w kontakcie radia to nie trasa z floodu — kasujemy
   }
   if (rm) { cfg.codes.splice(+rm.dataset.prm, 1); setPathCfg(pk, cfg); }
   if (add) { if (cfg.codes.length >= PATH_MAX) return toast(`Najwyżej ${PATH_MAX} repeaterów w trasie`); cfg.codes.push(add.dataset.padd); setPathCfg(pk, cfg); }
   if (pf && pf.dataset.pf === 'edit') { pathEdit = true; sess(pk).pathFail = false; renderPath(); $('rpPathCard').scrollIntoView({ block: 'start', behavior: 'smooth' }); }
-  if (pf && pf.dataset.pf === 'flood') { setPathCfg(pk, { ...cfg, on: false, direct: false }); if (sess(pk).loggedIn) act('status'); else doLogin(false); }
+  if (pf && pf.dataset.pf === 'flood') { setPathCfg(pk, { ...cfg, on: false, direct: false }); await resetPath(pk); if (sess(pk).loggedIn) act('status'); else doLogin(false); }
 });
 function renderCli() {
   const s = sess(pk), el = $('rpCli');
@@ -239,7 +243,8 @@ async function doLogin(auto) {
     await login(pk, $('rpPass').value, $('rpRemember').checked);
     busy = '';
     toast(sess(pk).admin ? 'Zalogowano jako administrator' : 'Zalogowano jako gość');
-    sess(pk).pathFail = false; pathEdit = false;
+    if (!sess(pk).floodNow) sess(pk).pathFail = false;
+    pathEdit = false;
     await act('status');
   } catch (e) {
     busy = '';
@@ -263,7 +268,7 @@ async function act(k) {
     if (k === 'advert') { await cli(pk, 'advert'); toast('Wysłano polecenie advert'); }
     if (k === 'clock') await syncClock(pk);
     if (k === 'reboot') { await cli(pk, 'reboot'); toast('Wysłano polecenie restartu'); }
-    if (fixedPath(pk)) sess(pk).pathFail = false;
+    if (fixedPath(pk) && !sess(pk).floodNow) sess(pk).pathFail = false;
   } catch (e) { if (!pathFailed(e)) toast(e.message); }
   busy = ''; renderRepeater();
   if (k === 'status' && sess(pk).admin) statusExtra(pk).catch(() => {});

@@ -31,7 +31,7 @@ try:
         ok('Węzły: w zasięgu, zapisane, advert', 'w zasięgu' in T('kwez') and 'zapisanych' in T('kwez'), T('kwez'))
         ok('Czaty: dwie ostatnie rozmowy', pg.locator('#dash > [data-w=kczat] .kc').count() == 2, T('kczat'))
         ok('Akcje: Advert, Discovery, Moje RPT, Lokalizacja ze stanem + Narzędzia', re.match(r'Advert \| nie wysłany \| Discovery \| (szukam…|\d+ RPT w zasięgu|brak odpowiedzi) \| Moje RPT \| \S.* \| Lokalizacja \| (nie )?udostępniam \| Narzędzia', T('kakcje')) is not None, T('kakcje'))
-        ok('Akcje: niskie przyciski (ikona i tekst w wierszu)', pg.locator('#dash > [data-w=kakcje] .kact').first.bounding_box()['height'] < 70)
+        ok('Akcje: niskie przyciski (ikona i tekst w wierszu)', (lambda bb: bb is not None and bb['height'] < 70)(pg.locator('#dash > [data-w=kakcje] .kact').first.bounding_box() if pg.locator('#dash > [data-w=kakcje] .kact').count() else None))
         ok('kafelki ½ obok siebie', pg.locator('#dash > [data-w=kbat]').bounding_box()['y'] == pg.locator('#dash > [data-w=kpol]').bounding_box()['y'])
         pg.click('#dash > [data-w=kbat] .ktile'); pg.wait_for_timeout(300); ok('Bateria → ekran baterii', pg.is_visible('#scr-bateria')); pg.click('#scr-bateria [data-go=back]'); pg.wait_for_timeout(300)
         pg.click('#dash > [data-w=kakcje] [data-kact=advert]'); pg.wait_for_timeout(300); ok('Advert → arkusz advertu', pg.is_visible('#sheetAdvert'))
