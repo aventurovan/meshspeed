@@ -9,7 +9,7 @@ import { chat, C, sortedConvs } from './chat.js';
 import { tools, D, discover } from './tools.js';
 import { openConversation } from './ui-chat.js';
 import { Car } from './car.js';
-import { battPct } from './util.js';
+import { myBattPct } from './battcal.js';
 import { mapperLive, mapperAction, watchState } from './watch.js';
 
 const Cap = window.Capacitor;
@@ -32,7 +32,7 @@ export function widgetState() {
     connected: !!R.connected,
     name: (R.self && R.self.name) || (ble.device && ble.device.name) || 'MeshSpeed',
     model: (R.dev && R.dev.model) || '',
-    batt: mv ? battPct(mv) : -1,
+    batt: mv ? myBattPct(mv) : -1,
     volt: mv ? (mv / 1000).toFixed(2).replace('.', ',') + ' V' : '',
     near: R.connected ? nearCount() : 0,
     unread,

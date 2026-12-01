@@ -2,7 +2,8 @@
 import { ble } from './ble.js';
 import { radio, R, nearCount, packetsPerMin, airtimePct, pollRadioFull, getRadioTime, syncTime, rebootRadio, powerOff, getTz } from './radio.js';
 import { C } from './chat.js';
-import { $, esc, nf, uptime, battPct, store } from './util.js';
+import { $, esc, nf, uptime, store } from './util.js';
+import { myBattPct } from './battcal.js';
 import { testFeatures } from './ui-rptfw.js';
 
 let o = { go: () => {}, toast: () => {}, current: () => '', advert: () => {}, preset: () => '', loc: () => '', region: () => '', loadRegion: async () => null };
@@ -39,7 +40,7 @@ export function renderORadiu() {
   $('orName').textContent = (s && s.name) || dev.name || 'Radio';
   $('orSub').textContent = `${(d && d.model) || 'MeshCore'} · ${on ? 'połączono przez ' + (dev.tcp ? 'WiFi' : 'Bluetooth') : 'rozłączono'}`;
   $('orSub').style.color = on ? 'var(--good)' : '';
-  const pct = battPct(R.battMv), max = (d && d.maxContacts) || 0, n = R.contacts.size;
+  const pct = myBattPct(R.battMv), max = (d && d.maxContacts) || 0, n = R.contacts.size;
   $('orBatt').innerHTML = `<div class="or-batt-top">${ico('batt', 'g')}<span class="or-mid"><small>Bateria</small><b class="or-big">${pct == null ? '—' : pct}<small>%</small></b></span><b class="or-volt">${R.battMv ? nf(R.battMv / 1000, 2) + ' V' : ''}</b></div>${bar(pct || 0, 'g')}`;
   const air = airtimePct(), p = R.pkts, chs = [...C.channels.values()].filter((c) => c.dupOf == null).length, maxCh = (d && d.maxChannels) || 0;
   const noisePct = R.noise != null ? ((R.noise + 130) / 50) * 100 : 0; // −130 … −80 dBm

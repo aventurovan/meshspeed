@@ -7,7 +7,8 @@ import { chat, C, sendText, markRead, openConvKey, getMessages } from './chat.js
 import { openConversation } from './ui-chat.js';
 import { mapper, M, start, stop, presetIssue, repName, repPos, myPos, effInterval } from './mapper.js';
 import { D, tools, discover } from './tools.js';
-import { distBearing, fmtDist, nf, ago, store, battPct, quickTexts } from './util.js';
+import { distBearing, fmtDist, nf, ago, store, quickTexts } from './util.js';
+import { myBattPct } from './battcal.js';
 import { watchState, mapperLive } from './watch.js';
 
 const Cap = window.Capacitor;
@@ -193,7 +194,7 @@ if (Car) {
 
   /* praca w tle: stałe powiadomienie, gdy radio jest połączone */
   let keep = false;
-  const keepText = () => `${(R.self && R.self.name) || (ble.device && ble.device.name) || 'radio'}${R.battMv ? ` · bateria ${battPct(R.battMv)}%` : ''}${M.running ? ` · mapowanie: ${M.stats.sent} pingów` : ''}`;
+  const keepText = () => `${(R.self && R.self.name) || (ble.device && ble.device.name) || 'radio'}${R.battMv ? ` · bateria ${myBattPct(R.battMv)}%` : ''}${M.running ? ` · mapowanie: ${M.stats.sent} pingów` : ''}`;
   ble.on('state', async (s) => {
     if (s === 'on' && !keep) { keep = true; await Car.requestNotifications().catch(() => {}); Car.startKeepAlive({ text: keepText() }).catch(() => {}); }
     if (s === 'off' && keep) { keep = false; Car.stopKeepAlive().catch(() => {}); }

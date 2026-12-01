@@ -1,5 +1,10 @@
 # MeshSpeed — historia zmian
 
+## 0.53.0
+- Ustawienia → **Kalibracja baterii**: procent baterii z napięcia wg wybranej krzywej — MeshCore (liniowo 3,0–4,2 V, jak dotąd), Li-ion (typowa krzywa 18650 / LiPo), LiFePO4 albo własna tabela 100/80/60/40/20/0% → V (z „Wpisz obecne” i „Wczytaj z krzywej Li-ion”). Wykres krzywej z obecnym odczytem.
+- Kalibracja osobno dla każdego radia; działa na pulpicie, w pierścieniu, „O radiu”, ekranie Bateria, powiadomieniu i widżecie telefonu. Repeatery dalej liczone jak w MeshCore.
+- Ekran Bateria: poprawiony opis (wcześniej podawał krzywą Li-ion, a liczył liniowo) — teraz link do kalibracji.
+
 ## 0.52.9
 - iPhone: po powrocie w zasięg radia z otwartą aplikacją — zamiast czekać na systemowe połączenie oczekujące (bywało, że iOS go nie kończył i aplikacja wisiała na „Łączę…” do wyłączenia radia) aplikacja anuluje je i łączy się aktywnie co kilka sekund. Połączenie oczekujące zostaje tylko w tle; schowanie aplikacji w trakcie odliczania od razu je zakłada.
 - Połączenia → Dziennik: zapis zerwań, prób i przywróceń połączenia z godziną (także w tle) — do diagnozy problemów z ponownym łączeniem.

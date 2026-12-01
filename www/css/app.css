@@ -1015,3 +1015,23 @@ html[data-wall="photo"] .ktile, html[data-wall="tapeta"] .ktile, html[data-wall=
 .rs-coll .rs-ch { margin-left: 8px; }
 .rp-radio { color: var(--muted); }
 .rp-radio b { color: var(--text); font-weight: 600; }
+
+/* kalibracja baterii */
+.bk-now { display: flex; align-items: baseline; gap: 10px; padding: 14px 16px; border-radius: 20px; background: var(--card); border: 1px solid var(--line); }
+.bk-now b { font-size: 30px; }
+.bk-now .mono { color: var(--muted); font-size: 15px; }
+.bk-sp { flex: 1; }
+.bk-now .muted { font-size: 13px; }
+.bk-ch { margin-top: 12px; padding: 10px 6px 4px; color: var(--text); }
+.bk-chart { display: block; width: 100%; height: auto; }
+.bk-opt { gap: 12px; }
+.bk-opt .sn b { display: block; font-size: 15.5px; font-weight: 600; }
+.bk-opt .sn small { display: block; font-size: 13px; color: var(--muted); }
+.bk-dot { width: 20px; height: 20px; flex: none; border-radius: 10px; box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .3); display: flex; align-items: center; justify-content: center; }
+.bk-opt[aria-checked="true"] .bk-dot { box-shadow: inset 0 0 0 2px var(--accent); }
+.bk-opt[aria-checked="true"] .bk-dot::after { content: ""; width: 10px; height: 10px; border-radius: 5px; background: var(--accent); }
+.bk-p { width: 56px; font-weight: 600; }
+.bk-v { height: 36px; min-width: 84px; padding: 0 12px; border-radius: 10px; background: rgba(255, 255, 255, .07); display: flex; align-items: center; justify-content: flex-end; }
+.bk-save { width: 100%; margin-top: 12px; }
+.bk-load { width: 100%; margin-top: 10px; }
+.bk-in { height: 48px; font-size: 17px; }

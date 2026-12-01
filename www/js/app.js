@@ -3,7 +3,7 @@ import './maplabels.js';
 import { ble, startScan, stopScan, connect, disconnect } from './ble.js';
 import { radio, R, nearCount, sendAdvert, nearMin } from './radio.js';
 import { ADV_TYPE } from './protocol.js';
-import { $, esc, nf, ago, uptime, battPct, distBearing, fmtDist, store, plural, logHtml, logAfter } from './util.js';
+import { $, esc, nf, ago, uptime, distBearing, fmtDist, store, plural, logHtml, logAfter } from './util.js';
 import { chat } from './chat.js';
 import { initChatUi, renderCzaty, renderUstCzaty, renderPulpitChats, leaveConversation } from './ui-chat.js';
 import { initNodesUi, renderWezly, renderUstWezly, aaSummary, showNodesMap } from './ui-nodes.js';
@@ -37,9 +37,11 @@ import { initORadiu, openORadiu } from './ui-oradiu.js';
 import { initRadioMore, openKonsola, regionShort, loadRegion } from './ui-radiomore.js';
 import { initMapCfg, renderUstMapper } from './ui-mapcfg.js';
 import { initWyglad, renderWyglad, wallName } from './ui-wyglad.js';
+import { myBattPct, curveName } from './battcal.js';
+import { initBattCal, kalbatEnter } from './ui-battcal.js';
 import { initWifiUi, renderPairWifi, renderUstWifi, wifiShort } from './ui-wifi.js';
 
-export const VERSION = '0.52.9';
+export const VERSION = '0.53.0';
 
 /* ---------- ikony (jedna ścieżka SVG każda) ---------- */
 const I = {
@@ -98,7 +100,7 @@ function renderWzRadio() {
   if (el.hidden) return;
   const st = ble.state, s = R.self, dev = ble.device || store.get('device', null);
   const stTxt = st === 'on' ? 'połączono' : st === 'off' ? 'rozłączono — dotknij, aby połączyć' : 'łączenie…';
-  el.innerHTML = `<button class="wr-m" id="wrMain"><span class="wr-d" style="background:${st === 'on' ? 'var(--good)' : st === 'off' ? 'var(--bad)' : 'var(--mid)'}"></span><span class="wr-t"><b>${esc((s && s.name) || (dev && dev.name) || 'Brak radia')}</b><small>${stTxt}${st === 'on' && s ? ' · ' + presetName(s) : ''}</small></span>${st === 'on' && R.battMv ? `<span class="wr-b">${battPct(R.battMv)}%</span>` : ''}</button><button class="btn" id="wrAdvert">Advert</button>`;
+  el.innerHTML = `<button class="wr-m" id="wrMain"><span class="wr-d" style="background:${st === 'on' ? 'var(--good)' : st === 'off' ? 'var(--bad)' : 'var(--mid)'}"></span><span class="wr-t"><b>${esc((s && s.name) || (dev && dev.name) || 'Brak radia')}</b><small>${stTxt}${st === 'on' && s ? ' · ' + presetName(s) : ''}</small></span>${st === 'on' && R.battMv ? `<span class="wr-b">${myBattPct(R.battMv)}%</span>` : ''}</button><button class="btn" id="wrAdvert">Advert</button>`;
 }
 function renderTryb() {
   const t = tabsOn(), m = modeOf(t);
@@ -144,6 +146,7 @@ function show(name, push = true) {
   if (name === 'wezly') renderWzRadio();
   if (name === 'polaczenia') renderPolaczenia();
   if (name === 'bateria') renderBateria();
+  if (name === 'kalbat') kalbatEnter();
   if (name === 'czaty') renderCzaty();
   if (name === 'wezly') renderWezly();
   if (name === 'ustczaty') { renderUstCzaty(); renderNotifSetting(); renderSignal(); }
@@ -197,6 +200,7 @@ document.addEventListener('click', (e) => {
 initWyglad({ toast: (m) => toast(m) });
 initSignal();
 initMapCfg({ toast: (m) => toast(m), open: openAnySheet, close: closeSheets, current: () => current });
+initBattCal({ toast: (m) => toast(m), current: () => current, open: openAnySheet, close: closeSheets });
 initRptSet({ go: show, toast: (m) => toast(m), current: () => current, open: openAnySheet, close: closeSheets });
 initRadioMore({ go: show, toast: (m) => toast(m), current: () => current, open: openAnySheet, close: closeSheets });
 radio.on('otherapp', () => toast('Z tym radiem rozmawia też inna aplikacja — odpowiedzi mogą się mieszać'));
@@ -346,7 +350,7 @@ function renderPulpit() {
   else if (st === 'reconnecting') bn.innerHTML = `<div class="bh">${ANT}Utracono połączenie</div><p>Łączę ponownie z ${esc((ble.device && ble.device.name) || 'radiem')}…</p>`;
   else bn.innerHTML = `<div class="bh">${ANT}Brak połączonego radia</div><p>Połącz radio, aby zobaczyć baterię, radio i sieć.</p><button data-conn>Połącz urządzenie</button>`;
 
-  const pct = battPct(R.battMv);
+  const pct = myBattPct(R.battMv);
   ring($('ringBatt'), { label: 'Bateria', val: pct == null ? '—' : pct + '%', sub: R.battMv ? nf(R.battMv / 1000, 2) + ' V' : '—', pct: (pct || 0) / 100, color: pct != null && pct < 20 ? '#FF7A66' : '#6FD3A4' });
   const n = R.contactsCount, max = dev && dev.maxContacts;
   ring($('ringContacts'), { label: 'Kontakty', val: n == null ? '—' : String(n), sub: max ? `z ${max} miejsc` : '—', pct: n && max ? n / max : 0, color: '#FF9F43' });
@@ -417,7 +421,8 @@ function renderSettings() {
   $('stConn').textContent = `${(s && s.name) || (ble.device && ble.device.name) || store.get('device', {}).name || 'brak radia'} · ${stTxt} · ${(ble.device || store.get('device', {})).tcp ? 'WiFi' : 'Bluetooth'}`;
   $('stRadio').textContent = s ? presetName(s) : '';
   $('stWall').textContent = wallName();
-  $('stBatt').textContent = R.battMv ? `${battPct(R.battMv)}%` : '';
+  $('stKalBat').textContent = curveName();
+  $('stBatt').textContent = R.battMv ? `${myBattPct(R.battMv)}%` : '';
   $('stFw').textContent = (d && d.version) || '';
   $('stRpt').textContent = String((store.get('myRpt', []) || []).length || '');
   $('aboutRows').innerHTML = `<div class="r"><span class="k">Wersja MeshSpeed</span><span class="v">${VERSION}</span></div>`
@@ -439,7 +444,8 @@ function renderPolaczenia() {
   $('pcAuto').setAttribute('aria-checked', String(store.get('autoConnect', true)));
 }
 function renderBateria() {
-  const pct = battPct(R.battMv);
+  $('btCurve').textContent = curveName();
+  const pct = myBattPct(R.battMv);
   $('btCard').innerHTML = R.battMv ? `<div class="whead"><span style="font-size:34px;font-weight:700">${pct}%</span><span class="mono">${nf(R.battMv / 1000, 2)} V</span></div><div style="height:8px;border-radius:4px;background:var(--chip);margin-top:8px"><div style="width:${pct}%;height:8px;border-radius:4px;background:${pct < 20 ? 'var(--bad)' : 'var(--good)'}"></div></div>` : '<p class="empty">Brak odczytu — połącz radio.</p>';
   $('btRows').innerHTML = [['Napięcie', R.battMv ? nf(R.battMv / 1000, 2) + ' V' : '—'], ['Ostatni odczyt', R.battAt ? new Date(R.battAt).toLocaleTimeString('pl-PL') : '—'], ['Urządzenie', (R.dev && R.dev.model) || '—']]
     .map(([k, v]) => `<div class="r"><span class="k">${k}</span><span class="v">${esc(v)}</span></div>`).join('');

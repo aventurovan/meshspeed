@@ -8,6 +8,7 @@ import { D, discover, tools } from './tools.js';
 import { rpt, sess, myList, refreshOne, refreshAll, isRefreshing, dailyDue, refreshingNow } from './repeater.js';
 import { ADV_TYPE, nodeCode } from './protocol.js';
 import { $, esc, nf, ago, uptime, store, plural, darkTiles, battPct } from './util.js';
+import { myBattPct } from './battcal.js';
 import { PT } from './ui-tools.js';
 
 let go = () => {}, toast = alert, current = () => '';
@@ -119,7 +120,7 @@ const kafel = {
       ${st ? `<span class="ksun">${kic(KI.rise, '#F2C27A', 17)}${hhmm(st.rise)}<span style="width:12px"></span>${kic(KI.set, '#F2C27A', 17)}${hhmm(st.set)}</span>` : kline('wschód i zachód: brak pozycji')}</button>`;
   },
   kbat(el) {
-    const p = battPct(R.battMv), r = battRate(p);
+    const p = myBattPct(R.battMv), r = battRate(p);
     el.innerHTML = ktile('bateria', 'bat', r ? r[1] : 'var(--muted)', 'BATERIA', p == null ? `<b class="kb">—</b>${kline(R.connected ? 'brak odczytu' : 'radio rozłączone')}`
       : `<b class="kb">${p}% <small style="color:${r[1]}">${r[0]}</small></b>${kline(`${nf(R.battMv / 1000, 2)} V · ${R.battAt ? ago(R.battAt) : ''}`, 'mono')}<span class="kbar"><i style="width:${p}%;background:${r[1]}"></i></span>`);
   },
