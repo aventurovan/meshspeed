@@ -41,7 +41,7 @@ import { myBattPct, curveName } from './battcal.js';
 import { initBattCal, kalbatEnter } from './ui-battcal.js';
 import { initWifiUi, renderPairWifi, renderUstWifi, wifiShort } from './ui-wifi.js';
 
-export const VERSION = '0.53.0';
+export const VERSION = '0.53.1';
 
 /* ---------- ikony (jedna ścieżka SVG każda) ---------- */
 const I = {
@@ -272,14 +272,38 @@ async function scan() {
   $('scanState').textContent = 'szukam…';
   try { await startScan($('showAll').checked); } catch (e) { $('scanState').textContent = ''; toast('Nie udało się włączyć Bluetooth: ' + e.message); }
 }
-ble.on('scan', (d) => { found.set(d.id, d); renderDevices(); });
+/* Lista z „Pokaż wszystkie” potrafi dostać setki ogłoszeń na sekundę: rysujemy najwyżej co 400 ms, wiersze aktualizujemy
+   w miejscu (bez podmiany całej listy pod palcem), a kolejność zmieniamy tylko, gdy nikt listy nie dotyka ani nie przewija. */
+let devT = null, devTouch = 0;
+const DEV_MAX = 80;
+ble.on('scan', (d) => {
+  const old = found.get(d.id);
+  if (!old && found.size >= DEV_MAX && !/^meshcore/i.test(d.name || '')) return;
+  found.set(d.id, old ? { ...old, rssi: d.rssi, name: d.name && d.name !== d.id ? d.name : old.name } : d);
+  if (!devT) devT = setTimeout(() => { devT = null; renderDevices(); }, 400);
+});
 ble.on('scanEnd', () => { $('scanState').textContent = found.size ? '' : 'nic nie znaleziono'; });
+for (const ev of ['touchstart', 'touchmove', 'pointerdown', 'scroll', 'wheel']) $('devList').addEventListener(ev, () => { devTouch = Date.now(); }, { passive: true });
+const devRank = (d) => (/^meshcore/i.test(d.name || '') ? 0 : d.name && d.name !== d.id ? 1 : 2);
+function devRow(d) {
+  const col = d.rssi > -70 ? 'var(--good)' : d.rssi > -85 ? 'var(--mid)' : 'var(--bad)';
+  return `<span class="n"><b>${esc(d.name)}</b><span>${esc(d.id)}</span></span><span class="rssi" style="color:${col}">${d.rssi ?? '—'} dBm</span>`;
+}
 function renderDevices() {
-  const list = [...found.values()].sort((a, b) => (b.rssi ?? -999) - (a.rssi ?? -999));
-  $('devList').innerHTML = list.map((d) => {
-    const col = d.rssi > -70 ? 'var(--good)' : d.rssi > -85 ? 'var(--mid)' : 'var(--bad)';
-    return `<button class="dev" data-dev="${esc(d.id)}"><span class="n"><b>${esc(d.name)}</b><span>${esc(d.id)}</span></span><span class="rssi" style="color:${col}">${d.rssi ?? '—'} dBm</span></button>`;
-  }).join('');
+  const box = $('devList');
+  if (!found.size) { box.innerHTML = ''; return; }
+  const have = new Map([...box.children].map((el) => [el.dataset.dev, el]));
+  for (const d of found.values()) {
+    let el = have.get(d.id);
+    const html = devRow(d);
+    if (!el) { el = document.createElement('button'); el.className = 'dev'; el.dataset.dev = d.id; el.innerHTML = html; box.appendChild(el); }
+    else if (el._h !== html) el.innerHTML = html;
+    el._h = html;
+  }
+  if (Date.now() - devTouch < 2000) return; // nie przestawiamy wierszy pod palcem
+  const want = [...found.values()].sort((a, b) => devRank(a) - devRank(b) || (b.rssi ?? -999) - (a.rssi ?? -999)).map((d) => d.id);
+  const cur = [...box.children].map((el) => el.dataset.dev);
+  if (want.join() !== cur.join()) { const m = new Map([...box.children].map((el) => [el.dataset.dev, el])); for (const id of want) box.appendChild(m.get(id)); }
 }
 $('devList').addEventListener('click', async (e) => {
   const b = e.target.closest('[data-dev]');

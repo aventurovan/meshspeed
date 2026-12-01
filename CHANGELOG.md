@@ -1,5 +1,8 @@
 # MeshSpeed — historia zmian
 
+## 0.53.1
+- Parowanie z „Pokaż wszystkie urządzenia Bluetooth”: przy wielu urządzeniach lista się przewija (przycisk „Szukaj ponownie” zostaje widoczny), a aplikacja już nie zamarza — lista odświeża się co 400 ms w miejscu zamiast przebudowy przy każdym ogłoszeniu, wiersze nie przeskakują pod palcem, radia MeshCore na górze, najwyżej 80 urządzeń.
+
 ## 0.53.0
 - Ustawienia → **Kalibracja baterii**: procent baterii z napięcia wg wybranej krzywej — MeshCore (liniowo 3,0–4,2 V, jak dotąd), Li-ion (typowa krzywa 18650 / LiPo), LiFePO4 albo własna tabela 100/80/60/40/20/0% → V (z „Wpisz obecne” i „Wczytaj z krzywej Li-ion”). Wykres krzywej z obecnym odczytem.
 - Kalibracja osobno dla każdego radia; działa na pulpicie, w pierścieniu, „O radiu”, ekranie Bateria, powiadomieniu i widżecie telefonu. Repeatery dalej liczone jak w MeshCore.
