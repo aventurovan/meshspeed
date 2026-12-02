@@ -156,9 +156,19 @@ $('cvActs').addEventListener('click', async (e) => {
 
 /* ---------- rozmowa ---------- */
 let conv = null, msgs = [], unreadFrom = null, unreadN = 0; // id pierwszej nieprzeczytanej wiadomości przy otwarciu rozmowy
+/* Wiadomości, które przyjdą w trakcie wczytywania historii (np. pobieranie zaległych z radia zaraz po powrocie do aplikacji),
+   czekają tu i są dokładane do wczytanej listy — odczyt z bazy mógł zacząć się przed ich zapisem. */
+let loading = null, openGen = 0;
+const sameMsg = (a, b) => a === b || (a.id != null && a.id === b.id);
+function mergeMsgs(base, extra) {
+  for (const m of extra) { const i = base.findIndex((x) => sameMsg(x, m)); if (i >= 0) base[i] = m; else base.push(m); }
+  return base.sort((a, b) => a.ts - b.ts || (a.id || 0) - (b.id || 0));
+}
 export async function openConversation(key) {
   conv = C.convs.get(key);
   if (!conv) return;
+  const my = ++openGen, pend = [];
+  loading = { key, pend };
   go('rozmowa');
   $('convTitle').textContent = conv.title || key;
   renderMuteBtn();
@@ -169,7 +179,9 @@ export async function openConversation(key) {
   $('msgInput').value = ''; $('msgInput').style.height = 'auto';
   const unread = conv.unread || 0;
   await markRead(key);
-  msgs = await getMessages(key);
+  const got = await getMessages(key);
+  if (my !== openGen) return; // w międzyczasie otwarto inną rozmowę
+  msgs = mergeMsgs(got, pend); loading = null;
   // najstarsza nieprzeczytana: licząc od końca, unread-ta wiadomość od innych
   unreadFrom = null; unreadN = unread;
   if (unread > 0) {
@@ -182,7 +194,19 @@ export async function openConversation(key) {
   updateCount();
   onOpenHook(conv);
 }
-export function leaveConversation() { closeConv(); conv = null; }
+export function leaveConversation() { closeConv(); conv = null; loading = null; openGen++; }
+/* po pobraniu zaległych wiadomości z radia i po powrocie do aplikacji: dociągamy z bazy to, czego otwarta rozmowa mogła nie dostać */
+async function refreshOpen() {
+  if (!conv || loading) return;
+  const key = conv.key, my = openGen, got = await getMessages(key);
+  if (my !== openGen || !conv || conv.key !== key) return;
+  const add = got.filter((g) => !msgs.some((x) => sameMsg(x, g)));
+  if (!add.length) return;
+  mergeMsgs(msgs, add);
+  renderMsgs(false);
+}
+chat.on('synced', refreshOpen);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(refreshOpen, 300); });
 /* licznik przy „wstecz”: w ilu innych (niewyciszonych) rozmowach czekają nieprzeczytane wiadomości */
 function renderBackBadge() {
   const el = $('convBackN');
@@ -221,6 +245,7 @@ function renderMsgs(scroll, unread = 0) {
 }
 
 chat.on('msg', (m) => {
+  if (loading) { if (m.conv === loading.key) loading.pend.push(m); return; }
   if (!conv || m.conv !== conv.key) return;
   const i = msgs.findIndex((x) => x === m || (x.id != null && x.id === m.id));
   if (i >= 0) msgs[i] = m;

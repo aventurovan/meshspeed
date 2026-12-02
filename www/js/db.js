@@ -21,10 +21,13 @@ function open() {
 
 const req = (r) => new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
 
+/* zapis czekamy do zatwierdzenia transakcji — iOS potrafi uśpić aplikację zaraz po odebraniu wiadomości w tle */
+const done = (t) => new Promise((res, rej) => { t.oncomplete = () => res(); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error); });
 export async function addMsg(m) {
   const db = await open();
-  const id = await req(db.transaction('msgs', 'readwrite').objectStore('msgs').add(m));
-  m.id = id;
+  const t = db.transaction('msgs', 'readwrite');
+  m.id = await req(t.objectStore('msgs').add(m));
+  await done(t);
   return m;
 }
 export async function putMsg(m) {

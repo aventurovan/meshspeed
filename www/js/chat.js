@@ -361,6 +361,7 @@ async function syncMessages() {
       else { ok = true; backlog = false; break; }
     }
     syncFails = 0;
+    if (ok) chat.emit('synced');
   } catch { syncFails++; if (syncFails >= 3) linkProblem('sync'); } // radio nie oddaje wiadomości mimo połączenia
   syncingMsgs = false;
   if (again) { again = false; syncMessages(); return; }

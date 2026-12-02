@@ -1,5 +1,10 @@
 # MeshSpeed — historia zmian
 
+## 0.53.2
+- Rozmowa: wiadomość, która przyszła w trakcie otwierania kanału (np. pobieranie zaległych z radia zaraz po wejściu do aplikacji z Live Activity lub listy), nie ginie już z widoku — była na liście czatów i w Live Activity, a w rozmowie jej brakowało. Wiadomości z czasu wczytywania są dokładane do historii.
+- Otwarta rozmowa po pobraniu wiadomości z radia i po powrocie do aplikacji dociąga z pamięci telefonu to, czego mogła nie dostać.
+- Zapis wiadomości czeka na potwierdzenie bazy (iOS może uśpić aplikację zaraz po odebraniu wiadomości w tle).
+
 ## 0.53.1
 - Parowanie z „Pokaż wszystkie urządzenia Bluetooth”: przy wielu urządzeniach lista się przewija (przycisk „Szukaj ponownie” zostaje widoczny), a aplikacja już nie zamarza — lista odświeża się co 400 ms w miejscu zamiast przebudowy przy każdym ogłoszeniu, wiersze nie przeskakują pod palcem, radia MeshCore na górze, najwyżej 80 urządzeń.
 
