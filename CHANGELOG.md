@@ -1,5 +1,9 @@
 # MeshSpeed — historia zmian
 
+## 0.55.0
+- Moje repeatery: **Obserwuj baterię i temperaturę** (MeshCore 1.19, subskrypcja telemetrii). Repeater co minutę sprawdza czujniki i sam wysyła odczyt, gdy napięcie zmieni się bardziej niż próg (0,05 / 0,1 / 0,2 V) albo temperatura o 2 °C — bez odpytywania. Opcjonalny **alarm baterii**: powiadomienie, gdy napięcie spadnie poniżej podanej wartości.
+- Subskrypcja trwa godzinę — aplikacja sama ją odnawia (także po ponownym połączeniu radia; gdy repeater zapomni sesję, loguje się zapamiętanym hasłem). Wymaga logowania hasłem tylko do odczytu albo administratora i regionu (repeater wysyła odczyty w regionie z zapytania albo w swoim domyślnym).
+
 ## 0.54.0
 - MeshCore 1.19 — Ustawienia repeatera: **Hasło tylko do odczytu** (Dostęp) i **Lokalizacja w advercie**: brak / z ustawień / z GPS (Adverty). Na starszym firmware wiersze ukryte.
 - Status GPS repeatera po polsku (np. „aktywny · 7 sat., fix 2 min temu · co 5 min”), odczytany ponownie po włączeniu GPS. Odmowy repeatera po polsku (1.19: hasła admina, gościa i tylko do odczytu muszą być różne).

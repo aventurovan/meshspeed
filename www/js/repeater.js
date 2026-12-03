@@ -291,3 +291,66 @@ async function pinPath(pk) {
   try { await savePath(pk, { pl: ((hs - 1) << 6) | codes.length, bytes }); } catch (e) { throw new Error('nie udało się ustawić stałej trasy w radiu: ' + e.message); }
   return true;
 }
+
+/* ---------- subskrypcja telemetrii (MeshCore 1.19+) ----------
+ * [50][klucz 32][8][znacznik 4][czas s 2][0][dł. progów][progi LPP: kanał, typ, wartość] → SENT [tag], potem 0x8C [0][tag 4][czas s 2][0 0][nazwa regionu]
+ * Repeater co 60 s czyta czujniki; gdy wartość zmieni się bardziej niż próg, sam wysyła 0x8C [0][znacznik 4][czas 4][Cayenne LPP].
+ * Wymaga logowania hasłem tylko do odczytu albo administratora; subskrypcja trwa najwyżej 1 h — aplikacja ją odnawia.
+ * Repeater wysyła odczyty w regionie z zapytania albo w swoim domyślnym — bez regionu odmawia (czas 0). */
+export const SUB_SECS = 3600;
+const SUBS = store.get('rptSubs', {}); // klucz → {tag, until, volt, temp, alarm, region, lastAt}
+const saveSubs = () => store.set('rptSubs', SUBS);
+export const subOf = (pk) => SUBS[pk] || null;
+export function setSub(pk, patch) { if (SUBS[pk]) { Object.assign(SUBS[pk], patch); saveSubs(); } }
+const lppDelta = (type, v) => { const x = Math.max(1, Math.round(v)); return [1, type, (x >> 8) & 255, x & 255]; };
+export async function subscribe(pk, { volt = 0.1, temp = 2, alarm = null } = {}) {
+  const old = SUBS[pk];
+  const tag = old && old.tag ? old.tag : hex(crypto.getRandomValues(new Uint8Array(4)));
+  const deltas = [...lppDelta(116, volt * 100), ...(temp ? lppDelta(103, temp * 10) : [])];
+  const req = Uint8Array.of(50, ...keyBytes(pk), 8, ...tag.match(/../g).map((x) => parseInt(x, 16)), SUB_SECS & 255, SUB_SECS >> 8, 0, deltas.length, ...deltas);
+  let b;
+  try { b = await request(req, 0x8c, (f, t) => hex(f.subarray(2, 6)) === t); }
+  catch (e) { throw new Error(e.message === 'repeater nie odpowiedział' ? 'repeater nie odpowiedział — subskrypcja wymaga firmware 1.19 i logowania hasłem tylko do odczytu albo administratora' : e.message); }
+  const d = dvOf(b), secs = b.length >= 8 ? d.getUint16(6, true) : 0;
+  if (!secs) throw new Error('repeater odmówił — nie ma domyślnego regionu (administrator: „region default <nazwa>”) albo radio wysyła bez regionu');
+  const region = new TextDecoder().decode(b.subarray(10)).replace(/\0.*$/, '');
+  SUBS[pk] = { ...(old || {}), tag, until: Date.now() + secs * 1000, volt, temp, alarm, region, on: true };
+  saveSubs(); rpt.emit('change', pk);
+  return SUBS[pk];
+}
+export async function unsubscribe(pk) {
+  const s = SUBS[pk];
+  delete SUBS[pk]; saveSubs(); rpt.emit('change', pk);
+  if (!s || !R.connected) return;
+  try { await request(Uint8Array.of(50, ...keyBytes(pk), 9), 0x8c, (f, t) => hex(f.subarray(2, 6)) === t, 15000); } catch { /* wygaśnie sama */ }
+}
+/* odczyt wysłany przez repeater sam z siebie: 0x8C [0][znacznik 4][czas 4][LPP] */
+ble.on('frame', (b) => {
+  if (b[0] !== 0x8c || b.length < 12) return;
+  const tag = hex(b.subarray(2, 6)), pk = Object.keys(SUBS).find((k) => SUBS[k].tag === tag);
+  if (!pk) return;
+  const tel = parseLpp(b.subarray(10));
+  if (!tel.length) return;
+  const s = sess(pk); s.telemetry = tel; s.telemetryAt = Date.now(); s.telemetryAuto = 'sub'; persist(pk);
+  SUBS[pk].lastAt = Date.now(); saveSubs();
+  rpt.emit('change', pk); rpt.emit('subtel', { pk, tel });
+});
+/* odnawianie co ~55 min (i po ponownym połączeniu radia); gdy repeater zapomniał sesję — logowanie zapamiętanym hasłem */
+let renewing = false;
+export async function renewSubs(force = false) {
+  if (renewing || !R.connected) return;
+  renewing = true;
+  try {
+    for (const pk of Object.keys(SUBS)) {
+      const s = SUBS[pk];
+      if (!force && s.until - Date.now() > 5 * 60e3) continue;
+      try { await subscribe(pk, s); s.err = null; }
+      catch (e) {
+        try { const pw = await savedPassword(pk); if (!pw) throw e; await login(pk, pw, false); await subscribe(pk, s); s.err = null; }
+        catch (e2) { s.err = e2.message; s.errAt = Date.now(); saveSubs(); rpt.emit('change', pk); }
+      }
+    }
+  } finally { renewing = false; }
+}
+setInterval(() => renewSubs(false), 60e3);
+ble.on('state', (st) => { if (st === 'on' && Object.keys(SUBS).length) setTimeout(() => renewSubs(true), 12000); });

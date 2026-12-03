@@ -1,7 +1,8 @@
 /* MeshSpeed — ekrany Moje repeatery i szczegóły repeatera (etap 3). */
 import { R } from './radio.js';
 import { nodeCode } from './protocol.js';
-import { rpt, sess, myList, addMine, removeMine, savedPassword, login, LOGIN_TRIES, status, telemetry, neighbours, cli, cliAsk, resetPath, pathCfg, fixedPath, radioPath, setPathCfg, PATH_MAX } from './repeater.js';
+import { rpt, sess, myList, addMine, removeMine, savedPassword, login, LOGIN_TRIES, status, telemetry, neighbours, cli, cliAsk, resetPath, pathCfg, fixedPath, radioPath, setPathCfg, PATH_MAX, subscribe, unsubscribe, subOf, setSub } from './repeater.js';
+import { notifyInfo } from './car.js';
 import { secureNative } from './secrets.js';
 import { $, esc, nf, ago, uptime, plural, store, battPct } from './util.js';
 import { openRptFw, testFeatures } from './ui-rptfw.js';
@@ -91,13 +92,71 @@ export function renderRepeater() {
   }
   $('rpTelCard').hidden = !s.telemetry;
   if (s.telemetry) {
-    $('rpTelAt').textContent = hhmm(s.telemetryAt);
+    $('rpTelAt').textContent = hhmm(s.telemetryAt) + (s.telemetryAuto === 'sub' ? ' · sam wysłał' : '');
     $('rpTel').innerHTML = s.telemetry.length ? s.telemetry.map((x) => `<div class="r"><span class="k">${esc(x.name)}${x.ch > 1 ? ` <small>kanał ${x.ch}</small>` : ''}</span><span class="v">${esc(typeof x.value === 'number' ? nf(x.value, x.value % 1 ? 2 : 0) : x.value)} ${esc(x.unit)}</span></div>`).join('') : '<p class="empty">Brak danych telemetrii.</p>';
   }
+  renderSub();
   renderFilter();
   renderCli();
   renderPath();
 }
+
+/* ---------- obserwacja (subskrypcja telemetrii, MeshCore 1.19+): repeater sam wysyła odczyt przy zmianie ---------- */
+let subBusy = false;
+function renderSub() {
+  const s = sess(pk), sub = subOf(pk), card = $('rpObsCard');
+  card.hidden = !s.loggedIn && !sub;
+  if (card.hidden) return;
+  const can = !!s.loggedIn && (s.admin || s.role === 'ro' || s.role === 'rw') && R.connected && !subBusy;
+  $('rpObsAt').textContent = sub && sub.lastAt ? 'odczyt ' + hhmm(sub.lastAt) : '';
+  if (sub) {
+    $('rpObs').innerHTML = `<div class="card rows flat">
+        <div class="r"><span class="k">Obserwuję</span><span class="v">do ${hhmm(sub.until)} · odnawiam sam</span></div>
+        <div class="r"><span class="k">Próg zmiany</span><span class="v">bateria ±${nf(sub.volt, 2)} V${sub.temp ? ` · temp. ±${nf(sub.temp, 0)} °C` : ''}</span></div>
+        ${sub.alarm ? `<div class="r"><span class="k">Alarm baterii</span><span class="v">poniżej ${nf(sub.alarm, 2)} V</span></div>` : ''}
+        ${sub.region ? `<div class="r"><span class="k">Region</span><span class="v">${esc(sub.region)}</span></div>` : ''}
+      </div>
+      ${sub.err ? `<div class="banner"><b>Nie udało się odnowić</b> — ${esc(sub.err)}. Spróbuję znowu za minutę.</div>` : ''}
+      <button class="btn" id="rpObsOff" ${subBusy ? 'disabled' : ''}>${subBusy ? 'Czekam…' : 'Przestań obserwować'}</button>`;
+    return;
+  }
+  // nie przebudowujemy pól w trakcie wpisywania (odświeżenia statusu przychodzą w tle) — tylko przycisk
+  const btn = $('rpObsOn');
+  if (btn && $('rpObs').contains(document.activeElement)) { btn.disabled = !can; return; }
+  const keepV = $('rpObsV') ? $('rpObsV').value : '0.1', keepA = $('rpObsA') ? $('rpObsA').value : '';
+  const guest = s.loggedIn && !s.admin && s.role !== 'ro' && s.role !== 'rw';
+  $('rpObs').innerHTML = `<p class="muted small">Repeater co minutę sprawdza baterię i temperaturę i sam wysyła odczyt, gdy zmienią się bardziej niż próg — bez odpytywania. Działa od MeshCore 1.19. Subskrypcja trwa godzinę; aplikacja odnawia ją, dopóki radio jest połączone.</p>
+    ${guest ? '<div class="banner">Zaloguj się hasłem <b>tylko do odczytu</b> albo administratora — gość nie może obserwować.</div>' : ''}
+    <div class="grid2">
+      <label class="fld"><span class="label">Próg zmiany baterii</span><select id="rpObsV">${[['0.05', '0,05 V'], ['0.1', '0,1 V'], ['0.2', '0,2 V']].map(([v, l]) => `<option value="${v}"${v === keepV ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
+      <label class="fld"><span class="label">Alarm poniżej (V)</span><input id="rpObsA" type="text" inputmode="decimal" autocomplete="off" placeholder="np. 3,5" value="${esc(keepA)}"></label>
+    </div>
+    <button class="btn primary" id="rpObsOn" ${can ? '' : 'disabled'}>${subBusy ? 'Czekam…' : 'Obserwuj'}</button>`;
+}
+$('rpObs').addEventListener('click', async (e) => {
+  const on = e.target.closest('#rpObsOn'), off = e.target.closest('#rpObsOff');
+  if ((!on && !off) || subBusy) return;
+  subBusy = true; renderSub();
+  try {
+    if (on) {
+      const a = parseFloat(String($('rpObsA').value).replace(',', '.'));
+      await subscribe(pk, { volt: parseFloat($('rpObsV').value), temp: 2, alarm: a > 0 ? a : null });
+      toast('Obserwuję — repeater sam wyśle odczyt przy zmianie');
+    } else { await unsubscribe(pk); toast('Koniec obserwacji'); }
+  } catch (err) { toast('Obserwacja: ' + err.message); }
+  subBusy = false; renderRepeater();
+});
+/* alarm baterii: jedno powiadomienie przy spadku poniżej progu; znowu dopiero po wzroście o 0,1 V ponad próg */
+rpt.on('subtel', ({ pk: key, tel }) => {
+  const sub = subOf(key), v = tel.find((x) => x.unit === 'V' && x.ch === 1);
+  if (!sub || !sub.alarm || !v) return;
+  const c = contact(key), name = c ? c.name : nodeCode(key, bytes());
+  if (v.value < sub.alarm && !sub.alarmed) {
+    setSub(key, { alarmed: true });
+    notifyInfo('dm:' + key, 'Słaba bateria: ' + name, `${nf(v.value, 2)} V — poniżej ${nf(sub.alarm, 2)} V`);
+    toast(`${name}: bateria ${nf(v.value, 2)} V`);
+  } else if (v.value > sub.alarm + 0.1 && sub.alarmed) setSub(key, { alarmed: false });
+});
 
 /* ---------- trasa do repeatera: flood albo stała trasa ustawiona ręcznie (jak w Trace) ---------- */
 let pathEdit = false;

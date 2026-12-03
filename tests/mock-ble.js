@@ -140,7 +140,14 @@
         setTimeout(() => emit && emit(Uint8Array.from([0x8b, 0, ...k.slice(0, 6), 1, 116, 0x01, 0x9c, 2, 103, 0x00, 0xd7, 2, 104, 0x82])), 700); break; }
       case 52: { const k = [...b.slice(2, 34)]; out([6, 1, 4, 4, 4, 4, ...le32(3000)]); window.__disc = (window.__disc || 0) + 1;
         if (!window.__noPath) setTimeout(() => emit && emit(Uint8Array.from([0x8d, 0, ...k.slice(0, 6), (1 << 6) | 2, 0xa3, 0xf1, 0x7c, 0x02, (1 << 6) | 3, 0x7c, 0x02, 0x19, 0xbe, 0xa3, 0xf1])), 600); break; }
-      case 50: { const tag = [9, 9, 9, (b[36] + 1) & 255]; out([6, 0, ...tag, ...le32(3000)]);
+      case 50: if (b[33] === 8 || b[33] === 9) { // subskrypcja telemetrii (1.19): odpowiedź z czasem i regionem, potem odczyt wysłany przez repeater
+          const tag = [7, 7, 7, b[33]]; out([6, 0, ...tag, ...le32(3000)]); window.__subReq = (window.__subReq || []).concat([Array.from(b.slice(33))]);
+          if (b[33] === 9) { setTimeout(() => emit && emit(Uint8Array.from([0x8c, 0, ...tag, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2])), 400); break; }
+          const ok = window.__fw119 && !window.__subNoRegion, push = [...b.slice(34, 38)];
+          setTimeout(() => emit && emit(Uint8Array.from([0x8c, 0, ...tag, ...(ok ? le16(3600) : [0, 0]), 0, 0, ...(ok ? enc.encode('beskidy') : [])])), 400);
+          if (ok) { const mv = window.__subMv || 352; setTimeout(() => emit && emit(Uint8Array.from([0x8c, 0, ...push, ...le32(now()), 1, 116, mv >> 8, mv & 255, 1, 103, 0x00, 0xb4])), 1500); }
+          break; }
+        { const tag = [9, 9, 9, (b[36] + 1) & 255]; out([6, 0, ...tag, ...le32(3000)]);
         const off = b[36] | (b[37] << 8), total = 20, n = Math.max(0, Math.min(14, total - off));
         const e = (c, ago, snr) => [...c.k.slice(0, 4), ...le32(ago), snr & 255];
         const ents = []; for (let i = 0; i < n; i++) ents.push(...e(contacts[(off + i) * 3 % contacts.length], 60 * (off + i + 1), (20 - (off + i) * 2) & 255));
