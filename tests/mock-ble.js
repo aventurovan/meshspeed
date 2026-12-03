@@ -123,7 +123,9 @@
         window.__nLogin = (window.__nLogin || 0) + 1;
         if (window.__mockNoReply) break;
         if (window.__noReplyN > 0) { window.__noReplyN--; break; }
-        setTimeout(() => emit && emit(Uint8Array.from([pw === 'tajne' || pw === 'admin' ? 0x85 : 0x86, pw === 'admin' ? 1 : 0, ...k.slice(0, 6)])), 500);
+        const roPw = window.__fw119 && window.__rptCfgState && window.__rptCfgState['ro.password'];
+        const okPw = pw === 'tajne' || pw === 'admin' || (roPw && pw === roPw), perms = pw === 'admin' ? 3 : roPw && pw === roPw ? 1 : 0;
+        setTimeout(() => emit && emit(Uint8Array.from([okPw ? 0x85 : 0x86, pw === 'admin' ? 1 : 0, ...k.slice(0, 6), ...(window.__fw119 && okPw ? [1, 2, 3, 4, perms, 2] : [])])), 500);
         if (pw === 'tajne') setTimeout(() => { queue.push([16, 30, 0, 0, ...k.slice(0, 6), 0xff, 2, ...le32(now()), ...contacts[2].k.slice(0, 4), ...enc.encode('Spotkanie w sobotę')]); emit && emit(Uint8Array.from([0x83])); }, 900);
         break; }
       case 3: if (window.__failSend) { window.__failSend = false; out([1, 3]); break; } out([0]); setTimeout(() => rx(0x88, 30, -70, [(5 << 2) | 1, (1 << 6) | 1, 0x7c, 0x02, H.test, 9, 9, 42, 42, 42]), 600); setTimeout(() => rx(0x88, 20, -80, [(5 << 2) | 1, (1 << 6) | 2, 0xa3, 0xf1, 0x7c, 0x02, H.test, 9, 9, 42, 42, 42]), 900); break;
@@ -160,6 +162,15 @@
   function rptCfg(c) {
     if (!window.__rptCfg) return null;
     let m;
+    if (window.__fw119) { // MeshCore 1.19: hasło tylko do odczytu, lokalizacja w advercie, nowy status GPS, różne hasła
+      if (!('ro.password' in RC)) { RC['ro.password'] = ''; RC['advert.loc'] = 'prefs'; }
+      if (c === 'gps') return RC.gps === 'on' ? '> on, active, 7 sats 2m ago, periodic (300s)' : '> off, continuous';
+      const pw = { admin: RC.__pass || 'admin', guest: RC['guest.password'], ro: RC['ro.password'] };
+      if ((m = /^set ro\.password ?(.*)$/.exec(c))) { if (m[1] && (m[1] === pw.admin || m[1] === pw.guest)) return 'Error, must differ from admin and guest passwords'; RC['ro.password'] = m[1]; return 'OK'; }
+      if ((m = /^set guest\.password (.*)$/.exec(c)) && m[1] && (m[1] === pw.admin || m[1] === pw.ro)) return 'Error, must differ from admin and ro passwords';
+      if ((m = /^password (.+)$/.exec(c)) && (m[1] === pw.guest || m[1] === pw.ro)) return 'Error, must differ from guest and ro passwords';
+      if ((m = /^set advert\.loc (.*)$/.exec(c))) { if (!['none', 'share', 'prefs'].includes(m[1])) return 'Error, invalid policy'; RC['advert.loc'] = m[1]; return 'OK'; }
+    }
     if (c === 'get prv.key') return window.__prvExport ? '> ' + 'ab'.repeat(64) : '??: prv.key';
     if ((m = /^get (.+)$/.exec(c)) && m[1] in RC && m[1] !== 'regions') return '> ' + RC[m[1]];
     if (c === 'powersaving') return RC.powersaving;

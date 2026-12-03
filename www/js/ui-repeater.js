@@ -6,6 +6,7 @@ import { secureNative } from './secrets.js';
 import { $, esc, nf, ago, uptime, plural, store, battPct } from './util.js';
 import { openRptFw, testFeatures } from './ui-rptfw.js';
 import { openRptSet } from './ui-rptset.js';
+const roleName = (s) => ({ admin: 'Admin', ro: 'Tylko odczyt', rw: 'Odczyt i zapis' }[s.role] || (s.admin ? 'Admin' : 'Gość'));
 
 let go = () => {}, toast = alert, current = () => '';
 export function initRepeaterUi(o) { ({ go, toast, current } = o); }
@@ -23,7 +24,7 @@ export function renderRepeatery() {
   $('rlList').innerHTML = mine.length ? mine.map((pk) => {
     const c = contact(pk), s = sess(pk), st = s.status;
     const sub = st ? `${battPct(st.mv)}% · ${nf(st.mv / 1000, 2)} V · działa ${uptime(st.uptime)} · status ${hhmm(s.statusAt)}` : c ? `advert ${c.lastAdvert ? ago(c.lastAdvert * 1000) : '—'} · ${pathTxt(c)}` : 'brak w kontaktach radia';
-    return `<div class="node click" data-rp="${pk}"><span class="code">${nodeCode(pk, bytes())}</span><span class="n-mid"><span class="n-name">${esc(c ? c.name : 'nieznany')}</span><span class="n-sub">${esc(sub)}</span></span>${s.loggedIn ? `<span class="pill">${s.admin ? 'Admin' : 'Gość'}</span>` : ''}</div>`;
+    return `<div class="node click" data-rp="${pk}"><span class="code">${nodeCode(pk, bytes())}</span><span class="n-mid"><span class="n-name">${esc(c ? c.name : 'nieznany')}</span><span class="n-sub">${esc(sub)}</span></span>${s.loggedIn ? `<span class="pill">${roleName(s)}</span>` : ''}</div>`;
   }).join('') : '<p class="empty">Nie masz jeszcze zapisanych repeaterów. Wybierz repeater poniżej i zaloguj się — po udanym logowaniu trafi na tę listę.</p>';
   renderAddList();
 }
@@ -63,7 +64,7 @@ export function renderRepeater() {
   $('rpName').textContent = c ? c.name : nodeCode(pk, bytes());
   $('rpSub').textContent = `${nodeCode(pk, bytes())} · ${c ? (c.type === 3 ? 'room' : 'repeater') : 'nieznany'}${c ? ' · ' + pathTxt(c) : ''}`;
   $('rpRole').hidden = !s.loggedIn;
-  $('rpRole').textContent = s.admin ? 'Admin' : 'Gość';
+  $('rpRole').textContent = roleName(s);
   $('rpLogin').hidden = !!s.loggedIn;
   $('rpLogout').hidden = !s.loggedIn;
   renderClock();
@@ -242,7 +243,7 @@ async function doLogin(auto) {
   try {
     await login(pk, $('rpPass').value, $('rpRemember').checked);
     busy = '';
-    toast(sess(pk).admin ? 'Zalogowano jako administrator' : 'Zalogowano jako gość');
+    toast({ admin: 'Zalogowano jako administrator', ro: 'Zalogowano — tylko do odczytu', rw: 'Zalogowano — odczyt i zapis' }[sess(pk).role] || 'Zalogowano jako gość');
     if (!sess(pk).floodNow) sess(pk).pathFail = false;
     pathEdit = false;
     await act('status');
@@ -294,7 +295,7 @@ $('rpQuick').addEventListener('click', (e) => { const b = e.target.closest('[dat
 /* wylogowanie w aplikacji: pokazuje znowu logowanie, np. żeby z gościa przejść na admina (nowe hasło zastąpi zapamiętane) */
 $('rpLogout').addEventListener('click', () => {
   const s = sess(pk);
-  s.loggedIn = null; s.admin = false; busy = '';
+  s.loggedIn = null; s.admin = false; s.role = null; busy = '';
   $('rpPass').value = '';
   renderRepeater();
   $('scr-repeater').querySelector('.scroll').scrollTop = 0;

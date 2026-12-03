@@ -1,4 +1,4 @@
-/* MeshSpeed — „Ustawienia repeatera”: wszystkie ustawienia repeatera MeshCore (v1.18) przez zdalne CLI, tylko admin.
+/* MeshSpeed — „Ustawienia repeatera”: wszystkie ustawienia repeatera MeshCore (v1.18–1.19) przez zdalne CLI, tylko admin.
  * Odczyt pole po polu (każde pytanie to podróż przez sieć), wartości w pamięci sesji repeatera.
  * Przełączniki i wybory czekają na „Zapisz”; okno edycji zapisuje od razu wszystkie zmiany. Do repeatera idą tylko zmienione. */
 import { R } from './radio.js';
@@ -17,6 +17,37 @@ const strip = (r) => String(r == null ? '' : r).replace(/^\s*>\s?/, '').trim();
 const bad = (r) => /^(\?\?|error|err\b|unknown|unsupported|can't find|gps provider not found|board not supported)/i.test(strip(r)) || /not supported/i.test(r || '');
 const okR = (r) => /^\s*>?\s*(ok|on\b|off\b|password now)/i.test(r || '');
 const onOff = (r) => /^on/i.test(strip(r));
+/* status GPS (1.18: „on, active, fix, 7 sats”; 1.19: „on, active, 7 sats 2m ago, periodic (300s)”) po polsku */
+const DUR = (t) => t.replace(/^(\d+)s$/, '$1 s').replace(/^(\d+)m$/, '$1 min').replace(/^(\d+)h$/, '$1 h');
+export function gpsPl(txt) {
+  const parts = strip(txt).split(/,\s*/).slice(1);
+  const out = [];
+  for (const p of parts) {
+    let m;
+    if (p === 'active') out.push('aktywny');
+    else if (p === 'waiting') out.push('czeka na odczyt');
+    else if (p === 'inactive' || p === 'deactivated') out.push('nieaktywny');
+    else if (p === 'off(hw)') out.push('wyłączony sprzętowo');
+    else if (p === 'no fix') out.push('bez fixa');
+    else if (p === 'fix') out.push('fix');
+    else if ((m = p.match(/^(\d+) sats? (\S+) ago$/))) out.push(`${m[1]} sat., fix ${DUR(m[2])} temu`);
+    else if ((m = p.match(/^(\d+) sats?$/))) out.push(`${m[1]} sat.`);
+    else if (p === 'continuous') out.push('ciągły');
+    else if ((m = p.match(/^periodic \((\d+)s\)$/))) out.push(`co ${DUR(+m[1] % 3600 === 0 ? m[1] / 3600 + 'h' : +m[1] % 60 === 0 ? m[1] / 60 + 'm' : m[1] + 's')}`);
+    else out.push(p);
+  }
+  return out.join(' · ');
+}
+/* odmowy repeatera po polsku (1.19: hasła admina, gościa i tylko do odczytu muszą się różnić) */
+export function errPl(t) {
+  const s = strip(t);
+  const who = { admin: 'admina', guest: 'gościa', ro: 'tylko do odczytu' };
+  const m = s.match(/must differ from (\w+) and (\w+) passwords/i);
+  if (m) return `hasło musi być inne niż hasło ${who[m[1]] || m[1]} i ${who[m[2]] || m[2]}`;
+  if (/invalid policy/i.test(s)) return 'nieprawidłowa wartość';
+  if (/bad chars/i.test(s)) return 'niedozwolone znaki';
+  return s;
+}
 const num = (r) => { const v = parseFloat(strip(r)); return Number.isFinite(v) ? v : null; };
 
 /* pola: get → wartość; set(v) → polecenie; show(v) → tekst w wierszu */
@@ -32,12 +63,14 @@ const F = {
   loop: { label: 'Wykrywanie pętli', get: 'get loop.detect', parse: strip, set: (v) => `set loop.detect ${v}`, edit: 'seg', opts: LOOP },
   adv: { label: 'Advert lokalny', get: 'get advert.interval', parse: num, set: (v) => `set advert.interval ${v}`, show: (v) => (v ? `co ${v} min` : 'wył.'), edit: 'num', min: 0, max: 240, unit: 'min', hint: '0 albo 60–240' },
   fadv: { label: 'Advert flood', get: 'get flood.advert.interval', parse: num, set: (v) => `set flood.advert.interval ${v}`, show: (v) => (v ? `co ${v} h` : 'wył.'), edit: 'num', min: 0, max: 168, unit: 'h', hint: '0 albo 3–168' },
+  advloc: { label: 'Lokalizacja w advercie', get: 'get advert.loc', parse: strip, set: (v) => `set advert.loc ${v}`, edit: 'seg', opts: [['none', 'brak'], ['prefs', 'z ustawień'], ['share', 'z GPS']] },
   fmaxadv: { label: 'Skoki advertu flood', get: 'get flood.max.advert', parse: num, set: (v) => `set flood.max.advert ${v}`, show: String, edit: 'num', min: 0, max: 64 },
   pass: { label: 'Hasło admina', parse: () => '', set: (v) => `password ${v}`, show: () => '••••••', edit: 'pass', noget: true },
   guest: { label: 'Hasło gościa', get: 'get guest.password', parse: strip, set: (v) => `set guest.password ${v}`, show: (v) => (v ? '•'.repeat(Math.min(8, v.length)) : 'brak'), edit: 'pass' },
+  rop: { label: 'Hasło tylko do odczytu', get: 'get ro.password', parse: strip, set: (v) => (v ? `set ro.password ${v}` : 'set ro.password'), show: (v) => (v ? '•'.repeat(Math.min(8, v.length)) : 'brak'), edit: 'pass' },
   ro: { label: 'Goście tylko do odczytu', get: 'get allow.read.only', parse: onOff, set: (v) => `set allow.read.only ${v ? 'on' : 'off'}`, edit: 'toggle' },
   psave: { label: 'Oszczędzanie energii', get: 'powersaving', parse: onOff, set: (v) => `powersaving ${v ? 'on' : 'off'}`, edit: 'toggle' },
-  gps: { label: 'GPS', get: 'gps', parse: (r) => ({ on: /^on/i.test(strip(r)) && !/deactivated/i.test(r), txt: strip(r) }), set: (v) => `gps ${v.on ? 'on' : 'off'}`, edit: 'gps' },
+  gps: { label: 'GPS', get: 'gps', parse: (r) => ({ on: /^on/i.test(strip(r)) && !/deactivated/i.test(r), txt: strip(r) }), set: (v) => `gps ${v.on ? 'on' : 'off'}`, edit: 'gps', reread: true },
   boot: { label: 'Ostatni start', get: ['get pwrmgt.bootreason', 'get pwrmgt.bootmv'], parse: (a, b) => ({ why: strip(a).replace(/^Reset:\s*/, '').replace(/; Shutdown:\s*/, ' · '), mv: bad(b) ? null : num(b) }), show: (v) => [v.why, v.mv ? `${nf(v.mv / 1000, 2)} V` : ''].filter(Boolean).join(' · '), edit: 'none' },
   pub: { label: 'Klucz publiczny', get: 'get public.key', parse: strip, show: (v) => `${v.slice(0, 8)}…${v.slice(-4)}`, edit: 'copy' },
   cad: { label: 'CAD', get: 'get cad', parse: onOff, set: (v) => `set cad ${v ? 'on' : 'off'}`, edit: 'toggle' },
@@ -52,8 +85,8 @@ const SECTIONS = [
   ['base', 'PODSTAWOWE', 'Podstawowe', ['name', 'loc', 'owner']],
   ['radio', 'RADIO', 'Radio', ['radio', 'tx', 'af']],
   ['fwd', 'PRZEKAZYWANIE', 'Przekazywanie', ['repeat', 'fmax', 'loop']],
-  ['adv', 'ADVERTY', 'Adverty', ['adv', 'fadv', 'fmaxadv']],
-  ['acc', 'DOSTĘP', 'Dostęp', ['pass', 'guest', 'ro']],
+  ['adv', 'ADVERTY', 'Adverty', ['adv', 'fadv', 'fmaxadv', 'advloc']],
+  ['acc', 'DOSTĘP', 'Dostęp', ['pass', 'guest', 'rop', 'ro']],
   ['reg', 'REGION', 'Region', []],
   ['pwr', 'ZASILANIE I GPS', 'Zasilanie i GPS', ['psave', 'gps', 'boot']],
   ['svc', 'SERWIS', 'Serwis', ['pub']],
@@ -142,8 +175,9 @@ async function save() {
     const f = F[k], v = S.pend[k];
     try {
       const cmds = [].concat(f.set(v));
-      for (const c of cmds) { const r = await cliAsk(pk, c, 20000); if (!okR(r)) throw new Error(strip(r) || 'brak potwierdzenia'); }
+      for (const c of cmds) { const r = await cliAsk(pk, c, 20000); if (!okR(r)) throw new Error(errPl(r) || 'brak potwierdzenia'); }
       if (!f.noget) S.v[k] = v;
+      if (f.reread) { try { await new Promise((r) => setTimeout(r, 1500)); const nv = f.parse(await cliAsk(pk, f.get, 15000)); if (nv && nv.on === v.on) S.v[k] = nv; } catch { /* zostaje zapisana wartość */ } }
       delete S.pend[k]; done.push(k);
     } catch (e) { fail.push(`${f.label}: ${e.message}`); }
     render();
@@ -162,7 +196,7 @@ async function save() {
 /* ---------- działania od razu ---------- */
 async function run(cmd, msg, check = okR) {
   saving = true; render();
-  try { const r = await cliAsk(pk, cmd, 20000); if (!check(r)) throw new Error(strip(r) || 'brak potwierdzenia'); if (msg) toast(msg); return r; }
+  try { const r = await cliAsk(pk, cmd, 20000); if (!check(r)) throw new Error(errPl(r) || 'brak potwierdzenia'); if (msg) toast(msg); return r; }
   catch (e) { toast(e.message); return null; }
   finally { saving = false; render(); }
 }
@@ -183,7 +217,7 @@ function row(k, last) {
   const cls = `r rs-r${changed ? ' rs-chg' : ''}`;
   const shown = !has ? (S.err[k] ? 'brak odpowiedzi' : '…') : null;
   if (f.edit === 'toggle') return `<div class="${cls}"><span class="k">${f.label}</span>${has ? `<button class="switch" role="switch" aria-checked="${!!v}" aria-label="${esc(f.label)}" data-rst="${k}" ${saving ? 'disabled' : ''}></button>` : `<span class="v">${shown}</span>`}</div>`;
-  if (f.edit === 'gps') return `<div class="${cls}"><span class="k">GPS${has && v.txt && v.on ? `<small>${esc(v.txt.replace(/^on,\s*/, ''))}</small>` : ''}</span>${has ? `<button class="switch" role="switch" aria-checked="${!!v.on}" aria-label="GPS" data-rst="gps" ${saving ? 'disabled' : ''}></button>` : `<span class="v">${shown}</span>`}</div>${has && S.v.gps && S.v.gps.on ? `<button class="r rs-r row-btn" data-rsa="gpsloc"><span class="k">Lokalizacja z GPS</span>${CH}</button>` : ''}`;
+  if (f.edit === 'gps') return `<div class="${cls}"><span class="k">GPS${has && v.txt && v.on ? `<small>${esc(gpsPl(v.txt))}</small>` : ''}</span>${has ? `<button class="switch" role="switch" aria-checked="${!!v.on}" aria-label="GPS" data-rst="gps" ${saving ? 'disabled' : ''}></button>` : `<span class="v">${shown}</span>`}</div>${has && S.v.gps && S.v.gps.on ? `<button class="r rs-r row-btn" data-rsa="gpsloc"><span class="k">Lokalizacja z GPS</span>${CH}</button>` : ''}`;
   if (f.edit === 'seg') return `<div class="${cls} rs-seg"><span class="k">${f.label}</span>${has ? `<div class="seg rs-segs">${f.opts.map(([o, l]) => `<button data-rsg="${k}" data-v="${o}" class="${v === o ? 'on' : ''}" ${saving ? 'disabled' : ''}>${l}</button>`).join('')}</div>` : `<span class="v">${shown}</span>`}</div>`;
   if (f.edit === 'radio') {
     const r2 = (l, t) => `<${has && !saving ? 'button' : 'div'} class="${cls}${has && !saving ? ' row-btn' : ''}" ${has && !saving ? 'data-rse="radio"' : ''}><span class="k">${l}</span><span class="v">${esc(t)}</span>${has && !saving ? CH : ''}</${has && !saving ? 'button' : 'div'}>`;
@@ -249,7 +283,7 @@ function openEdit(k) {
     const f = F[k], v = val(k);
     title = f.label;
     if (f.edit === 'text') body = `<input id="rsIn" class="search" value="${esc(v || '')}" maxlength="${f.max}" autocapitalize="off" spellcheck="false">`;
-    else if (f.edit === 'pass') body = `<input id="rsIn" class="search" type="text" value="${k === 'guest' ? esc(v || '') : ''}" maxlength="15" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="${k === 'pass' ? 'Nowe hasło admina' : 'puste = bez hasła'}">`;
+    else if (f.edit === 'pass') body = `<input id="rsIn" class="search" type="text" value="${k !== 'pass' ? esc(v || '') : ''}" maxlength="15" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="${k === 'pass' ? 'Nowe hasło admina' : 'puste = bez hasła'}">`;
     else if (f.edit === 'num') body = `<label class="rs-lab">${f.unit || ''}${f.hint ? ` · ${f.hint}` : ''}<input id="rsIn" class="search" inputmode="decimal" value="${v}"></label>`;
     else if (f.edit === 'loc') body = `<div class="grid2"><label class="rs-lab">Szerokość<input id="rsLat" class="search" inputmode="decimal" value="${v.lat || ''}"></label><label class="rs-lab">Długość<input id="rsLon" class="search" inputmode="decimal" value="${v.lon || ''}"></label></div><button class="btn" id="rsPhone">Pozycja telefonu</button>`;
     else if (f.edit === 'radio') body = radioForm(v, true);

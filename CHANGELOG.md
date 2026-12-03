@@ -1,5 +1,10 @@
 # MeshSpeed — historia zmian
 
+## 0.54.0
+- MeshCore 1.19 — Ustawienia repeatera: **Hasło tylko do odczytu** (Dostęp) i **Lokalizacja w advercie**: brak / z ustawień / z GPS (Adverty). Na starszym firmware wiersze ukryte.
+- Status GPS repeatera po polsku (np. „aktywny · 7 sat., fix 2 min temu · co 5 min”), odczytany ponownie po włączeniu GPS. Odmowy repeatera po polsku (1.19: hasła admina, gościa i tylko do odczytu muszą być różne).
+- Zarządzanie RPT: rola po zalogowaniu — Admin, Tylko odczyt, Odczyt i zapis albo Gość (z uprawnień, które zwraca repeater).
+
 ## 0.53.2
 - Rozmowa: wiadomość, która przyszła w trakcie otwierania kanału (np. pobieranie zaległych z radia zaraz po wejściu do aplikacji z Live Activity lub listy), nie ginie już z widoku — była na liście czatów i w Live Activity, a w rozmowie jej brakowało. Wiadomości z czasu wczytywania są dokładane do historii.
 - Otwarta rozmowa po pobraniu wiadomości z radia i po powrocie do aplikacji dociąga z pamięci telefonu to, czego mogła nie dostać.

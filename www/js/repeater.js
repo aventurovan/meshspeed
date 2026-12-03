@@ -73,6 +73,8 @@ export async function login(pk, password, remember = true) {
   if (fixed && s.floodNow) s.pathFail = true; // stała trasa nie odpowiedziała — w tej sesji flood
   if (b[0] !== 0x85) { rpt.emit('change', pk); throw new Error('nieprawidłowe hasło'); }
   s.loggedIn = Date.now(); s.admin = (b[1] & 1) === 1;
+  // rola z uprawnień ACL (nowsze firmware: bajt 12): 1 = tylko do odczytu (hasło „ro.password” z 1.19), 2 = odczyt i zapis
+  s.role = s.admin ? 'admin' : b.length > 12 ? ['guest', 'ro', 'rw', 'admin'][b[12] & 3] : 'guest';
   if (remember) { await setSecret('pw.' + pk, password); addMine(pk); }
   rpt.emit('change', pk);
   return s;
