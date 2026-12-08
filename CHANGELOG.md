@@ -1,5 +1,10 @@
 # MeshSpeed — historia zmian
 
+## 0.55.1
+- Wiadomości: pobieranie z radia nie staje już, gdy zapis jednej wiadomości w pamięci telefonu się zawiesi (Safari/iOS potrafiło nie zgłosić zakończenia zapisu — pobieranie stawało, a kolejne wiadomości z radia przepadały). Zapis ma limit czasu, pobieranie idzie dalej.
+- Otwieranie rozmowy: błąd odczytu historii nie blokuje już dopisywania nowych wiadomości.
+- Dziennik (Połączenia → Dziennik): wpisy „pobrano z radia N wiadomości” i błędy pobierania.
+
 ## 0.55.0
 - Moje repeatery: **Obserwuj baterię i temperaturę** (MeshCore 1.19, subskrypcja telemetrii). Repeater co minutę sprawdza czujniki i sam wysyła odczyt, gdy napięcie zmieni się bardziej niż próg (0,05 / 0,1 / 0,2 V) albo temperatura o 2 °C — bez odpytywania. Opcjonalny **alarm baterii**: powiadomienie, gdy napięcie spadnie poniżej podanej wartości.
 - Subskrypcja trwa godzinę — aplikacja sama ją odnawia (także po ponownym połączeniu radia; gdy repeater zapomni sesję, loguje się zapamiętanym hasłem). Wymaga logowania hasłem tylko do odczytu albo administratora i regionu (repeater wysyła odczyty w regionie z zapytania albo w swoim domyślnym).

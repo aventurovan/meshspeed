@@ -22,12 +22,15 @@ function open() {
 const req = (r) => new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
 
 /* zapis czekamy do zatwierdzenia transakcji — iOS potrafi uśpić aplikację zaraz po odebraniu wiadomości w tle */
-const done = (t) => new Promise((res, rej) => { t.oncomplete = () => res(); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error); });
+/* Nasłuch zakończenia transakcji podpinamy PRZED zapisem (Safari potrafi zatwierdzić transakcję, zanim kod wróci z await),
+   a po 3 s puszczamy dalej — zawieszony zapis nie może zatrzymać pobierania wiadomości z radia. */
+const done = (t) => new Promise((res, rej) => { t.oncomplete = () => res(); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error); setTimeout(res, 3000); });
 export async function addMsg(m) {
   const db = await open();
   const t = db.transaction('msgs', 'readwrite');
+  const fin = done(t);
   m.id = await req(t.objectStore('msgs').add(m));
-  await done(t);
+  await fin;
   return m;
 }
 export async function putMsg(m) {

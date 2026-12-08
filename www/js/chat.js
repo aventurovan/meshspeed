@@ -351,18 +351,21 @@ async function syncMessages() {
   // zabezpieczenie: pobieranie, które „wisi” ponad 30 s, uznajemy za zablokowane i zaczynamy od nowa
   if (syncingMsgs && Date.now() - syncStarted < 30000) { again = true; return; }
   syncingMsgs = true; syncStarted = Date.now();
-  let ok = false;
+  let ok = false, got = 0;
   try {
     for (let n = 0; n < 2000 && R.connected; n++) {
       const b = await ask(Uint8Array.of(10), [RESP.CONTACT_MSG_V3, RESP.CHANNEL_MSG_V3, RESP.NO_MORE_MESSAGES, RESP.ERR, 7, 8, 27], 6000);
-      if (b[0] === RESP.CHANNEL_MSG_V3) await onChannelMsg(b);
-      else if (b[0] === RESP.CONTACT_MSG_V3) await onContactMsg(b);
+      // zapis jednej wiadomości nie może zatrzymać całego pobierania (najwyżej 8 s, potem następna)
+      const handle = (f) => Promise.race([f(b).catch((e) => ble.emit('log', 'wiadomości: błąd zapisu — ' + (e && e.message))), new Promise((r) => setTimeout(() => { ble.emit('log', 'wiadomości: zapis trwa za długo, pobieram dalej'); r(); }, 8000))]);
+      if (b[0] === RESP.CHANNEL_MSG_V3) { await handle(onChannelMsg); got++; }
+      else if (b[0] === RESP.CONTACT_MSG_V3) { await handle(onContactMsg); got++; }
       else if (b[0] === 27) continue; // dane binarne z kanału (nie wiadomość tekstowa) — pomijamy
       else { ok = true; backlog = false; break; }
     }
     syncFails = 0;
+    if (got) ble.emit('log', `pobrano z radia ${got} ${got === 1 ? 'wiadomość' : got < 5 ? 'wiadomości' : 'wiadomości'}`);
     if (ok) chat.emit('synced');
-  } catch { syncFails++; if (syncFails >= 3) linkProblem('sync'); } // radio nie oddaje wiadomości mimo połączenia
+  } catch (e) { syncFails++; ble.emit('log', `pobieranie wiadomości: ${(e && e.message) || 'brak odpowiedzi radia'} (próba ${syncFails})`); if (syncFails >= 3) linkProblem('sync'); } // radio nie oddaje wiadomości mimo połączenia
   syncingMsgs = false;
   if (again) { again = false; syncMessages(); return; }
   // radio zajęte albo nie odpowiedziało — ponawiamy (5 s, 15 s, 45 s), zamiast czekać na następną nową wiadomość

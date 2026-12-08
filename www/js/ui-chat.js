@@ -178,10 +178,12 @@ export async function openConversation(key) {
   $('msgInput').placeholder = conv.kind === 'ch' ? `Wiadomość do ${conv.title}` : 'Wiadomość';
   $('msgInput').value = ''; $('msgInput').style.height = 'auto';
   const unread = conv.unread || 0;
-  await markRead(key);
-  const got = await getMessages(key);
+  let got = [];
+  try { await markRead(key); got = await getMessages(key); }
+  catch (e) { console.warn('rozmowa: odczyt historii', e); }
+  finally { if (my === openGen) loading = null; } // nigdy nie zostawiamy blokady — inaczej rozmowa przestaje dostawać nowe wiadomości
   if (my !== openGen) return; // w międzyczasie otwarto inną rozmowę
-  msgs = mergeMsgs(got, pend); loading = null;
+  msgs = mergeMsgs(got, pend);
   // najstarsza nieprzeczytana: licząc od końca, unread-ta wiadomość od innych
   unreadFrom = null; unreadN = unread;
   if (unread > 0) {
