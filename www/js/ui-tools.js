@@ -1,6 +1,7 @@
 /* MeshSpeed — ekrany Narzędzia, Discovery, Trace i Widmo (etap 2). */
 import { ble } from './ble.js';
-import { radio, R, pollRadioStats, packetsPerMin, airtimePct, nearCount } from './radio.js';
+import { radio, R, pollRadioStats, packetsPerMin, airtimePct, nearCount, addHeard } from './radio.js';
+import { openRepeater } from './ui-repeater.js';
 import { ADV_TYPE, nodeCode } from './protocol.js';
 import { tools, D, T, discover, trace, discoveryLive, roundTrip } from './tools.js';
 import { $, esc, nf, ago, plural, battPct, distBearing, fmtDist, store, darkTiles } from './util.js';
@@ -77,9 +78,10 @@ function hitRow(h) {
   let dist = '';
   if (h.contact && (h.contact.lat || h.contact.lon) && R.self && R.self.hasPos) dist = ' · ' + fmtDist(distBearing(R.self, h.contact).dist);
   const w = Math.max(5, Math.min(100, ((h.snr + 15) / 30) * 100));
-  return `<div class="node"><span class="code">${esc(h.code)}</span><span class="n-mid"><span class="n-name">${esc(h.name || 'nieznany węzeł')}</span>
+  const rpt = h.type === 2; // repeater — dotknięcie otwiera zarządzanie
+  return `<${rpt ? `button class="node node-btn" data-disc="${h.key}"` : 'div class="node"'}><span class="code">${esc(h.code)}</span><span class="n-mid"><span class="n-name">${esc(h.name || 'nieznany węzeł')}</span>
     <span class="n-sub">${esc(ADV_TYPE[h.type] || 'węzeł')} · u niego SNR ${nf(h.up, 1)} · RSSI ${minus(h.rssi)}${dist}</span></span>
-    <span class="n-r"><span style="color:${snrCol(h.snr)}">${nf(h.snr, 1)} dB</span><span class="snrbar"><i style="width:${w}%;background:${snrCol(h.snr)}"></i></span></span></div>`;
+    <span class="n-r"><span style="color:${snrCol(h.snr)}">${nf(h.snr, 1)} dB</span><span class="snrbar"><i style="width:${w}%;background:${snrCol(h.snr)}"></i></span></span>${rpt ? '<span class="chev" aria-hidden="true">›</span>' : ''}</${rpt ? 'button' : 'div'}>`;
 }
 export function renderDiscovery() {
   const live = discoveryLive(), list = live || (D.last ? D.last.hits : null);
@@ -93,6 +95,19 @@ export function renderDiscovery() {
   $('discHist').innerHTML = hist.map((h) => `<div class="r"><span class="k">${tms(h.at)}</span><span class="v">${h.hits.length ? h.hits.map((x) => x.code).join(', ') : 'brak odpowiedzi'}</span></div>`).join('');
 }
 $('discBtn').addEventListener('click', async () => { try { await discover(); } catch (e) { toast('Discovery: ' + e.message); } });
+/* repeater z discovery → zarządzanie RPT; gdy nie ma go w kontaktach radia, dodajemy go z zapamiętanego advertu */
+$('discList').addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-disc]');
+  if (!b) return;
+  const id = b.dataset.disc;
+  let c = [...R.contacts.values()].find((x) => x.pubKey.startsWith(id));
+  if (!c) {
+    const h = [...R.heardAdv.values()].find((x) => x.pubKey && x.pubKey.length === 64 && x.pubKey.startsWith(id));
+    if (!h) { toast('Repeatera nie ma w kontaktach i nie znam jeszcze jego pełnego klucza — poczekaj na jego advert'); return; }
+    try { b.disabled = true; await addHeard(h.pubKey); c = R.contacts.get(h.pubKey); toast(`Dodano ${h.name || 'repeater'} do kontaktów`); } catch (err) { b.disabled = false; toast('Dodawanie: ' + err.message); return; }
+  }
+  openRepeater((c && c.pubKey) || id);
+});
 tools.on('discovery', () => { if (current() === 'discovery') renderDiscovery(); });
 
 /* ---------- Trace ---------- */

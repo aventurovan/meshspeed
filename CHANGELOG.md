@@ -1,5 +1,8 @@
 # MeshSpeed — historia zmian
 
+## 0.56.1
+- Discovery: dotknięcie repeatera z listy odpowiedzi otwiera **zarządzanie RPT** (logowanie, status, ustawienia). Gdy repeatera nie ma w kontaktach radia, a aplikacja zna jego advert, najpierw dodaje go do kontaktów.
+
 ## 0.56.0
 - Zarządzanie RPT → Sąsiedzi: widok **Lista / Mapa** (linie od repeatera do sąsiadów w kolorze SNR, z wartością SNR; sąsiedzi bez pozycji wypisani pod mapą).
 - **Wykryj sąsiadów** (admin): repeater wysyła zapytanie 0-hop, pasek postępu do 60 s, lista odświeża się sama (20, 40 i 60 s), nowi oznaczeni „nowy”.
