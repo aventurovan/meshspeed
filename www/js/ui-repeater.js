@@ -7,10 +7,11 @@ import { secureNative } from './secrets.js';
 import { $, esc, nf, ago, uptime, plural, store, battPct } from './util.js';
 import { openRptFw, testFeatures } from './ui-rptfw.js';
 import { openRptSet } from './ui-rptset.js';
+import { renderNb, initRptNb } from './ui-rptnb.js';
 const roleName = (s) => ({ admin: 'Admin', ro: 'Tylko odczyt', rw: 'Odczyt i zapis' }[s.role] || (s.admin ? 'Admin' : 'Gość'));
 
 let go = () => {}, toast = alert, current = () => '';
-export function initRepeaterUi(o) { ({ go, toast, current } = o); }
+export function initRepeaterUi(o) { ({ go, toast, current } = o); initRptNb({ toast, openRpt: (k) => openRepeater(k), cur: () => (current() === 'repeater' ? pk : null), openSheet: o.open, closeSheet: o.close }); }
 
 const bytes = () => (R.dev && R.dev.pathBytes) || 2;
 const contact = (pk) => R.contacts.get(pk);
@@ -81,15 +82,7 @@ export function renderRepeater() {
   $('rpTiles').innerHTML = tiles.map(([k, v]) => `<div class="det"><span>${k}</span><b>${esc(v)}</b></div>`).join('') + (s.statusAt ? `<div class="det"><span>Odczyt</span><b>${hhmm(s.statusAt)}</b></div>` : '');
   const acts = testFeatures() ? [...ACTS.slice(0, -1), ['fw', 'Aktualizuj firmware'], ACTS[ACTS.length - 1]] : ACTS;
   $('rpActs').innerHTML = acts.map(([k, l]) => `<button class="btn${k === 'reboot' ? ' warnbtn' : ''}" data-ra="${k}" ${(!s.loggedIn && k !== 'path') || ((k === 'clock' || k === 'set' || k === 'fw') && !s.admin) || busy || !R.connected ? 'disabled' : ''}>${busy === k ? 'Czekam…' : l}</button>`).join('');
-  const nb = s.neighbours;
-  $('rpNbCard').hidden = !nb;
-  if (nb) {
-    const by = store.get('nbSort', 'snr');
-    $('rpNbAt').innerHTML = `${nb.list.length} z ${nb.total}${nb.loading ? ' · pobieram…' : ''} · ${hhmm(nb.at)}`;
-    $('rpNbSort').innerHTML = [['snr', 'SNR'], ['time', 'czas'], ['name', 'nazwa']].map(([k, l]) => `<button data-nbs="${k}" class="${by === k ? 'on' : ''}">${l}</button>`).join('');
-    const sorted = nb.list.slice().sort(by === 'time' ? (a, b) => a.ago - b.ago : by === 'name' ? (a, b) => (a.name || a.code).localeCompare(b.name || b.code, 'pl') : (a, b) => b.snr - a.snr);
-    $('rpNb').innerHTML = sorted.length ? sorted.map((n) => `<div class="rxrow" style="grid-template-columns:52px 1fr 90px 60px"><span>${n.code}</span><span class="p">${esc(n.name || '—')}</span><span class="t">${ago(Date.now() - n.ago * 1000)}</span><span class="s" style="color:${snrCol(n.snr)}">${nf(n.snr, 2)}</span></div>`).join('') : '<p class="empty">Repeater nie słyszał jeszcze sąsiadów.</p>';
-  }
+  renderNb(pk, s, { admin: s.admin, busy });
   $('rpTelCard').hidden = !s.telemetry;
   if (s.telemetry) {
     $('rpTelAt').textContent = hhmm(s.telemetryAt) + (s.telemetryAuto === 'sub' ? ' · sam wysłał' : '');

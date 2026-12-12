@@ -41,7 +41,7 @@ import { myBattPct, curveName } from './battcal.js';
 import { initBattCal, kalbatEnter } from './ui-battcal.js';
 import { initWifiUi, renderPairWifi, renderUstWifi, wifiShort } from './ui-wifi.js';
 
-export const VERSION = '0.55.1';
+export const VERSION = '0.56.0';
 
 /* ---------- ikony (jedna ścieżka SVG każda) ---------- */
 const I = {
@@ -186,7 +186,7 @@ function show(name, push = true) {
 initChatUi(show);
 initExtraUi(show, (m) => toast(m));
 initToolsUi({ go: show, toast: (m) => toast(m), openAdvert: () => openSheet(), current: () => current });
-initRepeaterUi({ go: show, toast: (m) => toast(m), current: () => current });
+initRepeaterUi({ go: show, toast: (m) => toast(m), current: () => current, open: openAnySheet, close: closeSheets });
 initRptFw({ go: show, toast: (m) => toast(m), current: () => current });
 initFwRadio({ go: show, toast: (m) => toast(m), current: () => current });
 initFwUsb({ go: show, toast: (m) => toast(m), current: () => current });

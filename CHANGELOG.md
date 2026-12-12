@@ -1,5 +1,10 @@
 # MeshSpeed — historia zmian
 
+## 0.56.0
+- Zarządzanie RPT → Sąsiedzi: widok **Lista / Mapa** (linie od repeatera do sąsiadów w kolorze SNR, z wartością SNR; sąsiedzi bez pozycji wypisani pod mapą).
+- **Wykryj sąsiadów** (admin): repeater wysyła zapytanie 0-hop, pasek postępu do 60 s, lista odświeża się sama (20, 40 i 60 s), nowi oznaczeni „nowy”.
+- **Usuń wszystkich** i usuwanie pojedynczego sąsiada (admin, z potwierdzeniem). Dotknięcie sąsiada: SNR, kiedy słyszany, odległość, Pokaż na mapie, Otwórz repeater.
+
 ## 0.55.1
 - Wiadomości: pobieranie z radia nie staje już, gdy zapis jednej wiadomości w pamięci telefonu się zawiesi (Safari/iOS potrafiło nie zgłosić zakończenia zapisu — pobieranie stawało, a kolejne wiadomości z radia przepadały). Zapis ma limit czasu, pobieranie idzie dalej.
 - Otwieranie rozmowy: błąd odczytu historii nie blokuje już dopisywania nowych wiadomości.
