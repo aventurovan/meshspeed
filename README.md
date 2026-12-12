@@ -17,7 +17,7 @@ Działa z każdą siecią MeshCore — mapper włącza się tylko przy presecie 
 
 Potrzebne radio z firmware MeshCore **companion (Bluetooth)**, np. Heltec V3/V4, RAK4631, T-Echo, ThinkNode, XIAO.
 
-**Aktualna wersja: 0.55.0** · instrukcja z ekranami aplikacji: [meshcoresouth.pl/meshspeed-instrukcja.php](https://meshcoresouth.pl/meshspeed-instrukcja.php)
+**Aktualna wersja: 0.56.0** · instrukcja z ekranami aplikacji: [meshcoresouth.pl/meshspeed-instrukcja.php](https://meshcoresouth.pl/meshspeed-instrukcja.php)
 
 ## Co potrafi
 
@@ -29,7 +29,7 @@ zostają zakładki **Kontakty**, **Czaty** i **Ustawienia**. Zakładki Pulpit, N
 ### Pulpit
 - Widżety do ułożenia po swojemu (tryb „Dostosuj”) i skróty do najczęstszych czynności.
 - Pierścienie stanu radia — dotknięcie otwiera stronę **„O radiu”**.
-- Kafelki: Radio i dzień (płytka, firmware, wschód i zachód słońca), Bateria (procent jak w MeshCore: 3,0–4,2 V),
+- Kafelki: Radio i dzień (płytka, firmware, wschód i zachód słońca), Bateria (procent wg kalibracji radia — domyślnie jak w MeshCore: 3,0–4,2 V),
   Połączenie, Radio, GPS, Węzły, Czaty i Akcje (Advert, Discovery, Moje RPT, Lokalizacja — z bieżącym stanem).
 
 ### Czaty
@@ -84,10 +84,13 @@ zostają zakładki **Kontakty**, **Czaty** i **Ustawienia**. Zakładki Pulpit, N
   miejsc obejmie; **punkty pośrednie**, gdy miejsce nie widzi sieci.
 
 ### Moje repeatery
-- Zapisane hasła (bezpieczny magazyn telefonu), status, telemetria, sąsiedzi, CLI, odczyt raz na dobę albo na żądanie.
+- Zapisane hasła (bezpieczny magazyn telefonu), status, telemetria, CLI, odczyt raz na dobę albo na żądanie.
+  Po zalogowaniu widać rolę: Admin, Tylko odczyt (hasło tylko do odczytu, MeshCore 1.19), Odczyt i zapis albo Gość.
+- **Sąsiedzi:** lista albo mapa (linie do sąsiadów w kolorze SNR); jako administrator **Wykryj sąsiadów**
+  (zapytanie 0-hop, lista odświeża się sama przez 60 s, nowi oznaczeni), usuwanie jednego albo wszystkich.
 - **Obserwuj baterię i temperaturę** (MeshCore 1.19): repeater sam wysyła odczyt przy zmianie (subskrypcja telemetrii, odnawiana co godzinę), opcjonalny alarm słabej baterii.
 - Jako administrator: **Ustawienia** — wszystkie ustawienia repeatera przez sieć (nazwa, lokalizacja, radio, moc,
-  przekazywanie, adverty, hasła, regiony, zasilanie i GPS, odbiornik, tymczasowe radio, klucz prywatny), czytane
+  przekazywanie, adverty z lokalizacją w advercie (1.19), hasła z hasłem tylko do odczytu (1.19), regiony, zasilanie i GPS, odbiornik, tymczasowe radio, klucz prywatny), czytane
   sekcjami i zapamiętane w telefonie; zegar i wersja firmware w statusie; synchronizacja zegara (ręczna albo
   automatyczna) i „Cofnij zegar”, gdy zegar repeatera jest w przyszłości (clkreboot + ponowne logowanie).
 - **Aktualizacja firmware przez Bluetooth** (funkcja testowa — Ustawienia → O aplikacji → „Funkcje testowe”):
@@ -127,7 +130,10 @@ Moderacja pomiarów i Planer zostają na stronie Mappera.
   szybkie akcje, parametry, zegar radia porównany z telefonem.
 - Nazwa, preset SF6 i parametry radia, moc, strojenie, lokalizacja i telemetria, PIN Bluetooth, strefa czasowa,
   **region** (zasięg floodu), restart, reset.
+- **Kalibracja baterii** (Ustawienia): procent z napięcia wg krzywej MeshCore (liniowo 3,0–4,2 V), Li-ion, LiFePO4
+  albo własnej tabeli 100/80/60/40/20/0 % → V; osobno dla każdego radia, z wykresem i „Wpisz obecne”.
 - Połączenie przez Bluetooth albo WiFi (firmware MeshCore 1.18+, płytki z WiFi); ustawienia WiFi radia z aplikacji.
+- **Dziennik połączenia** (Połączenia → Dziennik): łączenie, rozłączenia, pobieranie wiadomości z radia.
 - Ostrzeżenie, gdy z tym samym radiem rozmawia druga aplikacja.
 
 ### Wygląd i system
@@ -228,7 +234,7 @@ Wszystko buduje GitHub Actions (`.github/workflows/`):
 
 - **„Zbuduj APK”** — podpisany APK (sekrety `MS_KEYSTORE_BASE64`, `MS_KEYSTORE_PASSWORD`, `MS_KEY_ALIAS`,
   `MS_KEY_PASSWORD`), wgrywany na hosting. Pole „wyslij” odznaczone = sama kompilacja, bez publikacji.
-- **„Zbuduj IPA (iOS)”** — niepodpisany IPA z rozszerzeniem widżetów (`ios/native/`, dodawane skryptem
+- **„Zbuduj IPA (iOS)”** — niepodpisany IPA (Xcode 26, iOS 26 SDK — wymagany przez App Store / TestFlight) z rozszerzeniem widżetów (`ios/native/`, dodawane skryptem
   `ios/native/add_widget.rb`); do podpisania własnym certyfikatem.
 - **„FTP”** — wersja WWW na `meshcoresouth.pl/meshspeed/`.
 - **„Zrzuty do instrukcji”** — ekrany aplikacji (atrapa radia z `tests/mock-ble.js`)
