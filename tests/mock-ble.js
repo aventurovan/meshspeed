@@ -133,7 +133,7 @@
       case 34: out([0]); break;
       case 35: out([20, ...new Array(64).fill(0xab)]); break;
       case 27: { const k = [...b.slice(1, 33)]; out([6, 0, 1, 2, 3, 4, ...le32(3000)]); if (k[0] === 0xa3) break; // A3F1 nie odpowiada (test powtórki)
-        const st = [...le16(4120), ...le16(0), ...le16(-117 & 0xffff), ...le16(-92 & 0xffff), ...le32(18204), ...le32(9731), ...le32(4200), ...le32(1051200),
+        const st = [...le16(window.__rptMv || 4120), ...le16(0), ...le16(-117 & 0xffff), ...le16(-92 & 0xffff), ...le32(18204), ...le32(9731), ...le32(4200), ...le32(1051200),
           ...le32(8000), ...le32(1731), ...le32(15000), ...le32(3204), ...le16(2), ...le16(21 & 0xffff), ...le16(5), ...le16(310), ...le32(52000), ...le32(14)];
         setTimeout(() => emit && emit(Uint8Array.from([0x87, 0, ...k.slice(0, 6), ...st])), 700); break; }
       case 39: { const k = [...b.slice(4, 36)]; out([6, 0, 5, 6, 7, 8, ...le32(3000)]);

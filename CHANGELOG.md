@@ -1,5 +1,11 @@
 # MeshSpeed — historia zmian
 
+## 0.59.0 — 2026-12-15
+
+- **Bateria repeatera: typ ogniwa i próg alarmu.** Dotknięcie kafelka „Bateria” w zarządzaniu repeaterem otwiera arkusz: typ ogniwa (MeshCore liniowo / Li-ion / LiFePO4) i „Alarm niskiej baterii poniżej” (domyślnie 3,60 V, dla LiFePO4 3,10 V; można wpisać własny). Ustawienie jest osobne dla każdego repeatera i zostaje w telefonie. Procent i alarm na liście repeaterów, w widżecie „Moje repeatery” i w „Alarmach” liczą się wg niego.
+- Poprawka z 0.58.0: opcje krzywej w „Kalibracji baterii” były przesunięte (kolizja nazwy stylu z nową opcją klucza w kopii).
+- Test: `test_rpt_bateria.py`.
+
 ## 0.58.0 — 2026-12-15
 
 - **Kopia konfiguracji: nazwa radia i klucz prywatny.** Przy zapisie nowa opcja „Dołącz klucz prywatny” (domyślnie wyłączona, z dodatkowym potwierdzeniem; plik dostaje dopisek `-z-kluczem`). Gdy radio nie wydaje klucza, opcja jest wyszarzona. Przy odczycie dwie nowe pozycje, obie domyślnie odznaczone: „Nazwa radia” i „Klucz prywatny (tożsamość)”. Przed przeniesieniem klucza arkusz pokazuje tożsamość „teraz” i „po zmianie” oraz ostrzeżenie o starym radiu. Klucz jest wgrywany na końcu (po kanałach i kontaktach), po nim radio się restartuje. Kopia z kluczem nie trafia do schowka.

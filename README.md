@@ -17,7 +17,7 @@ Działa z każdą siecią MeshCore — mapper włącza się tylko przy presecie 
 
 Potrzebne radio z firmware MeshCore **companion (Bluetooth)**, np. Heltec V3/V4, RAK4631, T-Echo, ThinkNode, XIAO.
 
-**Aktualna wersja: 0.58.0** · instrukcja z ekranami aplikacji: [meshcoresouth.pl/meshspeed-instrukcja.php](https://meshcoresouth.pl/meshspeed-instrukcja.php)
+**Aktualna wersja: 0.59.0** · instrukcja z ekranami aplikacji: [meshcoresouth.pl/meshspeed-instrukcja.php](https://meshcoresouth.pl/meshspeed-instrukcja.php)
 
 ## Co potrafi
 
@@ -89,6 +89,8 @@ zostają zakładki **Kontakty**, **Czaty** i **Ustawienia**. Zakładki Pulpit, N
 ### Moje repeatery
 - Zapisane hasła (bezpieczny magazyn telefonu), status, telemetria, CLI, odczyt raz na dobę albo na żądanie.
   Po zalogowaniu widać rolę: Admin, Tylko odczyt (hasło tylko do odczytu, MeshCore 1.19), Odczyt i zapis albo Gość.
+- **Bateria repeatera:** dotknij kafelka „Bateria” — typ ogniwa (MeshCore / Li-ion / LiFePO4) i próg alarmu niskiej
+  baterii, osobno dla każdego repeatera.
 - **Sąsiedzi:** lista albo mapa (linie do sąsiadów w kolorze SNR); jako administrator **Wykryj sąsiadów** (z przyciskiem **Zakończ teraz**, gdy nie chcesz czekać 60 s)
   (zapytanie 0-hop, lista odświeża się sama przez 60 s, nowi oznaczeni), usuwanie jednego albo wszystkich.
 - **Obserwuj baterię i temperaturę** (MeshCore 1.19): repeater sam wysyła odczyt przy zmianie (subskrypcja telemetrii, odnawiana co godzinę), opcjonalny alarm słabej baterii.

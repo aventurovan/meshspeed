@@ -1,5 +1,5 @@
 /* MeshSpeed — kalibracja baterii mojego radia: procent z napięcia wg wybranej krzywej (MeshCore liniowo, Li-ion, LiFePO4 albo własna tabela).
-   Osobno dla każdego radia (klucz publiczny). Repeatery zostają przy liczeniu MeshCore (battPct z util.js). */
+   Osobno dla każdego radia (klucz publiczny). Repeatery: typ ogniwa i próg alarmu niskiej baterii osobno dla każdego repeatera (rptCal). */
 import { store, battPct } from './util.js';
 import { R } from './radio.js';
 import { ble } from './ble.js';
@@ -51,3 +51,23 @@ export function myBattPct(mv) {
   const cal = getCal();
   return cal.curve === 'meshcore' ? battPct(mv) : interp(mv, calPts(cal));
 }
+
+/* ---------- bateria repeatera: typ ogniwa (krzywa) i próg alarmu, osobno dla każdego repeatera ---------- */
+export const RPT_CURVES = ['meshcore', 'liion', 'lifepo4'];
+export const rptAlarmDef = (curve) => (curve === 'lifepo4' ? 3100 : 3600);
+export function rptCal(pk) {
+  const c = (store.get('rptBatt', {}) || {})[pk] || {};
+  const curve = RPT_CURVES.includes(c.curve) ? c.curve : 'meshcore';
+  return { curve, alarm: c.alarm >= 2000 && c.alarm <= 5000 ? c.alarm : rptAlarmDef(curve) };
+}
+export function setRptCal(pk, cal) {
+  const a = store.get('rptBatt', {}) || {};
+  if (cal.curve === 'meshcore' && cal.alarm === rptAlarmDef('meshcore')) delete a[pk]; else a[pk] = { curve: cal.curve, alarm: cal.alarm };
+  store.set('rptBatt', a);
+}
+export function rptBattPct(pk, mv) {
+  if (!mv) return null;
+  const { curve } = rptCal(pk);
+  return curve === 'meshcore' ? battPct(mv) : interp(mv, CURVES[curve].pts);
+}
+export const rptLow = (pk, mv) => !!mv && mv < rptCal(pk).alarm;

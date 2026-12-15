@@ -7,7 +7,7 @@
 <meta name="color-scheme" content="dark">
 <title>MeshSpeed</title>
 <link rel="stylesheet" href="vendor/leaflet.css">
-<link rel="stylesheet" href="css/app.css?v=0.58.0">
+<link rel="stylesheet" href="css/app.css?v=0.59.0">
 </head>
 <body>
 <div id="app">
@@ -341,7 +341,7 @@
       <span class="label">ZAPIS</span>
       <div class="card" style="display:flex;flex-direction:column;gap:10px">
         <p class="banner" style="margin:0"><b>Uwaga:</b> kopia zawiera klucze kanałów prywatnych. Trzymaj plik tylko u siebie.</p>
-        <div class="rows bk-opt"><label class="r"><span class="k">Dołącz klucz prywatny<small id="bkKeyOutSub">tożsamość radia — do przeniesienia na inne radio</small></span><input type="checkbox" id="bkKeyOut" disabled></label></div>
+        <div class="rows bk-keyrow"><label class="r"><span class="k">Dołącz klucz prywatny<small id="bkKeyOutSub">tożsamość radia — do przeniesienia na inne radio</small></span><input type="checkbox" id="bkKeyOut" disabled></label></div>
         <button class="btn primary" id="bkExport">Zapisz kopię do pliku</button>
       </div>
       <span class="label">ODCZYT</span>
@@ -858,6 +858,15 @@
   <button class="btn" id="bkPtNow">Wpisz obecne</button>
   <button class="btn primary" id="bkPtGo">Gotowe</button>
 </div>
+<div class="sheet" id="sheetRptBatt" hidden role="dialog" aria-label="Bateria repeatera">
+  <div class="handle"></div>
+  <h2>Bateria repeatera</h2><p class="muted mono" id="rbSub" style="margin:-6px 0 12px"></p>
+  <div class="grid2" id="rbTiles"></div>
+  <span class="label">TYP OGNIWA</span>
+  <div class="card rows" id="rbTypes" role="radiogroup" aria-label="Typ ogniwa"></div>
+  <label class="card rb-alarm"><span>Alarm niskiej baterii poniżej</span><input id="rbAlarm" class="search" inputmode="decimal" autocomplete="off" aria-label="Próg alarmu (V)"></label>
+  <button class="btn primary" id="rbDone">Gotowe</button>
+</div>
 <div class="sheet" id="sheetBkKey" hidden role="dialog" aria-label="Przeniesienie tożsamości radia">
   <div class="handle"></div>
   <h2>Przenieść tożsamość radia?</h2>
@@ -949,6 +958,6 @@
 <script src="vendor/bluetooth-le.js"></script>
 <script src="vendor/leaflet.js"></script>
 <script src="vendor/qrcode.js"></script>
-<script type="module" src="js/app.js?v=0.58.0"></script>
+<script type="module" src="js/app.js?v=0.59.0"></script>
 </body>
 </html>

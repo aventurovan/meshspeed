@@ -8,10 +8,11 @@ import { $, esc, nf, ago, uptime, plural, store, battPct } from './util.js';
 import { openRptFw, testFeatures } from './ui-rptfw.js';
 import { openRptSet } from './ui-rptset.js';
 import { renderNb, initRptNb } from './ui-rptnb.js';
+import { CURVES, RPT_CURVES, rptCal, setRptCal, rptBattPct, rptAlarmDef, rptLow } from './battcal.js';
 const roleName = (s) => ({ admin: 'Admin', ro: 'Tylko odczyt', rw: 'Odczyt i zapis' }[s.role] || (s.admin ? 'Admin' : 'Gość'));
 
 let go = () => {}, toast = alert, current = () => '';
-export function initRepeaterUi(o) { ({ go, toast, current } = o); initRptNb({ toast, openRpt: (k) => openRepeater(k), cur: () => (current() === 'repeater' ? pk : null), openSheet: o.open, closeSheet: o.close }); }
+export function initRepeaterUi(o) { ({ go, toast, current } = o); sheetApi = { open: o.open, close: o.close }; initRptNb({ toast, openRpt: (k) => openRepeater(k), cur: () => (current() === 'repeater' ? pk : null), openSheet: o.open, closeSheet: o.close }); }
 
 const bytes = () => (R.dev && R.dev.pathBytes) || 2;
 const contact = (pk) => R.contacts.get(pk);
@@ -25,7 +26,7 @@ export function renderRepeatery() {
   $('rlSub').textContent = secureNative ? 'hasła w bezpiecznym magazynie telefonu' : 'hasła w pamięci przeglądarki';
   $('rlList').innerHTML = mine.length ? mine.map((pk) => {
     const c = contact(pk), s = sess(pk), st = s.status;
-    const sub = st ? `${battPct(st.mv)}% · ${nf(st.mv / 1000, 2)} V · działa ${uptime(st.uptime)} · status ${hhmm(s.statusAt)}` : c ? `advert ${c.lastAdvert ? ago(c.lastAdvert * 1000) : '—'} · ${pathTxt(c)}` : 'brak w kontaktach radia';
+    const sub = st ? `${rptBattPct(pk, st.mv)}% · ${nf(st.mv / 1000, 2)} V · działa ${uptime(st.uptime)} · status ${hhmm(s.statusAt)}` : c ? `advert ${c.lastAdvert ? ago(c.lastAdvert * 1000) : '—'} · ${pathTxt(c)}` : 'brak w kontaktach radia';
     return `<div class="node click" data-rp="${pk}"><span class="code">${nodeCode(pk, bytes())}</span><span class="n-mid"><span class="n-name">${esc(c ? c.name : 'nieznany')}</span><span class="n-sub">${esc(sub)}</span></span>${s.loggedIn ? `<span class="pill">${roleName(s)}</span>` : ''}</div>`;
   }).join('') : '<p class="empty">Nie masz jeszcze zapisanych repeaterów. Wybierz repeater poniżej i zaloguj się — po udanym logowaniu trafi na tę listę.</p>';
   renderAddList();
@@ -74,12 +75,12 @@ export function renderRepeater() {
   const lt = sess(pk).loginTry;
   $('rpLoginBtn').textContent = busy === 'login' ? (lt && lt.flood ? (lt.of ? 'Trasa nie odpowiada — szukam floodem…' : 'Loguję floodem…') : lt && lt.of ? `Loguję zapamiętaną trasą ${lt.n}/${lt.of}…` : 'Loguję…') : 'Zaloguj';
   const tiles = st
-    ? [['Bateria', `${battPct(st.mv)}% · ${nf(st.mv / 1000, 2)} V`], ['Działa', uptime(st.uptime)], ['Szum', String(st.noise).replace('-', '−')],
+    ? [['Bateria', `${rptBattPct(pk, st.mv)}% · ${nf(st.mv / 1000, 2)} V`], ['Działa', uptime(st.uptime)], ['Szum', String(st.noise).replace('-', '−')],
       ['Odebrane', st.recv.toLocaleString('pl-PL')], ['Wysłane', st.sent.toLocaleString('pl-PL')], ['Kolejka', String(st.queue)],
       ['Ostatni SNR', nf(st.snr, 1)], ['Eter (nad.)', uptime(st.air)], ['Błędy', String(st.errors)],
       ...(s.admin ? [['Zegar', s.clock && s.clock.sec ? rptTime(s.clock.sec) : '…'], ['Firmware', isVer(s.ver) ? verShort(s.ver) : '…']] : [])]
     : [['Status', s.loggedIn ? (busy === 'status' ? 'pobieram…' : '—') : 'zaloguj się']];
-  $('rpTiles').innerHTML = tiles.map(([k, v]) => `<div class="det"><span>${k}</span><b>${esc(v)}</b></div>`).join('') + (s.statusAt ? `<div class="det"><span>Odczyt</span><b>${hhmm(s.statusAt)}</b></div>` : '');
+  $('rpTiles').innerHTML = tiles.map(([k, v]) => (k === 'Bateria' ? `<button class="det click" data-rbat><span>${k}</span><b${rptLow(pk, st.mv) ? ' style="color:var(--mid)"' : ''}>${esc(v)}</b></button>` : `<div class="det"><span>${k}</span><b>${esc(v)}</b></div>`)).join('') + (s.statusAt ? `<div class="det"><span>Odczyt</span><b>${hhmm(s.statusAt)}</b></div>` : '');
   const acts = testFeatures() ? [...ACTS.slice(0, -1), ['fw', 'Aktualizuj firmware'], ACTS[ACTS.length - 1]] : ACTS;
   $('rpActs').innerHTML = acts.map(([k, l]) => `<button class="btn${k === 'reboot' ? ' warnbtn' : ''}" data-ra="${k}" ${(!s.loggedIn && k !== 'path') || ((k === 'clock' || k === 'set' || k === 'fw') && !s.admin) || busy || !R.connected ? 'disabled' : ''}>${busy === k ? 'Czekam…' : l}</button>`).join('');
   renderNb(pk, s, { admin: s.admin, busy });
@@ -333,6 +334,33 @@ async function statusExtra(key) {
   if (!isVer(s.ver)) { const v = String((await cliAsk(key, 'ver')) || '').replace(/^\s*>\s*/, '').trim(); if (isVer(v)) s.ver = v; }
   if (key === pk) renderRepeater();
 }
+/* ---------- bateria repeatera: typ ogniwa i próg alarmu ---------- */
+let sheetApi = { open: () => {}, close: () => {} };
+const volt = (mv) => nf(mv / 1000, 2);
+function renderRptBatt() {
+  const cal = rptCal(pk), st = sess(pk).status, c = contact(pk);
+  $('rbSub').textContent = `${c ? c.name : 'repeater'} · ${nodeCode(pk, bytes())}`;
+  $('rbTiles').innerHTML = `<div class="det"><span>Napięcie</span><b>${st ? volt(st.mv) + ' V' : '—'}</b></div><div class="det"><span>Poziom</span><b style="color:${st && rptLow(pk, st.mv) ? 'var(--mid)' : 'var(--good)'}">${st ? rptBattPct(pk, st.mv) + '%' : '—'}</b></div>`;
+  $('rbTypes').innerHTML = RPT_CURVES.map((k) => `<button class="srow bk-opt" data-rbc="${k}" role="radio" aria-checked="${cal.curve === k}"><span class="bk-dot"></span><span class="sn"><b>${CURVES[k].name}</b><small>${CURVES[k].desc}</small></span></button>`).join('');
+  if (document.activeElement !== $('rbAlarm')) $('rbAlarm').value = volt(cal.alarm) + ' V';
+}
+function saveRptAlarm() {
+  const v = parseFloat($('rbAlarm').value.replace(',', '.')), cal = rptCal(pk);
+  if (!(v >= 2 && v <= 5)) { toast('Próg alarmu: od 2,00 do 5,00 V'); return false; }
+  setRptCal(pk, { curve: cal.curve, alarm: Math.round(v * 1000) });
+  return true;
+}
+$('rpTiles').addEventListener('click', (e) => { if (e.target.closest('[data-rbat]')) { rbBad = false; $('rbAlarm').blur(); renderRptBatt(); sheetApi.open('sheetRptBatt'); } });
+$('rbTypes').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-rbc]'); if (!b) return;
+  const cal = rptCal(pk), k = b.dataset.rbc;
+  setRptCal(pk, { curve: k, alarm: cal.alarm === rptAlarmDef(cal.curve) ? rptAlarmDef(k) : cal.alarm }); // próg domyślny idzie za typem ogniwa, własny zostaje
+  rbBad = false; $('rbAlarm').blur(); renderRptBatt(); rpt.emit('change', pk);
+});
+$('rbAlarm').addEventListener('focus', () => { $('rbAlarm').value = $('rbAlarm').value.replace(/\s*V$/, ''); $('rbAlarm').select(); });
+let rbBad = false;
+$('rbAlarm').addEventListener('change', () => { rbBad = !saveRptAlarm(); if (rbBad) return; $('rbAlarm').blur(); renderRptBatt(); rpt.emit('change', pk); });
+$('rbDone').addEventListener('click', () => { if (rbBad && !saveRptAlarm()) return; rbBad = false; sheetApi.close(); rpt.emit('change', pk); });
 $('rpActs').addEventListener('click', (e) => { const b = e.target.closest('[data-ra]'); if (b && !b.disabled) act(b.dataset.ra); });
 
 async function sendCmd(text) {

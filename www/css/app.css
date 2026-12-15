@@ -1066,8 +1066,14 @@ html[data-wall="photo"] .ktile, html[data-wall="tapeta"] .ktile, html[data-wall=
 .node-btn .chev { color: var(--muted); font-size: 20px; margin-left: -4px; }
 
 /* kopia konfiguracji: klucz prywatny */
-.bk-opt { margin: 0 -14px; } .bk-opt .r { border-top: 1px solid var(--line); border-bottom: 0; }
+.bk-keyrow { margin: 0 -14px; } .bk-keyrow .r { border-top: 1px solid var(--line); border-bottom: 0; }
 .bk-btns { display: grid; grid-template-columns: 1fr 1.4fr; gap: 10px; margin-top: 12px; }
 #sheetBkKey .banner { margin: 12px 0 0; }
 /* sąsiedzi: zakończenie wykrywania przed czasem */
 .nb-disc .nb-end { margin: 10px 0 0 24px; width: calc(100% - 24px); min-height: 40px; }
+
+/* bateria repeatera: typ ogniwa i próg alarmu */
+#rpTiles .det.click { cursor: pointer; border: 0; text-align: left; color: var(--text); font: inherit; }
+#sheetRptBatt .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0 0 12px; }
+.rb-alarm { display: flex; align-items: center; gap: 10px; padding: 10px 14px; margin: 12px 0; }
+.rb-alarm span { flex: 1; font-weight: 600; } .rb-alarm input { width: 92px; height: 38px; margin: 0; text-align: center; font-family: var(--mono); }

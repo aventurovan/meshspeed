@@ -41,7 +41,7 @@ import { myBattPct, curveName } from './battcal.js';
 import { initBattCal, kalbatEnter } from './ui-battcal.js';
 import { initWifiUi, renderPairWifi, renderUstWifi, wifiShort } from './ui-wifi.js';
 
-export const VERSION = '0.58.0';
+export const VERSION = '0.59.0';
 
 /* ---------- ikony (jedna ścieżka SVG każda) ---------- */
 const I = {

@@ -1,0 +1,48 @@
+# Bateria repeatera: typ ogniwa (MeshCore / Li-ion / LiFePO4) i próg alarmu niskiej baterii — osobno dla każdego repeatera
+import subprocess, time, sys, json
+import os; os.makedirs('/tmp/ms-shots', exist_ok=True)
+from playwright.sync_api import sync_playwright
+srv = subprocess.Popen([sys.executable, '-m', 'http.server', '8835', '-d', 'www'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1)
+bad = []; err = []
+def ok(n, c, x=''):
+    print(('OK  ' if c else 'ZLE ') + n, x)
+    if not c: bad.append(n)
+try:
+    with sync_playwright() as p:
+        br = p.chromium.launch(); ctx = br.new_context(viewport={'width': 390, 'height': 844})
+        ctx.add_init_script(path='tests/mock-ble.js'); ctx.add_init_script('window.__rptMv = 3310'); ctx.route('**/tile.openstreetmap.org/**', lambda r: r.abort())
+        pg = ctx.new_page(); pg.on('pageerror', lambda e: err.append(str(e))); pg.on('dialog', lambda d: d.accept())
+        pg.goto('http://localhost:8835/index.html'); pg.wait_for_selector('.dev'); pg.click('#devList .dev >> nth=0'); pg.wait_for_timeout(5000)
+        pg.click('#tabs [data-go=narzedzia]'); pg.click('[data-tool=repeatery]'); pg.wait_for_timeout(500)
+        pg.fill('#rlSearch', 'Skrzy'); pg.click('#rlAdd [data-rp] >> nth=0'); pg.wait_for_timeout(300)
+        pg.fill('#rpPass', 'admin'); pg.click('#rpLoginBtn'); pg.wait_for_timeout(2500)
+        pg.click('[data-ra=status]'); pg.wait_for_selector('[data-rbat]', timeout=15000)
+        t = pg.inner_text('[data-rbat]')
+        ok('domyślnie MeshCore: 3,31 V = 25%, poniżej 3,60 V', '25%' in t and '3,31 V' in t, t.replace('\n', ' '))
+        pg.click('[data-rbat]'); pg.wait_for_selector('#sheetRptBatt:not([hidden])')
+        ok('arkusz: 3 typy ogniwa, MeshCore wybrany, próg 3,60 V', pg.locator('#rbTypes [data-rbc]').count() == 3 and pg.get_attribute('[data-rbc=meshcore]', 'aria-checked') == 'true' and pg.input_value('#rbAlarm') == '3,60 V', pg.input_value('#rbAlarm'))
+        pg.click('[data-rbc=lifepo4]'); pg.wait_for_timeout(300)
+        ok('LiFePO4: 3,31 V = 74%, próg sam zmienia się na 3,10 V', '74%' in pg.inner_text('#rbTiles') and pg.input_value('#rbAlarm') == '3,10 V', pg.inner_text('#rbTiles').replace('\n', ' ') + ' · ' + pg.input_value('#rbAlarm'))
+        pg.screenshot(path='/tmp/ms-shots/rb1.png')
+        pg.click('#rbDone'); pg.wait_for_timeout(400)
+        ok('kafelek po zmianie: 74%', '74%' in pg.inner_text('[data-rbat]') and pg.is_hidden('#sheetRptBatt'))
+        ok('lista repeaterów z nowym procentem', (pg.click('#scr-repeater [data-go=back]'), pg.wait_for_timeout(400), '74%' in pg.inner_text('#rlList'))[-1], pg.inner_text('#rlList')[:80].replace('\n', ' '))
+        pg.click('#tabs [data-go=pulpit]'); pg.wait_for_timeout(600)
+        dash = pg.inner_text('#scr-pulpit')
+        ok('pulpit: bez alarmu niskiej baterii przy LiFePO4 3,31 V', 'niska bateria' not in dash)
+        # własny próg powyżej napięcia → alarm
+        pg.click('#tabs [data-go=narzedzia]'); pg.click('[data-tool=repeatery]'); pg.wait_for_timeout(300); pg.click('#rlList [data-rp] >> nth=0'); pg.wait_for_selector('[data-rbat]')
+        pg.click('[data-rbat]'); pg.wait_for_selector('#sheetRptBatt:not([hidden])')
+        pg.click('#rbAlarm'); pg.fill('#rbAlarm', '3,4'); pg.click('#rbDone'); pg.wait_for_timeout(400)
+        st = pg.evaluate("JSON.parse(localStorage.getItem('ms.rptBatt'))")
+        ok('własny próg zapisany dla tego repeatera', len(st) == 1 and list(st.values())[0] == {'curve': 'lifepo4', 'alarm': 3400}, json.dumps(st)[:120])
+        pg.click('[data-rbat]'); pg.wait_for_selector('#sheetRptBatt:not([hidden])'); pg.click('[data-rbc=liion]'); pg.wait_for_timeout(300)
+        ok('własny próg zostaje przy zmianie typu', pg.input_value('#rbAlarm') == '3,40 V', pg.input_value('#rbAlarm'))
+        pg.click('#rbAlarm'); pg.fill('#rbAlarm', '9'); pg.click('#rbDone'); pg.wait_for_timeout(300)
+        ok('zły próg odrzucony', pg.is_visible('#sheetRptBatt') and 'Próg alarmu' in pg.inner_text('#toast'))
+        pg.fill('#rbAlarm', '3,4'); pg.click('#rbDone'); pg.wait_for_timeout(300)
+        other = pg.evaluate("import('./js/battcal.js').then(m => [m.rptCal('ff'.repeat(32)).curve, m.rptCal('ff'.repeat(32)).alarm, m.rptBattPct('ff'.repeat(32), 3310)])")
+        ok('inny repeater: dalej MeshCore i 3,60 V', other == ['meshcore', 3600, 25], str(other))
+        print('BŁĘDY JS:', err)
+        if bad or err: print('ZLE razem:', bad)
+finally: srv.kill()
