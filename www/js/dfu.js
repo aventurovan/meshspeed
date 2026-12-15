@@ -40,6 +40,7 @@ export async function loadManifest() {
 }
 
 async function sha256Hex(buf) {
+  if (!crypto.subtle) throw new Error('nie da się sprawdzić sumy SHA-256 pliku (strona musi działać przez https)'); // bez sprawdzenia nie wgrywamy
   const h = await crypto.subtle.digest('SHA-256', buf);
   return [...new Uint8Array(h)].map((x) => x.toString(16).padStart(2, '0')).join('');
 }
@@ -70,7 +71,7 @@ export async function fetchFirmware(fw) {
   const r = await fetch(FLASHER + fw.zip, { cache: 'no-store' });
   if (!r.ok) throw new Error('nie udało się pobrać firmware (HTTP ' + r.status + ')');
   const buf = await r.arrayBuffer();
-  if (fw.zip_sha256 && crypto.subtle && (await sha256Hex(buf)) !== fw.zip_sha256) throw new Error('pobrany plik jest uszkodzony (zła suma SHA-256)');
+  if (fw.zip_sha256 && (await sha256Hex(buf)) !== fw.zip_sha256) throw new Error('pobrany plik jest uszkodzony (zła suma SHA-256)');
   const u8 = new Uint8Array(buf), names = zipNames(u8);
   if (!names.length) throw new Error('to nie jest paczka .zip');
   if (!names.includes('manifest.json') || !names.some((n) => n.endsWith('.dat'))) throw new Error('to nie jest paczka DFU nRF52');
@@ -125,7 +126,7 @@ export async function fetchBootloader(b) {
   if (!r.ok) throw new Error('nie udało się pobrać bootloadera (HTTP ' + r.status + ')');
   const buf = await r.arrayBuffer();
   if (!b.zip_sha256) throw new Error('lista OTAFIX nie podaje sumy kontrolnej — przerwano');
-  if (crypto.subtle && (await sha256Hex(buf)) !== b.zip_sha256) throw new Error('plik bootloadera jest uszkodzony (zła suma SHA-256)');
+  if ((await sha256Hex(buf)) !== b.zip_sha256) throw new Error('plik bootloadera jest uszkodzony (zła suma SHA-256)');
   const u8 = new Uint8Array(buf), names = zipNames(u8);
   if (!names.includes('manifest.json') || !names.some((n) => n.endsWith('.dat'))) throw new Error('to nie jest paczka DFU nRF52');
   return { size: u8.length, b64: toB64(u8), buf };

@@ -86,5 +86,5 @@ public class MeshTcpPlugin extends Plugin {
         call.resolve();
     }
 
-    @Override protected void handleOnDestroy() { gen++; closeQuiet(sock); }
+    @Override protected void handleOnDestroy() { gen++; closeQuiet(sock); io.shutdown(); }
 }

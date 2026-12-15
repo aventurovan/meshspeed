@@ -1,8 +1,9 @@
 # Etap 3 (0.32): region, konsola radia, kopia konfiguracji, wykrywanie drugiej aplikacji, telemetria samoczynna
 import subprocess, time, sys, json
+import os; os.makedirs('/tmp/ms-shots', exist_ok=True)  # katalog na zrzuty ekranu z testu
 from playwright.sync_api import sync_playwright
 srv = subprocess.Popen([sys.executable, '-m', 'http.server', '8801', '-d', 'www'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1)
-S = '/tmp/claude-0/-home-claude/0d2ac63f-18f2-5dd7-b3b7-6525ceda78e7/scratchpad/'; bad = []
+S = '/tmp/ms-shots/'; bad = []
 def ok(n, c, x=''):
     print(('OK  ' if c else 'ZLE ') + n, x)
     if not c: bad.append(n)

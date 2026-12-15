@@ -1,5 +1,6 @@
 # Pulpit: kafelki (Radio i dzień, Bateria, Połączenie, Radio, GPS, Węzły, Czaty, Akcje) — katalog, rozmiar ½, treść, nawigacja
 import subprocess, time, sys, re
+import os; os.makedirs('/tmp/ms-shots', exist_ok=True)  # katalog na zrzuty ekranu z testu
 from playwright.sync_api import sync_playwright
 PORT = 8845
 srv = subprocess.Popen([sys.executable, '-m', 'http.server', str(PORT), '-d', 'www'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -35,7 +36,7 @@ try:
         ok('kafelki ½ obok siebie', pg.locator('#dash > [data-w=kbat]').bounding_box()['y'] == pg.locator('#dash > [data-w=kpol]').bounding_box()['y'])
         pg.click('#dash > [data-w=kbat] .ktile'); pg.wait_for_timeout(300); ok('Bateria → ekran baterii', pg.is_visible('#scr-bateria')); pg.click('#scr-bateria [data-go=back]'); pg.wait_for_timeout(300)
         pg.click('#dash > [data-w=kakcje] [data-kact=advert]'); pg.wait_for_timeout(300); ok('Advert → arkusz advertu', pg.is_visible('#sheetAdvert'))
-        pg.click('#advZero'); pg.wait_for_timeout(1500); pg.screenshot(path='/tmp/claude-0/-home-claude/0d2ac63f-18f2-5dd7-b3b7-6525ceda78e7/scratchpad/kakcje.png')
+        pg.click('#advZero'); pg.wait_for_timeout(1500); pg.screenshot(path='/tmp/ms-shots/kakcje.png')
         ok('Advert po wysłaniu: „przed chwilą”', 'Advert | przed chwilą' in T('kakcje'), T('kakcje')[:60])
         b.close()
 finally:

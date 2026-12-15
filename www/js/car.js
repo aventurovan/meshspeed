@@ -174,7 +174,7 @@ if (Car) {
   chat.on('msg', (m) => {
     const id = m.conv + '|' + m.ts + '|' + m.from;
     if (m.mine || seen.has(id) || Date.now() - m.ts > 60000) return;
-    seen.add(id); if (seen.size > 300) seen.clear();
+    seen.add(id); if (seen.size > 300) seen.delete(seen.values().next().value); // wyrzucamy najstarszy wpis, nie wszystkie — inaczej to samo powiadomienie mogło przyjść drugi raz
     notifyFor(m);
   });
   chat.on('convs', () => { const k = openConvKey(); if (k) Car.clearConversation({ conv: k }).catch(() => {}); });

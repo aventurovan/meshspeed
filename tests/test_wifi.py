@@ -1,8 +1,9 @@
 # WiFi: ustawienia WiFi radia przez Bluetooth (polecenia tekstowe) i połączenie z radiem przez TCP (atrapa wtyczki MeshTcp)
 import subprocess, time, sys
+import os; os.makedirs('/tmp/ms-shots', exist_ok=True)  # katalog na zrzuty ekranu z testu
 from playwright.sync_api import sync_playwright
 srv = subprocess.Popen([sys.executable, '-m', 'http.server', '8783', '-d', 'www'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1)
-err = []; S = '/tmp/claude-0/-home-claude/0d2ac63f-18f2-5dd7-b3b7-6525ceda78e7/scratchpad/'
+err = []; S = '/tmp/ms-shots/'
 try:
     with sync_playwright() as p:
         b = p.chromium.launch(); ctx = b.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2); ctx.add_init_script(path='tests/mock-ble.js')

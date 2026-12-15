@@ -293,7 +293,7 @@ function openRep(id) {
   sel.cell = null; sel.rep = id;
   showCard(`<div class="mc-h"><span><b>${esc(repName(id))}</b><small>${short(id)}${s.last ? ' · słyszany ' + ago(s.last) : ' · brak pomiarów w wybranym okresie'}</small></span><button class="mc-x" data-mc-x aria-label="Zamknij kartę">✕</button></div>`
     + stat3([['Pingi', s.n.toLocaleString('pl-PL')], ['Maks. zasięg', s.far ? fmtDist(s.far.d) : '—'], ['Praktyczny', s.practical ? fmtDist(s.practical) : '—']])
-    + `<div class="card rows flat mc-rows">${irow(`data-mc-only="${id}" data-on="${only}"`, 'pin', only ? 'Pokaż wszystkie repeatery' : 'Pokaż tylko ten repeater', only ? 'wróć do wszystkich pomiarów' : 'kratki i obrys zasięgu')}`
+    + `<div class="card rows flat mc-rows">${irow(`data-mc-only="${esc(id)}" data-on="${esc(only)}"`, 'pin', only ? 'Pokaż wszystkie repeatery' : 'Pokaż tylko ten repeater', only ? 'wróć do wszystkich pomiarów' : 'kratki i obrys zasięgu')}`
     + irow(`data-mc-los="${id}"${rp ? '' : ' disabled'}`, 'los', 'Profil LOS do repeatera', rp ? 'z mojej pozycji' : 'pozycja repeatera nieznana')
     + irow(`data-mc-rstat="${id}"${s.n ? '' : ' disabled'}`, 'chart', 'Statystyki RPT', s.n ? 'zasięg, bilans łącza, aktywność, sąsiedzi' : 'brak pomiarów w wybranym okresie')
     + irow(`data-mc-far="${id}"${s.far ? '' : ' disabled'}`, 'far', 'Pokaż najdalszy punkt') + '</div>'

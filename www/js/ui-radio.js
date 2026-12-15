@@ -60,7 +60,9 @@ $('rdParams').addEventListener('change', () => { readForm(); draw(); });
 function askMissionary() {
   return new Promise((res) => {
     $('sheetBg').hidden = false; $('sheetSf8').hidden = false;
-    const done = (v) => { $('sheetBg').hidden = true; $('sheetSf8').hidden = true; $('sf8Yes').onclick = $('sf8No').onclick = null; res(v); };
+    const bg = () => done(null); // dotknięcie tła = anulowanie zapisu
+    const done = (v) => { $('sheetBg').hidden = true; $('sheetSf8').hidden = true; $('sf8Yes').onclick = $('sf8No').onclick = null; $('sheetBg').removeEventListener('click', bg); res(v); };
+    $('sheetBg').addEventListener('click', bg);
     $('sf8Yes').onclick = () => done(true); $('sf8No').onclick = () => done(false);
   });
 }
@@ -72,6 +74,7 @@ $('rdSave').addEventListener('click', async () => {
   if (!(form.freqKhz >= 150000 && form.freqKhz <= 2500000)) return toast('Nieprawidłowa częstotliwość');
   if (R.self.sf === 6 && form.sf === 8) {
     const missionary = await askMissionary();
+    if (missionary === null) return;
     if (missionary) { form.sf = 6; draw(); toast('Misjonarz SF8 zostaje na SF6 — SF bez zmian'); }
   }
   const rx = tuning && $('rdRx') ? num('rdRx') : null, af = tuning && $('rdAf') ? num('rdAf') : null;

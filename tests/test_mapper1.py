@@ -1,6 +1,7 @@
 # Mapper etap 1: rdzeń mapowania jak w Mapperze SF6 — profil pomiaru, maks. błąd GPS, CAR RPT, auto-pauza i wznowienie,
 # dziennik z powodami pominięcia, dźwięk, ponowne logowanie po 401
 import subprocess, time, sys, json
+import os; os.makedirs('/tmp/ms-shots', exist_ok=True)  # katalog na zrzuty ekranu z testu
 from playwright.sync_api import sync_playwright
 srv = subprocess.Popen([sys.executable, '-m', 'http.server', '8803', '-d', 'www'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 time.sleep(1); errors = []; submits = []; logins = []; bad = []; fail401 = [False]
@@ -61,16 +62,16 @@ try:
         c0 = pg.evaluate("window.__mapCenterY = (() => { const m = document.querySelector('#mapMap .leaflet-me-pane path, #mapMap .leaflet-me-pane canvas'); return m ? m.getBoundingClientRect().top : 0; })()")
         pg.click('#mpLive .lv-sub'); pg.clock.run_for(600); pg.wait_for_timeout(300)
         ok('LIVE rozwinięte: lista pingów', pg.get_attribute('#mpLive', 'data-state') == 'open' and pg.locator('#mpLive .lv-g').count() >= 2, f"{pg.locator('#mpLive .lv-g').count()} pingów")
-        pg.screenshot(path='/tmp/claude-0/-home-claude/0d2ac63f-18f2-5dd7-b3b7-6525ceda78e7/scratchpad/m2.png')
+        pg.screenshot(path='/tmp/ms-shots/m2.png')
         pg.click('#mpLiveX'); pg.wait_for_timeout(200); ok('LIVE wyłączone: zostaje przycisk, pasek pokazuje ostatnie odczyty', not pg.is_visible('#mpLive') and pg.is_visible('#mpLiveBtn') and pg.is_visible('#mpLast'))
         pg.click('#mpLiveBtn'); pg.wait_for_timeout(200); ok('przycisk LIVE przywraca belkę', pg.is_visible('#mpLive') and pg.get_attribute('#mpLive', 'data-state') == 'min')
-        pg.screenshot(path='/tmp/claude-0/-home-claude/0d2ac63f-18f2-5dd7-b3b7-6525ceda78e7/scratchpad/m3.png')
+        pg.screenshot(path='/tmp/ms-shots/m3.png')
         pg.click('#mpSeg [data-mv=log]'); pg.wait_for_timeout(300); n_all = pg.locator('#mlOut .ml-row').count(); pg.click('#mlChips [data-lf=err]'); pg.wait_for_timeout(100)
         ok('widok Log z dziennikiem i filtrem Błędy', n_all > 10 and 0 < pg.locator('#mlOut .ml-row').count() < n_all and 'Pominięto' in pg.inner_text('#mlOut'), f'{n_all} wierszy')
-        pg.screenshot(path='/tmp/claude-0/-home-claude/0d2ac63f-18f2-5dd7-b3b7-6525ceda78e7/scratchpad/m1.png')
+        pg.screenshot(path='/tmp/ms-shots/m1.png')
         pg.click('#mpSeg [data-mv=stat]'); pg.wait_for_timeout(200); ok('Statystyki: baza pomiarów i bieżąca sesja', 'BAZA POMIARÓW' in pg.inner_text('#mpvStat') and 'TA SESJA' in pg.inner_text('#mpvStat'))
         pg.click('#scr-mapper [data-go=ustmapper]'); pg.click('#umChips [data-um=konto]'); pg.wait_for_timeout(200); ok('Ustawienia → Konto', 'zalogowano' in pg.inner_text('#umAcct'), pg.inner_text('#umAcct').replace('\n', ' ')[:80])
-        pg.screenshot(path='/tmp/claude-0/-home-claude/0d2ac63f-18f2-5dd7-b3b7-6525ceda78e7/scratchpad/m4.png')
+        pg.screenshot(path='/tmp/ms-shots/m4.png')
         print('BŁĘDY JS:', errors)
         if bad or errors: print('ZLE razem:', bad)
         b.close()

@@ -1,8 +1,9 @@
 # Etap 2 (0.26): archiwum, próby wysyłki i Anuluj, telemetria kontaktu z pamięci, Znajdź trasę, Obserwator, wygląd glass
 import subprocess, time, sys
+import os; os.makedirs('/tmp/ms-shots', exist_ok=True)  # katalog na zrzuty ekranu z testu
 from playwright.sync_api import sync_playwright
 srv = subprocess.Popen([sys.executable, '-m', 'http.server', '8793', '-d', 'www'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1)
-err = []; bad = []; S = '/tmp/claude-0/-home-claude/0d2ac63f-18f2-5dd7-b3b7-6525ceda78e7/scratchpad/'
+err = []; bad = []; S = '/tmp/ms-shots/'
 PUB = 'ch:8b3387e9c5cdea6ac9e5edbaa115cd72'
 def ok(name, cond, extra=''):
     print(('OK  ' if cond else 'ZLE ') + name, extra)

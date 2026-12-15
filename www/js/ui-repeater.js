@@ -17,7 +17,7 @@ const bytes = () => (R.dev && R.dev.pathBytes) || 2;
 const contact = (pk) => R.contacts.get(pk);
 const snrCol = (s) => (s >= 5 ? 'var(--good)' : s >= 0 ? 'var(--mid)' : 'var(--bad)');
 const hhmm = (ts) => new Date(ts).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' });
-const pathTxt = (c) => (!c ? '' : pathCfg(c.pubKey).direct ? 'trasa: bezpośrednio' : fixedPath(c.pubKey) ? 'stała trasa: ' + fixedPath(c.pubKey).join(' → ') : c.outPathLen < 0 ? 'trasa: flood' : c.outPathLen === 0 ? 'bezpośrednio' : `${c.outPathLen & 63} ${plural(c.outPathLen & 63, 'hop', 'hopy', 'hopów')}`);
+const pathTxt = (c) => (!c ? '' : pathCfg(c.pubKey).direct ? 'trasa: bezpośrednio' : fixedPath(c.pubKey) ? 'stała trasa: ' + fixedPath(c.pubKey).join(' → ') : c.outPathLen < 0 ? 'trasa: flood' : (c.outPathLen & 63) === 0 ? 'bezpośrednio' : `${c.outPathLen & 63} ${plural(c.outPathLen & 63, 'hop', 'hopy', 'hopów')}`);
 
 /* ---------- lista ---------- */
 export function renderRepeatery() {

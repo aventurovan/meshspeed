@@ -7,6 +7,7 @@ import { R, applyRadio, addContactManual, setFavourite, exportKey, importKey, re
 import { ble, connect, disconnect } from './ble.js';
 import { addChannels, loadChannels, C } from './chat.js';
 import { $, esc, nf, plural, store, logHtml, logAfter } from './util.js';
+import { getSecret, setSecret, removeSecret } from './secrets.js';
 import { boardInfo, dfuAvailable, loadManifest, fetchFirmware, startDfu, abortDfu, endDfu, keepAwake, PRN_NAMES, prnIdx, prnNow, setPrnIdx, speedHtml, stallGuard, bondError, bondHelp } from './dfu.js';
 import { buildBackup, exportBackup } from './ui-radiomore.js';
 
@@ -69,7 +70,8 @@ async function run() {
     bk.pubKey = R.self ? R.self.pubKey : '';
     try { bk.key = await exportKey(); } catch { bk.key = null; }
     bk.ver = verTxt();
-    F.bk = bk; store.set('fwRadioBackup', bk);
+    F.bk = bk; store.set('fwRadioBackup', { ...bk, key: null, hasKey: !!bk.key }); // klucz prywatny tylko w bezpiecznym magazynie telefonu
+    if (bk.key) await setSecret('fwRadioKey', bk.key); else await removeSecret('fwRadioKey');
     setStep('backup', 'ok', `${bk.channels.length} ${plural(bk.channels.length, 'kanał', 'kanały', 'kanałów')} · ${bk.contacts.length} ${plural(bk.contacts.length, 'kontakt', 'kontakty', 'kontaktów')} · ${bk.key ? 'klucz' : 'klucz: eksport wyłączony w firmware'}`);
     log(`kopia: ${bk.name}, ${bk.channels.length} kanałów, ${bk.contacts.length} kontaktów, klucz: ${bk.key ? 'tak' : 'nie'}`);
 
@@ -168,6 +170,7 @@ async function fill() {
   res.push(['Kontakty', missCt.length ? `uzupełniono ${missCt.length}` : 'bez zmian']);
   // klucz prywatny — tylko gdy tożsamość się zmieniła
   if (bk.pubKey && R.self && R.self.pubKey !== bk.pubKey) {
+    if (!bk.key && bk.hasKey) bk.key = await getSecret('fwRadioKey');
     if (bk.key) {
       await importKey(bk.key);
       log('przywrócono klucz prywatny — restart radia');
@@ -179,7 +182,7 @@ async function fill() {
     } else res.push(['Klucz prywatny', 'zmienił się, a kopia nie ma klucza']);
   } else res.push(['Klucz prywatny', 'bez zmian']);
   F.res = res;
-  store.set('fwRadioBackup', { ...bk, key: null }); // klucz prywatny nie zostaje w telefonie po udanym przywróceniu
+  store.set('fwRadioBackup', { ...bk, key: null, hasKey: false }); await removeSecret('fwRadioKey'); // klucz prywatny nie zostaje w telefonie po udanym przywróceniu
   setStep('fill', 'ok', res.filter((x) => x[1] !== 'bez zmian').map((x) => `${x[0]}: ${x[1]}`).join(' · ') || 'wszystko bez zmian');
   keepAwake(false);
   F.phase = 'done'; render();
@@ -269,3 +272,6 @@ document.addEventListener('click', async (e) => {
   }
 });
 radio.on('change', () => { if (F && current() === 'fwradio' && F.phase !== 'running') render(); });
+
+/* starsze wersje trzymały klucz prywatny w zwykłej pamięci aplikacji — przenosimy go do bezpiecznego magazynu */
+(async () => { const b = store.get('fwRadioBackup', null); if (b && b.key) { try { await setSecret('fwRadioKey', b.key); store.set('fwRadioBackup', { ...b, key: null, hasKey: true }); } catch { /* następnym razem */ } } })();

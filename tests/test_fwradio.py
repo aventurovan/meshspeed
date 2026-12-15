@@ -1,8 +1,9 @@
 # Firmware radia: aktualizacja companiona nRF52 przez Bluetooth z kopią i uzupełnieniem brakujących danych (atrapa radia + atrapa DFU)
 import subprocess, time, sys, json, hashlib, io, zipfile
+import os; os.makedirs('/tmp/ms-shots', exist_ok=True)  # katalog na zrzuty ekranu z testu
 from playwright.sync_api import sync_playwright
 srv = subprocess.Popen([sys.executable, '-m', 'http.server', '8773', '-d', 'www'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1)
-S = '/tmp/claude-0/-home-claude/0d2ac63f-18f2-5dd7-b3b7-6525ceda78e7/scratchpad/'; bad = []; errors = []
+S = '/tmp/ms-shots/'; bad = []; errors = []
 def ok(n, c, x=''):
     print(('OK  ' if c else 'ZLE ') + n, x)
     if not c: bad.append(n)
@@ -47,7 +48,8 @@ try:
         pg.wait_for_selector('#frRetry', timeout=20000)
         t = pg.inner_text('#frBody').replace('\n', ' | ')
         bk = pg.evaluate("JSON.parse(localStorage.getItem('ms.fwRadioBackup'))")
-        ok('kopia zapisana przed wysyłką (z kluczem prywatnym)', bk and len(bk['key'] or '') == 128 and len(bk['contacts']) >= 190 and len(bk['channels']) == 2 and bk['name'] == 'Pawlo_Bielsko', (bk or {}).get('name'))
+        key = pg.evaluate("localStorage.getItem('ms.sec.fwRadioKey')")  # w przeglądarce bezpieczny magazyn to pamięć strony; w aplikacji Keychain / Keystore
+        ok('kopia zapisana przed wysyłką; klucz prywatny osobno, w bezpiecznym magazynie', bk and bk['key'] is None and bk.get('hasKey') and len(key or '') == 128 and len(bk['contacts']) >= 190 and len(bk['channels']) == 2 and bk['name'] == 'Pawlo_Bielsko', (bk or {}).get('name'))
         ok('błąd wysyłania: komunikat i „Spróbuj ponownie”', 'Nie udało się' in t and 'rozłączone' in t, t[:300])
         ok('DFU z keepBond (parowanie przechodzi do bootloadera)', pg.evaluate("window.__dfuCalls[0].keepBond") is True)
         pg.screenshot(path=S + 'fr2.png')

@@ -17,7 +17,7 @@ Działa z każdą siecią MeshCore — mapper włącza się tylko przy presecie 
 
 Potrzebne radio z firmware MeshCore **companion (Bluetooth)**, np. Heltec V3/V4, RAK4631, T-Echo, ThinkNode, XIAO.
 
-**Aktualna wersja: 0.56.0** · instrukcja z ekranami aplikacji: [meshcoresouth.pl/meshspeed-instrukcja.php](https://meshcoresouth.pl/meshspeed-instrukcja.php)
+**Aktualna wersja: 0.57.0** · instrukcja z ekranami aplikacji: [meshcoresouth.pl/meshspeed-instrukcja.php](https://meshcoresouth.pl/meshspeed-instrukcja.php)
 
 ## Co potrafi
 
@@ -151,6 +151,10 @@ Moderacja pomiarów i Planer zostają na stronie Mappera.
   z flashera meshcoresouth.pl (tylko w funkcjach testowych: aktualizacja repeatera, wgrywanie przez USB, OTAFIX) oraz — gdy włączysz mapper — wysyłkę pingów
   do bazy Mappera SF6 (kod węzła, pozycja, wynik pingu, profil pomiaru).
 - Hasła repeaterów są w bezpiecznym magazynie systemu (Keychain / Keystore).
+- Android: historia rozmów i ustawienia aplikacji wchodzą do kopii zapasowej telefonu (kopia Google, jeśli masz ją
+  włączoną) — dzięki temu wracają po zmianie telefonu. Hasła z bezpiecznego magazynu do kopii nie trafiają.
+- Linki `meshspeed://` z zewnątrz (strona WWW, inna aplikacja) mogą tylko otworzyć ekran; wysłanie advertu, start
+  mapowania i rozłączenie radia z linku wymagają potwierdzenia.
 - Kopia konfiguracji zapisana do pliku zawiera klucze kanałów — traktuj ją jak hasło.
 
 ## Historia zmian

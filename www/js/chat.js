@@ -261,6 +261,7 @@ radio.on('rx', (p) => {
   }
 });
 const pendingEcho = [];
+setInterval(() => { const now = Date.now(); for (let i = pendingEcho.length - 1; i >= 0; i--) if (now - pendingEcho[i].at > 60000) pendingEcho.splice(i, 1); }, 60000); // wiadomości bez echa nie zostają w pamięci
 /* kanały: każda kopia wiadomości (do 8) z własną trasą — „Wszystkie trasy” w menu wiadomości */
 const PATHS_MAX = 8;
 function addPath(e, p, now) {
@@ -273,7 +274,7 @@ function addPath(e, p, now) {
 function claimRx(match) {
   const now = Date.now();
   let best = null;
-  for (const e of rxSeen.values()) if (!e.msg && now - e.ts < 30000 && match(e) && (!best || e.ts > best.ts)) best = e;
+  for (const e of rxSeen.values()) if (!e.msg && now - e.ts < 30000 && match(e) && (!best || e.ts < best.ts)) best = e; // najstarszy nieprzypisany: radio oddaje wiadomości w kolejności odbioru
   return best;
 }
 
@@ -356,11 +357,13 @@ async function syncMessages() {
     for (let n = 0; n < 2000 && R.connected; n++) {
       const b = await ask(Uint8Array.of(10), [RESP.CONTACT_MSG_V3, RESP.CHANNEL_MSG_V3, RESP.NO_MORE_MESSAGES, RESP.ERR, 7, 8, 27], 6000);
       // zapis jednej wiadomości nie może zatrzymać całego pobierania (najwyżej 8 s, potem następna)
-      const handle = (f) => Promise.race([f(b).catch((e) => ble.emit('log', 'wiadomości: błąd zapisu — ' + (e && e.message))), new Promise((r) => setTimeout(() => { ble.emit('log', 'wiadomości: zapis trwa za długo, pobieram dalej'); r(); }, 8000))]);
+      const handle = (f) => { let t; return Promise.race([f(b).catch((e) => ble.emit('log', 'wiadomości: błąd zapisu — ' + (e && e.message))), new Promise((r) => { t = setTimeout(() => { ble.emit('log', 'wiadomości: zapis trwa za długo, pobieram dalej'); r(); }, 8000); })]).finally(() => clearTimeout(t)); };
       if (b[0] === RESP.CHANNEL_MSG_V3) { await handle(onChannelMsg); got++; }
       else if (b[0] === RESP.CONTACT_MSG_V3) { await handle(onContactMsg); got++; }
       else if (b[0] === 27) continue; // dane binarne z kanału (nie wiadomość tekstowa) — pomijamy
-      else { ok = true; backlog = false; break; }
+      else if (b[0] === 7 || b[0] === 8) { ble.emit('log', 'wiadomości: radio oddało wiadomość w starym formacie — pomijam'); continue; }
+      else if (b[0] === RESP.ERR) throw new Error('radio zgłosiło błąd przy oddawaniu wiadomości'); // to nie koniec kolejki — ponawiamy
+      else { ok = true; backlog = false; break; } // NO_MORE_MESSAGES
     }
     syncFails = 0;
     if (got) ble.emit('log', `pobrano z radia ${got} ${got === 1 ? 'wiadomość' : got < 5 ? 'wiadomości' : 'wiadomości'}`);

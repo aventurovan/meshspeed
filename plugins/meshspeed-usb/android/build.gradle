@@ -19,7 +19,7 @@ android {
     }
 }
 
-repositories { google(); mavenCentral(); maven { url 'https://jitpack.io' } }
+repositories { google(); mavenCentral(); maven { url 'https://jitpack.io'; content { includeGroup 'com.github.mik3y' } } }
 
 dependencies {
     implementation project(':capacitor-android')

@@ -71,6 +71,17 @@ jobs:
           VER=$(grep -m1 'MARKETING_VERSION' ios/App/App.xcodeproj/project.pbxproj | sed -E 's/.*= *([^;]+);.*/\1/')
           APP="$RUNNER_TEMP/App.xcarchive/Products/Applications/App.app"
           test -d "$APP" || { echo "::error::Brak App.app w archiwum"; exit 1; }
+          # kontrola wersji: aplikacja i rozszerzenia (widżety) muszą mieć tę samą wersję i numer buildu co projekt — inaczej TestFlight odrzuci paczkę
+          PB=/usr/libexec/PlistBuddy
+          AV=$($PB -c 'Print :CFBundleShortVersionString' "$APP/Info.plist"); AB=$($PB -c 'Print :CFBundleVersion' "$APP/Info.plist")
+          echo "aplikacja: $AV ($AB), projekt: $VER"
+          [ "$AV" = "$VER" ] || { echo "::error::Wersja w aplikacji ($AV) inna niż w projekcie ($VER) — popraw konfigurację Release w project.pbxproj"; exit 1; }
+          for X in "$APP"/PlugIns/*.appex; do
+            [ -d "$X" ] || continue
+            XV=$($PB -c 'Print :CFBundleShortVersionString' "$X/Info.plist"); XB=$($PB -c 'Print :CFBundleVersion' "$X/Info.plist")
+            echo "$(basename "$X"): $XV ($XB)"
+            [ "$XV" = "$AV" ] && [ "$XB" = "$AB" ] || { echo "::error::$(basename "$X") ma wersję $XV ($XB), a aplikacja $AV ($AB)"; exit 1; }
+          done
           mkdir -p out/Payload
           cp -R "$APP" out/Payload/
           # podpis ad-hoc z uprawnieniami (App Group dla widżetów) — Signulous podpisuje ponownie swoim certyfikatem

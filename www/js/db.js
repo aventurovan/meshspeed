@@ -14,7 +14,7 @@ function open() {
       db.createObjectStore('convs', { keyPath: 'key' });
     };
     r.onsuccess = () => res(r.result);
-    r.onerror = () => rej(r.error);
+    r.onerror = () => { dbp = null; rej(r.error); }; // następne wywołanie spróbuje otworzyć bazę od nowa
   });
   return dbp;
 }
@@ -40,8 +40,12 @@ export async function putMsg(m) {
 export async function getMsgs(conv, limit = 200) {
   const db = await open();
   const idx = db.transaction('msgs').objectStore('msgs').index('conv');
-  const all = await req(idx.getAll(IDBKeyRange.bound([conv, 0], [conv, Infinity])));
-  return all.slice(-limit);
+  // kursor od najnowszych: czytamy tylko tyle, ile trzeba (wcześniej cała historia kanału przy każdym powiadomieniu)
+  return new Promise((res, rej) => {
+    const out = [], c = idx.openCursor(IDBKeyRange.bound([conv, 0], [conv, Infinity]), 'prev');
+    c.onsuccess = () => { const cur = c.result; if (cur && out.length < limit) { out.push(cur.value); cur.continue(); } else res(out.reverse()); };
+    c.onerror = () => rej(c.error);
+  });
 }
 export async function getConvs() {
   const db = await open();

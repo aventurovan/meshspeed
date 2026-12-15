@@ -62,9 +62,9 @@ async function whoHere(pt) {
       const best = near[0];
       x += okN ? verdict('ok', `<b>${okN} ${plural(okN, 'repeater', 'repeatery', 'repeaterów')} z czystą LOS</b> · najbliższy ${esc(near.filter((r) => r.prof.verdict === 'ok').sort((a2, b2) => a2.D - b2.D)[0].name)}, ${fmtDist(near.filter((r) => r.prof.verdict === 'ok').sort((a2, b2) => a2.D - b2.D)[0].D)}`)
         : verdict(tier(best.prof.verdict) === 1 ? 'warn' : 'bad', tier(best.prof.verdict) === 1 ? `<b>Bez czystej LOS</b> — najlepiej: ${esc(best.name)}, ${fmtDist(best.D)} (strefa Fresnela przesłonięta)` : `<b>Żaden repeater do ${WHO_LOS_KM} km nie ma LOS</b> z anteny 2 m. Najbliższy: ${esc(near.slice().sort((a2, b2) => a2.D - b2.D)[0].name)}, ${fmtDist(Math.min(...near.map((r) => r.D)))}.`);
-      x += `<span class="label">NAJBLIŻSZE MOŻLIWE REPEATERY · DO ${WHO_LOS_KM} KM</span><div class="card lt-list">${near.map((r) => row(r.prof.verdict, esc(r.name), `${fmtDist(r.D)} · ${verdictName(r.prof.verdict)}`, r.prof.verdict === 'bad' ? '' : `≈ ${nf(r.loss, 0)} dB`, `data-ct-los="${r.id}"`)).join('')}</div>`;
+      x += `<span class="label">NAJBLIŻSZE MOŻLIWE REPEATERY · DO ${WHO_LOS_KM} KM</span><div class="card lt-list">${near.map((r) => row(r.prof.verdict, esc(r.name), `${fmtDist(r.D)} · ${verdictName(r.prof.verdict)}`, r.prof.verdict === 'bad' ? '' : `≈ ${nf(r.loss, 0)} dB`, `data-ct-los="${esc(r.id)}"`)).join('')}</div>`;
     } else x += verdict('bad', S.hasAny ? (S.nearCount ? 'Nie udało się policzyć LOS dla pobliskich repeaterów.' : `Brak znanych repeaterów w promieniu ${WHO_LOS_KM} km.`) : `Brak znanych repeaterów w promieniu ${WHO_FAR_KM} km.`);
-    if (S.far.length) x += `<span class="label">DALEJ, Z LOS (DO ${WHO_FAR_KM} KM)</span><div class="card lt-list">${S.far.map((r) => row(r.verdict, esc(r.name), `${fmtDist(r.D)} · ${verdictName(r.verdict)}`, '', `data-ct-los="${r.id}"`)).join('')}</div>`;
+    if (S.far.length) x += `<span class="label">DALEJ, Z LOS (DO ${WHO_FAR_KM} KM)</span><div class="card lt-list">${S.far.map((r) => row(r.verdict, esc(r.name), `${fmtDist(r.D)} · ${verdictName(r.verdict)}`, '', `data-ct-los="${esc(r.id)}"`)).join('')}</div>`;
     est = x;
     for (const r of [...near, ...S.far]) {
       const v = r.prof ? r.prof.verdict : r.verdict;
@@ -86,7 +86,7 @@ async function whoHere(pt) {
     if (!total) return;
     const list = [...agg].sort((a, b) => b[1].best - a[1].best), rTxt = R0 % 1000 === 0 ? R0 / 1000 + ' km' : nf(R0 / 1000, 1) + ' km';
     meas = `<span class="label">Z POMIARÓW MAPPERA · PROMIEŃ ${rTxt.toUpperCase()} · ${total} ${plural(total, 'POMIAR', 'POMIARY', 'POMIARÓW')}</span>`
-      + (list.length ? `<div class="card lt-list">${list.slice(0, 8).map(([id, a]) => { const r = repBy(id); return row(colorFor(a.best, 'snr'), esc(repName(id)), `${a.n} ${plural(a.n, 'pomiar', 'pomiary', 'pomiarów')} · śr. ${sgn(a.sum / a.n)} dB${r ? ' · ' + fmtDist(geoDist(pt.lat, pt.lon, r.lat, r.lon)) : ''}`, `${sgn(a.best)} dB`, r ? `data-ct-los="${id}"` : 'disabled'); }).join('')}</div>`
+      + (list.length ? `<div class="card lt-list">${list.slice(0, 8).map(([id, a]) => { const r = repBy(id); return row(colorFor(a.best, 'snr'), esc(repName(id)), `${a.n} ${plural(a.n, 'pomiar', 'pomiary', 'pomiarów')} · śr. ${sgn(a.sum / a.n)} dB${r ? ' · ' + fmtDist(geoDist(pt.lat, pt.lon, r.lat, r.lon)) : ''}`, `${sgn(a.best)} dB`, r ? `data-ct-los="${esc(id)}"` : 'disabled'); }).join('')}</div>`
         : `<p class="muted small" style="margin:0">${miss} ${plural(miss, 'pomiar', 'pomiary', 'pomiarów')} bez odpowiedzi — nic tu nie słychać.</p>`);
     show();
   };
@@ -185,7 +185,7 @@ function renderPlan() {
     + `<p class="small" style="margin:0">Widoczne z punktu: <b>${nf(R0.share, 0)}%</b> obszaru w promieniu ${R0.radiusKm} km (${nf(R0.area, R0.area < 10 ? 1 : 0)} km²); najdalszy widoczny punkt: ${fmtDist(R0.far.reach)} (${Math.round(R0.far.az)}°).</p>`
     + (R0.measured ? `<p class="small" style="margin:0">Zmierzone miejsca w tym promieniu: ${R0.measured}. Z nowego punktu widać: <b>${R0.seenHit}</b> z odpowiedzią repeaterów i <b>${R0.seenMiss}</b> bez odpowiedzi${R0.totalMiss ? ` (z ${R0.totalMiss} takich miejsc)` : ''}.</p>` : '')
     + `<span class="label">REPEATERY W ZASIĘGU WIDOCZNOŚCI (DO ${R0.nearKm} KM)</span>`
-    + (shown.length ? `<div class="card lt-list">${shown.slice(0, 40).map((l) => row(l.prof.verdict, esc(l.name), `${fmtDist(l.D)} · ${verdictName(l.prof.verdict)} · min. ${nf(100 * l.prof.minRatio, 0)}% Fresnela`, `≈ ${nf(l.loss, 0)} dB`, `data-nr-link="${l.id}"`)).join('')}</div>` : '<p class="muted small" style="margin:0">Brak.</p>')
+    + (shown.length ? `<div class="card lt-list">${shown.slice(0, 40).map((l) => row(l.prof.verdict, esc(l.name), `${fmtDist(l.D)} · ${verdictName(l.prof.verdict)} · min. ${nf(100 * l.prof.minRatio, 0)}% Fresnela`, `≈ ${nf(l.loss, 0)} dB`, `data-nr-link="${esc(l.id)}"`)).join('')}</div>` : '<p class="muted small" style="margin:0">Brak.</p>')
     + (bad.length ? `<button class="row-btn" id="nrBad">${nrShowBad ? 'Ukryj' : 'Pokaż też'} bez LOS (${bad.length})</button>` : '');
   renderRelay();
 }

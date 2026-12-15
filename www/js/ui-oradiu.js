@@ -60,7 +60,7 @@ export function renderORadiu() {
   $('orDev').innerHTML = row('Model', (d && d.model) || '—') + row('Firmware', (d && d.version) || '—', (d && d.build) || '')
     + row('Klucz publiczny', s && s.pubKey ? `${s.pubKey.slice(0, 8)}…${s.pubKey.slice(-8)}` : '—') + row('Kontakty', max ? `${n} z ${max}` : String(n)) + row('Kanały', d && d.maxChannels ? `${chs} z ${d.maxChannels}` : String(chs));
   const w = store.get('wifiLast', null);
-  $('orConn').innerHTML = row('Rodzaj', on ? (dev.tcp ? 'WiFi' : 'Bluetooth') : 'brak połączenia') + (dev.tcp && dev.host ? row('Adres', `${dev.host}:${dev.port || 5000}`) : '')
+  $('orConn').innerHTML = row('Rodzaj', on ? (dev.tcp ? 'WiFi' : 'Bluetooth') : 'brak połączenia') + (dev.tcp && dev.tcp.host ? row('Adres', `${dev.tcp.host}:${dev.tcp.port || 5000}`) : '')
     + (R.otherApp && Date.now() - R.otherApp < 600000 ? '<p class="banner" style="margin:10px 14px"><b>Inna aplikacja też rozmawia z tym radiem.</b> Radio wysyła odpowiedzi do wszystkich połączonych aplikacji, więc dane mogą się mieszać. Zostaw połączoną tylko jedną.</p>' : '')
     + (w && w.ip ? row('WiFi radia', `${w.ssid ? w.ssid + ' · ' : ''}${w.ip}`) : '') + (on && since ? row('Połączono', new Date(since).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' })) : '');
   const [ct, cs] = clockTxt(), bad = clock && Math.abs(clock.diff) > 5;

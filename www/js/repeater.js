@@ -34,9 +34,10 @@ export function addMine(pk) { const l = myList(); if (!l.includes(pk)) { l.push(
 export async function removeMine(pk) { store.set('myRpt', myList().filter((x) => x !== pk)); await removeSecret('pw.' + pk); rpt.emit('change', pk); }
 export const savedPassword = (pk) => getSecret('pw.' + pk);
 
-async function request(bytes, pushCode, matchPrefix, ms = 30000) {
+/* keyAt — od którego bajtu polecenia zaczyna się klucz repeatera (telemetria: 4, reszta: 1) — do ustawienia stałej trasy */
+async function request(bytes, pushCode, matchPrefix, ms = 30000, keyAt = 1) {
   if (!R.connected) throw new Error('radio rozłączone');
-  if (bytes.length >= 33) await pinPath(hex(bytes.subarray(1, 33)));
+  if (bytes.length >= keyAt + 32) await pinPath(hex(bytes.subarray(keyAt, keyAt + 32)));
   const r = await ask(bytes, [RESP.SENT, RESP.ERR], 5000);
   if (r[0] !== RESP.SENT) throw new Error(r[1] === 2 ? 'radio nie zna tego węzła (brak w kontaktach)' : 'radio odrzuciło polecenie');
   const est = dvOf(r).getUint32(6, true), tag = hex(r.subarray(2, 6));
@@ -134,7 +135,7 @@ export async function telemetry(pk) {
   try { return await telemetryAsk(pk); } finally { setTimeout(() => { telWaiting--; }, 300); }
 }
 async function telemetryAsk(pk) {
-  const b = await request(Uint8Array.of(39, 0, 0, 0, ...keyBytes(pk)), 0x8b, byPrefix(pk));
+  const b = await request(Uint8Array.of(39, 0, 0, 0, ...keyBytes(pk)), 0x8b, byPrefix(pk), 30000, 4);
   const s = sess(pk); s.telemetry = parseLpp(b.subarray(8)); s.telemetryAt = Date.now(); s.telemetryAuto = false; persist(pk);
   rpt.emit('change', pk);
   return s.telemetry;

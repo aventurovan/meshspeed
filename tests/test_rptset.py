@@ -1,8 +1,9 @@
 # Ustawienia repeatera: odczyt przez CLI, zmiany czekające na zapis, okno edycji, region, działania serwisowe (atrapa radia)
 import subprocess, time, sys
+import os; os.makedirs('/tmp/ms-shots', exist_ok=True)  # katalog na zrzuty ekranu z testu
 from playwright.sync_api import sync_playwright
 srv = subprocess.Popen([sys.executable, '-m', 'http.server', '8775', '-d', 'www'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1)
-S = '/tmp/claude-0/-home-claude/0d2ac63f-18f2-5dd7-b3b7-6525ceda78e7/scratchpad/'; bad = []; errors = []
+S = '/tmp/ms-shots/'; bad = []; errors = []
 def ok(n, c, x=''):
     print(('OK  ' if c else 'ZLE ') + n, x)
     if not c: bad.append(n)

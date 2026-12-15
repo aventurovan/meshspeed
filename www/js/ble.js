@@ -53,6 +53,7 @@ async function ensureLocationOn() {
 
 /* ---------- skanowanie (tylko aplikacja) ---------- */
 let scanning = false;
+let scanT = null;
 export async function startScan(showAll = false) {
   if (MOCK()) { MOCK().scan((d) => ble.emit('scan', d)); return; }
   if (!ble.native) return;
@@ -65,7 +66,7 @@ export async function startScan(showAll = false) {
     const name = r.localName || (r.device && r.device.name) || '';
     ble.emit('scan', { id: r.device.deviceId, name: name || r.device.deviceId, rssi: r.rssi });
   });
-  setTimeout(() => { if (scanning) stopScan(); }, 12000);
+  clearTimeout(scanT); scanT = setTimeout(() => { if (scanning) stopScan(); }, 12000);
 }
 export async function stopScan() {
   if (!scanning || !ble.native) return;
@@ -75,8 +76,9 @@ export async function stopScan() {
 }
 
 /* ---------- łączenie ---------- */
+let quietDrop = false; // rozłączenie zamierzone (ponowne łączenie po zbyt małym pakiecie) — bez uruchamiania drugiej pętli łączenia
 function onDrop() {
-  if (ble.state === 'off') return;
+  if (ble.state === 'off' || quietDrop) return;
   webChars = null;
   if (userClosed) { setState('off'); return; }
   log(ble.device && ble.device.tcp ? 'Utracono połączenie WiFi — łączę ponownie' : 'Utracono połączenie Bluetooth — łączę ponownie');
@@ -150,8 +152,10 @@ async function openNative(dev, timeout = 0) {
       break;
     }
     log('Za mały rozmiar pakietu Bluetooth — łączę ponownie');
+    quietDrop = true;
     try { await Ble.disconnect(dev.id); } catch { /* nic */ }
     await sleep(900);
+    quietDrop = false;
   }
   try { await Ble.requestConnectionPriority(dev.id, 1); } catch { /* iOS */ }
   const cb = (v) => ble.emit('frame', toU8(v));
@@ -160,15 +164,18 @@ async function openNative(dev, timeout = 0) {
     if (!/timeout/i.test((e && e.message) || '')) throw e;
     log('Parowanie z radiem — ponawiam włączenie powiadomień');
     await sleep(1500);
-    await Ble.startNotifications(dev.id, NUS, NUS_TX, cb);
+    try { await Ble.startNotifications(dev.id, NUS, NUS_TX, cb); }
+    catch (e2) { quietDrop = true; try { await Ble.disconnect(dev.id); } catch { /* nic */ } quietDrop = false; throw e2; } // nie zostawiamy wiszącego połączenia
   }
 }
 
+const webFrame = (e) => ble.emit('frame', toU8(e.target.value));
 async function openWeb(dev) {
   const server = await dev.raw.gatt.connect();
   const svc = await server.getPrimaryService(NUS);
   const rx = await svc.getCharacteristic(NUS_RX), tx = await svc.getCharacteristic(NUS_TX);
-  tx.addEventListener('characteristicvaluechanged', (e) => ble.emit('frame', toU8(e.target.value)));
+  tx.removeEventListener('characteristicvaluechanged', webFrame); // ten sam obiekt przy ponownym połączeniu — bez podwójnych ramek
+  tx.addEventListener('characteristicvaluechanged', webFrame);
   await tx.startNotifications();
   webChars = { rx, tx };
 }

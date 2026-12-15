@@ -94,7 +94,8 @@ export function parseCustomVars(b) {
 export function parseContact(b) {
   if (b.length < 1 + 32 + 3 + 64 + 32 + 4) return null;
   const d = dv(b);
-  const pathLen = s8(b[35]);
+  // bajt trasy: 0xFF = flood; inaczej (rozmiar kodu − 1) << 6 | liczba hopów — przy kodach 3-bajtowych ma ustawiony najstarszy bit, więc nie wolno czytać go ze znakiem
+  const pathLen = b[35] === 0xff ? -1 : b[35];
   const o = {
     pubKey: hex(b.subarray(1, 33)), type: b[33], flags: b[34], outPathLen: pathLen,
     name: cstr(b.subarray(100, 132)), lastAdvert: d.getUint32(132, true),

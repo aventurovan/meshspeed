@@ -109,6 +109,7 @@ public class MeshCarPlugin extends Plugin {
 
     /** Krótka wibracja „klik” (przytrzymanie wiadomości) — systemowa, bez dodatkowych uprawnień. */
     @PluginMethod public void haptic(PluginCall call) {
+        if (getActivity() == null) { call.resolve(); return; }
         getActivity().runOnUiThread(() -> {
             try {
                 android.view.View v = getBridge().getWebView();
@@ -154,6 +155,7 @@ public class MeshCarPlugin extends Plugin {
     /** tło aplikacji = tapeta telefonu: okno i WebView przezroczyste, system rysuje tapetę pod spodem */
     @PluginMethod public void wallpaper(PluginCall call) {
         final boolean on = call.getBoolean("on", false);
+        if (getActivity() == null) { call.resolve(); return; }
         getActivity().runOnUiThread(() -> {
             try {
                 android.view.Window w = getActivity().getWindow();

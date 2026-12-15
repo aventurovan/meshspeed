@@ -1,8 +1,9 @@
 # Stare parowanie: radio połączone, ale milczy / nie oddaje wiadomości → podpowiedź „Sparuj ponownie”
 import subprocess, time, sys
+import os; os.makedirs('/tmp/ms-shots', exist_ok=True)  # katalog na zrzuty ekranu z testu
 from playwright.sync_api import sync_playwright
 srv = subprocess.Popen([sys.executable, '-m', 'http.server', '8784', '-d', 'www'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1)
-err = []; S = '/tmp/claude-0/-home-claude/0d2ac63f-18f2-5dd7-b3b7-6525ceda78e7/scratchpad/'
+err = []; S = '/tmp/ms-shots/'
 def page(ctx):
     pg = ctx.new_page(); pg.on('pageerror', lambda e: err.append(str(e))); pg.on('dialog', lambda d: d.accept()); return pg
 try:

@@ -1,5 +1,37 @@
 # MeshSpeed — historia zmian
 
+## 0.57.0
+Poprawki po audycie bezpieczeństwa i kodu wersji 0.56.1.
+
+**Bezpieczeństwo**
+- Strona konfiguracji z linku (`setup/`): dane z linku nie mogą już wstrzyknąć kodu na stronę (pole SF); skrypt strony w osobnym pliku.
+- Sprawdzanie nowej wersji: numer wersji i nazwa pliku APK z serwera są sprawdzane wzorcem, zanim trafią na ekran i do pobierania.
+- Identyfikatory repeaterów z serwera mapy są sprawdzane (tylko hex) i wstawiane bezpiecznie.
+- Linki `meshspeed://` z zewnątrz: nawigacja i discovery od razu, a advert, start mapowania i rozłączenie radia dopiero po potwierdzeniu.
+- Hasła repeatera (gościa, tylko do odczytu) nie są już zapisywane w pamięci aplikacji. Klucz prywatny radia przy aktualizacji firmware trafia do bezpiecznego magazynu telefonu (Keychain / Keystore), a klucz repeatera nie jest kopiowany do schowka.
+- Pliki z kopią i kluczami zapisane do udostępnienia są kasowane po 10 minutach i przy starcie aplikacji.
+- Wersja WWW: polityka CSP i nagłówki bezpieczeństwa. Firmware: suma SHA-256 sprawdzana zawsze, gdy manifest ją podaje (także ESP32 i RP2040); bez możliwości sprawdzenia aplikacja nie wgrywa.
+- Budowanie: wysyłka na serwer z wymuszonym szyfrowaniem i sprawdzaniem certyfikatu, mniejsze uprawnienia, przypięty skrypt zrzutów, repozytorium JitPack tylko dla jednej biblioteki.
+
+**iOS**
+- Numer wersji w paczce IPA: konfiguracja Release miała od 0.40.0 starą wersję (aplikacja przedstawiała się jako 0.40.0, widżety jako bieżąca). Wyrównane; budowanie sprawdza zgodność wersji aplikacji i widżetów.
+- Linki `meshcore://` (kanał, kontakt) otwierają MeshSpeed także na iPhonie.
+
+**Działanie**
+- Lista czatów: przytrzymanie rozmowy otwiera tylko menu rozmowy (stary kod dodatkowo pytał o usunięcie kanału).
+- Repeater: telemetria używa stałej trasy tak jak status i CLI.
+- Wiadomości: błąd radia przy oddawaniu wiadomości nie jest już traktowany jak „koniec kolejki” — pobieranie jest ponawiane. Dziennik nie pokazuje fałszywego „zapis trwa za długo”. Trasa i SNR przypisywane do wiadomości w kolejności odbioru.
+- Trasy z 3-bajtowymi kodami nie są już pokazywane jako flood; „bezpośrednio” rozpoznawane także przy kodach 2- i 3-bajtowych.
+- Połączenie WiFi: adres radia widoczny na pulpicie, w „O radiu” i w Połączeniach; „Połącz” działa też dla zapisanego radia WiFi; w Ustawieniach widać adres WiFi radia.
+- Bluetooth: bez podwójnego łączenia po zbyt małym pakiecie, bez wiszącego połączenia po nieudanym włączeniu powiadomień, bez podwójnych ramek w przeglądarce.
+- Aktualizacja firmware przez Bluetooth: po zawieszeniu i przerwaniu można wznowić bez restartu aplikacji.
+- Kopia radia przywraca strefę czasową i ustawienia radia także bez kanałów. Mapper i tracker: polecenia przez wspólną kolejkę radia.
+- Drobne: dzielenie przez zero w kalibracji baterii i w profilu LOS, nieznany kafelek w zapisanym układzie pulpitu, anulowanie pytania o SF8 tłem.
+
+**Wydajność**
+- Historia rozmowy czytana od najnowszych tylko w potrzebnej liczbie (wcześniej cały kanał przy każdym powiadomieniu).
+- Statystyki Mappera: wyszukiwarka przelicza po chwili bez pisania. Zasięg LOS: pamięć kafelków terenu nie obcina tego, co potrzebne do bieżącego liczenia.
+
 ## 0.56.1
 - Discovery: dotknięcie repeatera z listy odpowiedzi otwiera **zarządzanie RPT** (logowanie, status, ustawienia). Gdy repeatera nie ma w kontaktach radia, a aplikacja zna jego advert, najpierw dodaje go do kontaktów.
 

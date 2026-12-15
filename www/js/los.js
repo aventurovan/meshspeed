@@ -66,7 +66,9 @@ export const TERRAIN = {
       }
     };
     await Promise.all(Array.from({ length: 6 }, work));
-    while (this.tiles.size > 260) this.tiles.delete(this.tiles.keys().next().value); // najwyżej ~260 kafelków w pamięci
+    // najwyżej ~260 kafelków w pamięci, ale nigdy mniej niż potrzeba do bieżącego liczenia (Zasięg LOS z kilku anten)
+    const keep = new Set(keys), cap = Math.max(260, keys.length);
+    for (const k of [...this.tiles.keys()]) { if (this.tiles.size <= cap) break; if (!keep.has(k)) this.tiles.delete(k); }
     if (failed.length) throw new Error(`nie pobrano ${failed.length} z ${total} kafelków terenu — sprawdź internet`);
   },
   loadTile(z, x, y) {
@@ -103,7 +105,7 @@ export function groundPos(elev, lat, lon, snap = 75) {
 
 /* profil terenu między repeaterem a punktem + strefa Fresnela + szacunek tłumienia */
 export function profile(elev, lat1, lon1, h1, lat2, lon2, h2, n = 240, ground1 = null) {
-  const D = geoDist(lat1, lon1, lat2, lon2), brg = geoBearing(lat1, lon1, lat2, lon2), lam = lambda(), pts = [];
+  const D = Math.max(1, geoDist(lat1, lon1, lat2, lon2)), brg = geoBearing(lat1, lon1, lat2, lon2), lam = lambda(), pts = []; // punkt na samym repeaterze: liczymy jak 1 m, bez −∞ dB
   for (let i = 0; i <= n; i++) {
     const d = D * i / n, [la, lo] = i === 0 ? [lat1, lon1] : i === n ? [lat2, lon2] : geoDest(lat1, lon1, brg, d), e = elev(la, lo, d);
     if (e == null) return null;

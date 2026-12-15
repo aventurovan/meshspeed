@@ -36,7 +36,7 @@ chat.on('msg', (m) => {
   if (!m || m.mine || m.id == null) return;
   const id = m.conv + '|' + m.ts + '|' + m.from;
   if (seen.has(id) || Date.now() - m.ts > 60000) return;
-  seen.add(id); if (seen.size > 300) seen.clear();
+  seen.add(id); if (seen.size > 300) seen.delete(seen.values().next().value); // wyrzucamy najstarszy wpis, nie wszystkie — inaczej to samo powiadomienie mogło przyjść drugi raz
   const conv = C.convs.get(m.conv), mode = store.get('notifMode', 'all');
   if (!conv || conv.muted || conv.archived || mode === 'off') return;
   const mention = R.self && (m.text || '').includes('@[' + R.self.name + ']');

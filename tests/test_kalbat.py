@@ -1,8 +1,9 @@
 # Kalibracja baterii mojego radia: krzywe MeshCore / Li-ion / LiFePO4 / własna tabela, osobno dla radia, wszędzie gdzie pokazujemy baterię
 import subprocess, time, sys
+import os; os.makedirs('/tmp/ms-shots', exist_ok=True)  # katalog na zrzuty ekranu z testu
 from playwright.sync_api import sync_playwright
 srv = subprocess.Popen([sys.executable, '-m', 'http.server', '8799', '-d', 'www'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1)
-S = '/home/claude/shots/'; bad = []
+S = '/tmp/ms-shots/'; bad = []
 import os; os.makedirs(S, exist_ok=True)
 def ok(n, c, x=''):
     print(('OK  ' if c else 'ZLE ') + n, x)

@@ -87,7 +87,8 @@ export async function loadConfig() {
   } catch { /* zostaje domyślny SF6 */ }
   try {
     const j = await api('repeaters');
-    M.reps = new Map((j.repeaters || []).map((r) => [r.id, r]));
+    // identyfikator z serwera musi być czystym hex — trafia potem do atrybutów HTML
+    M.reps = new Map((j.repeaters || []).filter((r) => r && typeof r.id === 'string' && /^[0-9a-f]{4,64}$/i.test(r.id)).map((r) => [r.id, r]));
   } catch { /* nazwy z kontaktów radia */ }
   changed();
 }
@@ -99,14 +100,14 @@ const tokens = () => store.get('mapTokens', {});
 function forgetToken() { const t = tokens(); if (R.self) delete t[R.self.pubKey]; store.set('mapTokens', t); }
 
 export async function sign(data) {
-  const exp = (codes, ms) => waitFrame((b) => codes.includes(b[0]), ms);
-  let w = exp([RESP.SIGN_START, RESP.ERR], 4000); await send(Uint8Array.of(33)); let r = await w;
+  // przez wspólną kolejkę poleceń (ask) — odpowiedzi OK/ERR nie pomylą się z okresowymi odczytami statusu i wiadomości
+  let r = await ask(Uint8Array.of(33), [RESP.SIGN_START, RESP.ERR], 4000);
   if (r[0] === RESP.ERR) throw new Error('radio odrzuciło podpisywanie');
   for (let i = 0; i < data.length; i += 100) {
-    w = exp([RESP.OK, RESP.ERR], 4000); await send(Uint8Array.of(34, ...data.subarray(i, i + 100))); r = await w;
+    r = await ask(Uint8Array.of(34, ...data.subarray(i, i + 100)), [RESP.OK, RESP.ERR], 4000);
     if (r[0] !== RESP.OK) throw new Error('radio odrzuciło dane do podpisu');
   }
-  w = exp([RESP.SIGNATURE, RESP.ERR], 6000); await send(Uint8Array.of(35)); r = await w;
+  r = await ask(Uint8Array.of(35), [RESP.SIGNATURE, RESP.ERR], 6000);
   if (r[0] !== RESP.SIGNATURE || r.length < 65) throw new Error('radio nie zwróciło podpisu');
   return hex(r.subarray(1, 65));
 }

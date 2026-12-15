@@ -16,7 +16,7 @@ on:
     tags: ['v*']
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   apk:
@@ -97,7 +97,7 @@ jobs:
           if [ -z "$FTP_HOST" ] || [ -z "$FTP_DIR" ]; then echo "Brak sekretów FTP — APK tylko jako artefakt"; exit 0; fi
           sudo apt-get install -y -qq lftp > /dev/null
           F=$(ls out/*.apk | head -1)
-          lftp -u "$FTP_USER","$FTP_PASSWORD" "$FTP_HOST" -e "set cmd:fail-exit yes; set ftp:ssl-allow yes; set ssl:verify-certificate no; set net:max-retries 2; set net:timeout 20; mkdir -p -f $FTP_DIR/apk; put -O $FTP_DIR/apk $F; bye"
+          lftp -u "$FTP_USER","$FTP_PASSWORD" "$FTP_HOST" -e "set cmd:fail-exit yes; set ftp:ssl-force yes; set ftp:ssl-protect-data yes; set ssl:verify-certificate yes; set net:max-retries 2; set net:timeout 20; mkdir -p -f $FTP_DIR/apk; put -O $FTP_DIR/apk $F; bye"
           echo "::notice::Wysłano $(basename $F) do $FTP_DIR/apk — aplikacja jest na https://meshcoresouth.pl/meshspeed/apk/"
 
       - uses: actions/upload-artifact@v4

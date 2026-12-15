@@ -1,10 +1,11 @@
 # Konfiguracja z linku/QR, udostępnianie, linki meshcore://, opcje kanału (retencja), trasa advertu, puste miejsca, przycisk „moja pozycja”
 import subprocess, time, sys, json, base64, urllib.parse
+import os; os.makedirs('/tmp/ms-shots', exist_ok=True)  # katalog na zrzuty ekranu z testu
 from playwright.sync_api import sync_playwright
 import hashlib
 TEST = hashlib.sha256(b'#test').hexdigest()[:32]
 srv = subprocess.Popen([sys.executable, '-m', 'http.server', '8788', '-d', 'www'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1)
-err = []; S = '/tmp/claude-0/-home-claude/0d2ac63f-18f2-5dd7-b3b7-6525ceda78e7/scratchpad/'
+err = []; S = '/tmp/ms-shots/'
 CH = "import('./js/chat.js').then(m => [...m.C.channels.values()].map(c => c.idx + '=' + c.name).join(' '))"
 try:
     with sync_playwright() as p:

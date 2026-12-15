@@ -1,5 +1,6 @@
 # Mapper etap 5: narzędzia LOS w Narzędziach — Co tu słychać?, Nowy repeater (+ punkty pośrednie), Zasięg LOS 1–10 / Wspólny LOS
 import subprocess, time, sys, json, random
+import os; os.makedirs('/tmp/ms-shots', exist_ok=True)  # katalog na zrzuty ekranu z testu
 from playwright.sync_api import sync_playwright
 PORT = 8815
 srv = subprocess.Popen([sys.executable, '-m', 'http.server', str(PORT), '-d', 'www'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -40,7 +41,7 @@ try:
         pg.on('console', lambda m: errors.append(m.text) if m.type == 'error' and 'Failed to load resource' not in m.text and 'ERR_FAILED' not in m.text else None)
         T = lambda sel: pg.inner_text(sel).replace('\n', ' ')
         LAY = lambda k, l: pg.evaluate(f"window.__losDbg.layers('{k}', '{l}')")
-        SH = '/tmp/claude-0/-home-claude/0d2ac63f-18f2-5dd7-b3b7-6525ceda78e7/scratchpad/'
+        SH = '/tmp/ms-shots/'
         pg.goto(f'http://localhost:{PORT}/index.html'); pg.wait_for_selector('.dev'); pg.click('.dev >> nth=0'); pg.wait_for_timeout(5000)
         pg.click('#tabs [data-go=narzedzia]'); pg.wait_for_timeout(400); t = T('#scr-narzedzia')
         ok('Narzędzia: LOS do repeatera, Zasięg LOS, Sprawdź zasięg, Nowy repeater', all(x in t for x in ['LOS do repeatera', 'Zasięg LOS', 'Sprawdź zasięg', 'Nowy repeater']) and 'NOWE' not in t and 'Co tu słychać' not in t and t.index('Zasięg LOS') < t.index('Sprawdź zasięg') < t.index('Nowy repeater'))

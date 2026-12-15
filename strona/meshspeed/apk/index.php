@@ -20,7 +20,7 @@ function sha_of(string $file): string {
     $p = __DIR__ . '/' . $file; $c = $p . '.sha256';
     if (is_file($c) && filemtime($c) >= filemtime($p)) return trim((string)file_get_contents($c));
     $h = hash_file('sha256', $p) ?: '';
-    @file_put_contents($c, $h);
+    @file_put_contents($c, $h, LOCK_EX);
     return $h;
 }
 

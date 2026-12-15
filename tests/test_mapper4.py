@@ -1,5 +1,6 @@
 # Mapper etap 4: zakładka Statystyki (baza, rankingi, sesje, lista repeaterów, zdrowie, top mapujący) i ekran Statystyki RPT
 import subprocess, time, sys, json, random
+import os; os.makedirs('/tmp/ms-shots', exist_ok=True)  # katalog na zrzuty ekranu z testu
 from playwright.sync_api import sync_playwright
 PORT = 8814
 srv = subprocess.Popen([sys.executable, '-m', 'http.server', str(PORT), '-d', 'www'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -50,11 +51,11 @@ try:
         ok('ranking pingów i zasięgu', T('#msCount').startswith('1 Repeater Skrzyczne') and 'RPT Klimczok' in T('#msCount') and '41 km' in T('#msRange') and 'SNR −7,5 dB' in T('#msRange'), T('#msCount')[:70] + ' | ' + T('#msRange')[:60])
         ok('twoje sesje mapowania', pg.locator('#msSess [data-st-sess]').count() >= 2 and 'z odpowiedzią' in T('#msSess') and 'SNR śr.' in T('#msSess'), T('#msSess')[:140])
         ok('lista repeaterów', pg.locator('#msList [data-st-rs]').count() == 2 and 'maks. 41 km' in T('#msList'), T('#msList')[:110])
-        pg.fill('#msQ', 'klim'); pg.wait_for_timeout(200); ok('szukanie repeatera', pg.locator('#msList [data-st-rs]').count() == 1 and 'Klimczok' in T('#msList')); pg.fill('#msQ', ''); pg.select_option('#msSort', 'name'); pg.wait_for_timeout(200)
+        pg.fill('#msQ', 'klim'); pg.wait_for_timeout(600); ok('szukanie repeatera', pg.locator('#msList [data-st-rs]').count() == 1 and 'Klimczok' in T('#msList')); pg.fill('#msQ', ''); pg.wait_for_timeout(400); pg.select_option('#msSort', 'name'); pg.wait_for_timeout(200)
         ok('sortowanie po nazwie', T('#msList').startswith('Repeater Skrzyczne'))
         ok('zdrowie repeatera: wykres i opis', pg.locator('#msHealth svg circle').count() >= 4 and 'Odchylenie SNR' in T('#msHealthN'), T('#msHealthN')[:150])
         ok('top mapujący', 'Pawlo_Bielsko' in T('#msLeadOut') and 'Sylwia_SP9' in T('#msLeadOut'), T('#msLeadOut')[:60]); pg.select_option('#msLead', 'km'); pg.wait_for_timeout(200); ok('top mapujący: km', ' km' in T('#msLeadOut'), T('#msLeadOut')[:60])
-        pg.screenshot(path='/tmp/claude-0/-home-claude/0d2ac63f-18f2-5dd7-b3b7-6525ceda78e7/scratchpad/s1.png', full_page=False)
+        pg.screenshot(path='/tmp/ms-shots/s1.png', full_page=False)
         pg.click('#msPer [data-d="1"]'); pg.wait_for_timeout(300); t24 = T('#msTot'); ok('okres 24 h zmienia statystyki i filtr mapy', '24 H' in T('#msTotT') and t24 != t and pg.evaluate("JSON.parse(localStorage.getItem(Object.keys(localStorage).find(k => k.endsWith('mapView')))).days") == 1, T('#msTotT'))
         pg.click('#msPer [data-d="0"]'); pg.wait_for_timeout(300)
         # Twoje pomiary na mapie
@@ -71,7 +72,7 @@ try:
         pg.click('[data-mc-rstat]'); pg.wait_for_timeout(600); t = T('#rsBody')
         ok('Statystyki RPT: nagłówek i podsumowanie', pg.is_visible('#scr-rstat') and T('#rsTitle') == 'Repeater Skrzyczne' and '7C02 444B' in T('#rsSub') and all(x in t for x in ['Pozycja: 49.68450', 'Pingi z odpowiedzią', 'Maks. zasięg 41 km', 'Praktyczny zasięg', 'SNR: my słyszymy RPT', 'SNR: RPT słyszy nas', 'RSSI średni', 'Pokrycie', 'tylko on']), t[:240])
         ok('Statystyki RPT: bilans, wykresy, sąsiedzi, miejsca, mapujący', all(x in t for x in ['BILANS ŁĄCZA', 'różnica +2,0 dB', 'zrównoważone', 'SNR A ODLEGŁOŚĆ', 'AKTYWNOŚĆ', 'SĄSIEDZI', 'RPT Klimczok', 'NAJLEPSZE MIEJSCA', 'TOP MAPUJĄCY']) and pg.locator('#rsBody svg').count() == 2 and pg.locator('#rsBody svg rect').count() == 60, t[-230:])
-        pg.screenshot(path='/tmp/claude-0/-home-claude/0d2ac63f-18f2-5dd7-b3b7-6525ceda78e7/scratchpad/s2.png', full_page=False)
+        pg.screenshot(path='/tmp/ms-shots/s2.png', full_page=False)
         over = pg.evaluate("[...document.querySelectorAll('#rsBody *')].filter(e => e.offsetParent && e.getBoundingClientRect().right > innerWidth + 1).map(e => e.className || e.tagName).slice(0, 5)"); ok('Statystyki RPT: nic nie wystaje', not over, str(over))
         pg.click('#rsBody [data-rs-open]'); pg.wait_for_timeout(400); ok('sąsiad → jego statystyki', T('#rsTitle') == 'RPT Klimczok', T('#rsTitle'))
         pg.click('#rsBody [data-rs=los]'); pg.wait_for_timeout(900); ok('Zasięg LOS ze statystyk', pg.is_visible('#scr-zasieg') and 'Klimczok' in T('#zsList')); pg.click('#scr-zasieg [data-go=back]'); pg.wait_for_timeout(500)

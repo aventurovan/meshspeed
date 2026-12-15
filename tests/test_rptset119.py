@@ -1,5 +1,6 @@
 # Ustawienia repeatera pod MeshCore 1.19: hasło tylko do odczytu, lokalizacja w advercie, status GPS po polsku, odmowy po polsku; na 1.18 nowe wiersze ukryte
 import subprocess, time, sys
+import os; os.makedirs('/tmp/ms-shots', exist_ok=True)  # katalog na zrzuty ekranu z testu
 from playwright.sync_api import sync_playwright
 srv = subprocess.Popen([sys.executable, '-m', 'http.server', '8776', '-d', 'www'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1)
 bad = []; errors = []
@@ -45,7 +46,7 @@ try:
         pg.evaluate("document.querySelectorAll('.sheet').forEach(s => s.hidden = true); document.getElementById('scrim') && (document.getElementById('scrim').hidden = true)")
         pg.click('[data-rst=gps]'); pg.click('#rsSave'); pg.wait_for_selector('[data-rsa=gpsloc]', timeout=15000)
         s = pg.inner_text('#rsetBody'); ok('1.19: GPS po polsku', 'aktywny · 7 sat., fix 2 min temu · co 5 min' in s, [l for l in s.split('\n') if 'sat' in l])
-        pg.locator('[data-rsg=advloc] >> nth=0').scroll_into_view_if_needed(); pg.screenshot(path='/home/claude/shots/rs119a.png'); pg.locator('[data-rse=rop]').scroll_into_view_if_needed(); pg.screenshot(path='/home/claude/shots/rs119b.png'); pg.locator('[data-rsa=gpsloc]').scroll_into_view_if_needed(); pg.screenshot(path='/home/claude/shots/rs119c.png')
+        pg.locator('[data-rsg=advloc] >> nth=0').scroll_into_view_if_needed(); pg.screenshot(path='/tmp/ms-shots/rs119a.png'); pg.locator('[data-rse=rop]').scroll_into_view_if_needed(); pg.screenshot(path='/tmp/ms-shots/rs119b.png'); pg.locator('[data-rsa=gpsloc]').scroll_into_view_if_needed(); pg.screenshot(path='/tmp/ms-shots/rs119c.png')
         # logowanie hasłem tylko do odczytu → rola „Tylko odczyt”, bez działań admina
         pg.click('#scr-rptset [data-go=back]'); pg.wait_for_timeout(300)
         pg.evaluate("(async () => { const m = await import('./js/repeater.js'); const r = await import('./js/radio.js'); const pk = [...r.R.contacts.values()].find(c => c.name.includes('Skrzy')).pubKey; await m.login(pk, 'czyt1', false); })()"); pg.wait_for_timeout(800)

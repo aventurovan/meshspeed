@@ -1,5 +1,5 @@
 /* MeshSpeed — etap 3: region (zasięg floodu), konsola poleceń radia, kopia konfiguracji (zapis i odczyt). */
-import { radio, R, cli, getRegion, setRegion, getTz, addContactManual, setFavourite } from './radio.js';
+import { radio, R, cli, getRegion, setRegion, getTz, addContactManual, setFavourite, setTz } from './radio.js';
 import { C } from './chat.js';
 import { applyConfig } from './ui-setup.js';
 import { $, esc, store, plural } from './util.js';
@@ -100,6 +100,7 @@ async function applyIncoming() {
   try {
     if ($('bkSt').checked && d.settings) { for (const [k, v] of Object.entries(d.settings)) if (APP_KEYS.includes(k) || k === 'wall') store.set(k, v); done.push('ustawienia aplikacji'); }
     if ($('bkRg').checked && d.region) { await setRegion(d.region); region = { name: d.region }; done.push('region'); }
+    if ($('bkRg').checked && typeof d.tz === 'number') { try { await setTz(d.tz); done.push('strefa czasowa'); } catch { /* radio bez strefy czasowej */ } }
     if ($('bkCt').checked) {
       let n = 0;
       for (const c of d.contacts) { if (R.contacts.has(c.pubKey)) continue; $('bkGo').textContent = `Dodaję kontakty… ${++n}`; await addContactManual(c.pubKey, c.name, c.type); if (c.fav) await setFavourite(c.pubKey, true).catch(() => {}); }
@@ -108,7 +109,7 @@ async function applyIncoming() {
   } catch (e) { o.toast('Przerwano: ' + e.message); }
   $('bkGo').textContent = 'Przywróć zaznaczone';
   if (done.length) o.toast('Przywrócono: ' + done.join(', '));
-  if ($('bkCh').checked && d.channels.length) applyConfig({ v: 1, name: `Kopia ${d.name || ''}`.trim(), info: (d.created || '').slice(0, 10), radio: d.radio && d.radio.freqKhz ? { freqKhz: d.radio.freqKhz, bwHz: d.radio.bwHz, sf: d.radio.sf, cr: d.radio.cr, pathBytes: d.radio.pathBytes || undefined } : undefined, channels: d.channels });
+  if ($('bkCh').checked && (d.channels.length || (d.radio && d.radio.freqKhz))) applyConfig({ v: 1, name: `Kopia ${d.name || ''}`.trim(), info: (d.created || '').slice(0, 10), radio: d.radio && d.radio.freqKhz ? { freqKhz: d.radio.freqKhz, bwHz: d.radio.bwHz, sf: d.radio.sf, cr: d.radio.cr, pathBytes: d.radio.pathBytes || undefined } : undefined, channels: d.channels });
 }
 
 export function initRadioMore(opts) {

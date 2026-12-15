@@ -41,7 +41,7 @@ import { myBattPct, curveName } from './battcal.js';
 import { initBattCal, kalbatEnter } from './ui-battcal.js';
 import { initWifiUi, renderPairWifi, renderUstWifi, wifiShort } from './ui-wifi.js';
 
-export const VERSION = '0.56.1';
+export const VERSION = '0.57.0';
 
 /* ---------- ikony (jedna ścieżka SVG każda) ---------- */
 const I = {
@@ -445,14 +445,15 @@ function renderSettings() {
   $('stConn').textContent = `${(s && s.name) || (ble.device && ble.device.name) || store.get('device', {}).name || 'brak radia'} · ${stTxt} · ${(ble.device || store.get('device', {})).tcp ? 'WiFi' : 'Bluetooth'}`;
   $('stRadio').textContent = s ? presetName(s) : '';
   $('stWall').textContent = wallName();
+  $('stWifi').textContent = wifiShort();
   $('stKalBat').textContent = curveName();
   $('stBatt').textContent = R.battMv ? `${myBattPct(R.battMv)}%` : '';
   $('stFw').textContent = (d && d.version) || '';
   $('stRpt').textContent = String((store.get('myRpt', []) || []).length || '');
   $('aboutRows').innerHTML = `<div class="r"><span class="k">Wersja MeshSpeed</span><span class="v">${VERSION}</span></div>`
     + `<div class="r"><span class="k">Funkcje testowe<small>aktualizacja firmware repeatera przez Bluetooth, wgrywanie przez USB (Android), bootloader OTAFIX przez Bluetooth</small></span><button class="switch" role="switch" aria-label="Funkcje testowe" id="stTest" aria-checked="${testFeatures()}"></button></div>`
-    + (ANDROID ? `<div class="r"><span class="k">Najnowsza na serwerze<small>${U.checked ? 'sprawdzono ' + new Date(U.checked).toLocaleString('pl-PL') : U.error || 'jeszcze nie sprawdzano'}</small></span><span class="v" style="color:${hasUpdate() ? 'var(--good)' : 'var(--muted)'}">${U.latest || '—'}</span></div>
-      ${hasUpdate() ? '<button class="row-btn" data-upd-get style="color:var(--accent);font-weight:600">Pobierz nową wersję ' + U.latest + '</button>' : ''}
+    + (ANDROID ? `<div class="r"><span class="k">Najnowsza na serwerze<small>${U.checked ? 'sprawdzono ' + new Date(U.checked).toLocaleString('pl-PL') : esc(U.error) || 'jeszcze nie sprawdzano'}</small></span><span class="v" style="color:${hasUpdate() ? 'var(--good)' : 'var(--muted)'}">${esc(U.latest) || '—'}</span></div>
+      ${hasUpdate() ? '<button class="row-btn" data-upd-get style="color:var(--accent);font-weight:600">Pobierz nową wersję ' + esc(U.latest) + '</button>' : ''}
       <button class="row-btn" id="updCheck">Sprawdź aktualizację</button><button class="row-btn" data-upd-page>Strona z wersjami APK</button>`
       : '');
   $('aaShort').textContent = aaSummary();
@@ -462,7 +463,7 @@ function renderPolaczenia() {
   { const el = $('pcLog'); if (el) { el.innerHTML = BTLOG.length ? logHtml('bt', BTLOG) : ''; logAfter(el); } }
   const st = ble.state, dev = ble.device || store.get('device', null), s = R.self;
   $('pcLabel').textContent = st === 'on' ? 'POŁĄCZONE' : 'ZAPISANE RADIO';
-  $('pcCard').innerHTML = dev ? `<div class="whead"><span><b style="font-size:17px">${esc((s && s.name) || dev.name)}</b><br><span class="small" style="color:var(--muted)">${st === 'on' ? 'połączono' : st === 'off' ? 'rozłączono' : 'łączenie…'} · Bluetooth${R.dev && R.dev.model ? ' · ' + esc(R.dev.model) : ''}</span></span></div>
+  $('pcCard').innerHTML = dev ? `<div class="whead"><span><b style="font-size:17px">${esc((s && s.name) || dev.name)}</b><br><span class="small" style="color:var(--muted)">${st === 'on' ? 'połączono' : st === 'off' ? 'rozłączono' : 'łączenie…'} · ${dev.tcp ? 'WiFi ' + esc(dev.tcp.host || '') : 'Bluetooth'}${R.dev && R.dev.model ? ' · ' + esc(R.dev.model) : ''}</span></span></div>
     <div class="tp-row" style="margin-top:10px"><button class="btn" data-go="ustinfo" style="flex:1">Informacje o urządzeniu</button><button class="btn" id="pcToggle" style="flex:1;color:${st === 'off' ? 'var(--accent)' : 'var(--bad)'}">${st === 'off' ? 'Połącz' : 'Rozłącz'}</button></div>`
     : '<p class="empty">Brak zapisanego radia — dodaj je plusem u góry.</p>';
   $('pcAuto').setAttribute('aria-checked', String(store.get('autoConnect', true)));
@@ -476,7 +477,7 @@ function renderBateria() {
 }
 document.addEventListener('click', (e) => {
   if (e.target.id === 'pcToggle') {
-    if (ble.state === 'off') { const sv = store.get('device', null); if (sv && (ble.native || window.__MS_MOCK_BLE)) doConnect(sv); else if (!ble.native) doConnect(null); else show('parowanie'); }
+    if (ble.state === 'off') { const sv = store.get('device', null); if (sv && (ble.native || window.__MS_MOCK_BLE || sv.tcp && ble.tcpAvailable())) doConnect(sv); else if (!ble.native) doConnect(null); else show('parowanie'); }
     else disconnect();
   }
   if (e.target.id === 'pcAuto') { store.set('autoConnect', !store.get('autoConnect', true)); renderPolaczenia(); }

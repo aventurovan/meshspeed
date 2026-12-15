@@ -1,5 +1,8 @@
 # MeshSpeed — przekazanie projektu do nowego czatu
 
+> **Uwaga: dokument historyczny** (stan z wersji 0.2–0.7 i notatka o aktualizacji firmware z 0.38). Aktualny opis aplikacji,
+> budowania i struktury plików jest w `README.md`, a historia zmian w `CHANGELOG.md`.
+
 > Wgraj zip i napisz: „Kontynuujemy projekt MeshSpeed — przeczytaj PRZEKAZANIE.md i rozpakuj paczkę”.
 
 ## 1. Co to jest

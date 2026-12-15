@@ -44,7 +44,12 @@ public class MeshDfuPlugin: CAPPlugin, CAPBridgedPlugin, DFUServiceDelegate, DFU
     }
 
     @objc func abort(_ call: CAPPluginCall) {
-        let ok = controller?.abort() ?? false
+        let c = controller
+        let ok = c?.abort() ?? false
+        // gdy biblioteka po przerwaniu nie zgłosi już zakończenia, po 5 s zwalniamy wtyczkę
+        DispatchQueue.main.asyncAfter(deadline: .now() + 5) { [weak self] in
+            if let s = self, c != nil, s.controller === c { s.finish() }
+        }
         call.resolve(["aborted": ok])
     }
 

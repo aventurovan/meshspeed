@@ -3,7 +3,7 @@
  * SET_RUN 0xA4, SET_INTERVAL 0xA5; logowanie do Mappera podpisem klucza trackera (33/34/35), nick = nazwa trackera.
  * Punkty usuwa tracker dopiero po ACK, a ACK wysyłamy dopiero po zapisie na serwerze — nic nie ginie. */
 import { ble, send } from './ble.js';
-import { waitFrame } from './radio.js';
+import { ask } from './radio.js';
 import { api, accountFor, PRESET } from './mapper.js';
 import { Emitter, hex, s8, plural } from './util.js';
 
@@ -30,11 +30,7 @@ function parseHello(b) {
   return o;
 }
 
-async function req(bytes, codes, ms = 4000) {
-  const w = waitFrame((b) => codes.includes(b[0]), ms);
-  await send(bytes);
-  return w;
-}
+const req = (bytes, codes, ms = 4000) => ask(bytes, codes, ms); // wspólna kolejka poleceń radia
 
 /* czy połączone urządzenie to tracker SF6 Mapper? (zwykły companion odpowie błędem 0x01) */
 export async function hello() {

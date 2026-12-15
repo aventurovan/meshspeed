@@ -96,7 +96,12 @@ public class MeshDfuPlugin extends Plugin {
     @PluginMethod
     public void abort(PluginCall call) {
         JSObject r = new JSObject();
-        if (controller != null) { controller.abort(); r.put("aborted", true); } else r.put("aborted", false);
+        final DfuServiceController c = controller;
+        if (c != null) {
+            c.abort(); r.put("aborted", true);
+            // gdy biblioteka po przerwaniu nie zgłosi już zakończenia, po 5 s zwalniamy wtyczkę — inaczej „Wznów” odbijałby się od „aktualizacja już trwa”
+            new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> { if (controller == c) controller = null; }, 5000);
+        } else r.put("aborted", false);
         call.resolve(r);
     }
 }

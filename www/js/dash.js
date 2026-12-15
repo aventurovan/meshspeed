@@ -47,7 +47,7 @@ export const layout = () => {
   return l;
 };
 const saveLayout = (l) => { store.set('dash', l); applyLayout(); renderEdit(); };
-const meta = (id) => WIDGETS.find((w) => w.id === id);
+const meta = (id) => WIDGETS.find((w) => w.id === id) || {}; // nieznany kafelek w zapisanym układzie (np. po starszej wersji) nie może wywrócić startu
 
 /* sekcje widżetów: pierwsze cztery są w HTML, pozostałe tworzymy */
 function section(id) {
@@ -126,7 +126,7 @@ const kafel = {
   },
   kpol(el) {
     const dev = ble.device, tcp = dev && dev.tcp, st = ble.state, pin = R.dev && R.dev.pin;
-    const body = st === 'on' ? `<b class="kb">${tcp ? 'WiFi' : 'Bluetooth'}</b>${kline('połączono', 'good')}${tcp ? kline(esc(dev.host || '')) : kline(pin == null ? '' : pin === 123456 || pin === 0 ? 'PIN domyślny' : 'PIN własny')}`
+    const body = st === 'on' ? `<b class="kb">${tcp ? 'WiFi' : 'Bluetooth'}</b>${kline('połączono', 'good')}${tcp ? kline(esc((dev.tcp && dev.tcp.host) || '')) : kline(pin == null ? '' : pin === 123456 || pin === 0 ? 'PIN domyślny' : 'PIN własny')}`
       : st === 'connecting' || st === 'reconnecting' ? `<b class="kb">Łączę…</b>${kline(esc((dev && dev.name) || ''))}`
         : `<b class="kb">Rozłączono</b>${kline(dev ? esc(dev.name || '') : 'brak radia')}${kline('dotknij — połącz', 'acc')}`;
     el.innerHTML = ktile(st === 'on' ? 'polaczenia' : '', tcp ? 'wifi' : 'bt', st === 'on' ? '#6CB6FF' : 'var(--bad)', 'POŁĄCZENIE', body).replace('class="ktile"', `class="ktile"${st === 'off' ? ' data-wconn="1"' : ''}`);

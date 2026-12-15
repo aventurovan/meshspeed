@@ -21,7 +21,7 @@ allprojects {
     repositories {
         google()
         mavenCentral()
-        maven { url 'https://jitpack.io' } // usb-serial-for-android (wtyczka meshspeed-usb)
+        maven { url 'https://jitpack.io'; content { includeGroup 'com.github.mik3y' } } // tylko usb-serial-for-android (wtyczka meshspeed-usb)
     }
 }
 

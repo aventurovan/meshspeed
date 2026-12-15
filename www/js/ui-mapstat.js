@@ -76,7 +76,7 @@ function renderStats() {
   const unnamed = (id) => repName(id) === id.slice(0, 4).toUpperCase();
   list.sort(sort === 'far' ? (a, b) => b.far - a.far : sort === 'last' ? (a, b) => b.last - a.last : sort === 'name' ? (a, b) => (unnamed(a.id) - unnamed(b.id)) || repName(a.id).localeCompare(repName(b.id), 'pl') : (a, b) => b.n - a.n);
   const shown = rlistAll || q ? list : list.slice(0, 25), maxN = Math.max(1, ...list.map((a) => a.n));
-  $('msList').innerHTML = !list.length ? empty : shown.map((a) => rankRow(0, `${esc(repName(a.id))}<small>${a.id.slice(0, 4).toUpperCase()} · ${relTime(a.last)}${a.far ? ' · maks. ' + fmtDist(a.far) : ''}</small>`, N(a.n), 'pomiarów', sort === 'n' ? a.n / maxN * 100 : 0, 'c-o', `data-st-rs="${a.id}"`)).join('')
+  $('msList').innerHTML = !list.length ? empty : shown.map((a) => rankRow(0, `${esc(repName(a.id))}<small>${a.id.slice(0, 4).toUpperCase()} · ${relTime(a.last)}${a.far ? ' · maks. ' + fmtDist(a.far) : ''}</small>`, N(a.n), 'pomiarów', sort === 'n' ? a.n / maxN * 100 : 0, 'c-o', `data-st-rs="${esc(a.id)}"`)).join('')
     + (shown.length < list.length ? `<button class="row-btn" id="msMore">Pokaż wszystkie (${list.length})</button>` : '');
   // zdrowie repeatera
   const hs = $('msHealthSel'), prev = hs.value, ids = [...cnt].sort((a, b) => b[1] - a[1]).slice(0, 40).map(([id]) => id);
@@ -225,7 +225,8 @@ export function initMapStat(opts) {
   o = { ...o, ...opts };
   $('msPer').innerHTML = PERIODS.map(([d, l]) => `<button data-d="${d}">${l}</button>`).join('');
   $('msPer').addEventListener('click', (e) => { const b = e.target.closest('[data-d]'); if (b) setViewCfg({ days: +b.dataset.d }); });
-  $('msQ').addEventListener('input', renderStats);
+  let qT = null; // wyszukiwarka: przeliczamy po chwili bez pisania, nie przy każdej literze
+  $('msQ').addEventListener('input', () => { clearTimeout(qT); qT = setTimeout(renderStats, 250); });
   for (const id of ['msSort', 'msHealthSel', 'msLead']) $(id).addEventListener('change', renderStats);
   $('msMine').addEventListener('click', () => { const my = mine(rows()); if (!my.length) return; showOnMap(my, `Twoje pomiary · ${perTxt()}`, false); });
   $('mpvStat').addEventListener('click', (e) => {

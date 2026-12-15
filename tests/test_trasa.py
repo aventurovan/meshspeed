@@ -1,5 +1,6 @@
 # Stała trasa do repeatera: ustawienie jak w Trace, zapis w radiu przed logowaniem i zapytaniami, komunikat gdy nie odpowiada
 import subprocess, time, sys, json
+import os; os.makedirs('/tmp/ms-shots', exist_ok=True)  # katalog na zrzuty ekranu z testu
 from playwright.sync_api import sync_playwright
 PORT = 8832
 srv = subprocess.Popen([sys.executable, '-m', 'http.server', str(PORT), '-d', 'www'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -44,7 +45,7 @@ try:
         f9 = pg.evaluate('window.__f9')
         ok('bezpośrednio: do radia trasa 0 hop, bez kasowania na flood', f9 is not None and (f9[35] & 63) == 0 and pg.evaluate('window.__n13') == 0, str(f9[35] if f9 else None))
         ok('bezpośrednio: nagłówek i „Teraz w radiu”', 'trasa: bezpośrednio' in pg.inner_text('#rpSub') and 'Teraz w radiu: bezpośrednio' in pg.inner_text('#rpPathCard'), pg.inner_text('#rpSub') + ' | ' + pg.inner_text('#rpPathCard').replace('\n', ' '))
-        pg.screenshot(path='/tmp/claude-0/-home-claude/0d2ac63f-18f2-5dd7-b3b7-6525ceda78e7/scratchpad/trasa0.png')
+        pg.screenshot(path='/tmp/ms-shots/trasa0.png')
         pg.click('#rpPathCard [data-pm=edit]'); pg.wait_for_timeout(200); pg.click('#rpPathCard [data-pm="1"]'); pg.click('#rpPathCard [data-pm=done]'); pg.wait_for_timeout(200)
         pg.click('[data-ra=path]'); pg.wait_for_timeout(300); ok('„Resetuj ścieżkę” nie kasuje stałej trasy', pg.evaluate('window.__n13') == 0)
         SHOT and pg.screenshot(path=f'{SHOT}/trasa_2.png')

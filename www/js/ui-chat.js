@@ -346,10 +346,6 @@ async function askDelete(key) {
 }
 document.getElementById('convMore').addEventListener('click', () => { if (conv) openConvSheet(conv.key, true); });
 document.getElementById('convDel').addEventListener('click', async () => { if (conv && await askDelete(conv.key)) { conv = null; go('czaty'); } });
-let lpT = 0;
-document.getElementById('convList').addEventListener('contextmenu', (e) => { const b = e.target.closest('[data-conv]'); if (b) { e.preventDefault(); askDelete(b.dataset.conv); } });
-document.getElementById('convList').addEventListener('touchstart', (e) => { const b = e.target.closest('[data-conv]'); if (!b) return; clearTimeout(lpT); lpT = setTimeout(() => { lpT = -1; askDelete(b.dataset.conv); }, 650); }, { passive: true });
-for (const ev of ['touchend', 'touchmove', 'touchcancel']) document.getElementById('convList').addEventListener(ev, (e) => { if (lpT === -1 && ev === 'touchend') { e.preventDefault(); } clearTimeout(lpT); if (ev !== 'touchend') lpT = 0; }, { passive: false });
 
 /* wyciszanie powiadomień rozmowy (dzwonek w nagłówku rozmowy) */
 const BELL = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20a2 2 0 0 0 4 0"/></svg>';

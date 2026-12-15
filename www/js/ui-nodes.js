@@ -24,7 +24,7 @@ $('nodeTabs').addEventListener('click', (e) => { const b = e.target.closest('[da
 $('nodeView').addEventListener('click', (e) => { const b = e.target.closest('[data-v]'); if (b) { view = b.dataset.v; renderWezly(); } });
 $('nodeSearch').addEventListener('input', () => renderWezly());
 
-const pathTxt = (c) => (c.outPathLen < 0 ? 'flood' : c.outPathLen === 0 ? 'bezpośrednio' : `${c.outPathLen & 63} ${plural(c.outPathLen & 63, 'hop', 'hopy', 'hopów')}`);
+const pathTxt = (c) => (c.outPathLen < 0 ? 'flood' : (c.outPathLen & 63) === 0 ? 'bezpośrednio' : `${c.outPathLen & 63} ${plural(c.outPathLen & 63, 'hop', 'hopy', 'hopów')}`);
 const matches = (o, q) => !q || (o.name || '').toLowerCase().includes(q) || o.pubKey.startsWith(q);
 const typeOk = (t) => filter === 'all' || String(t) === filter;
 

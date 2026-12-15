@@ -29,6 +29,6 @@ jobs:
             echo "::error::Brak sekretów FTP_HOST / FTP_USER / FTP_PASSWORD / FTP_DIR"; exit 1
           fi
           sudo apt-get install -y -qq lftp > /dev/null
-          lftp -u "$FTP_USER","$FTP_PASSWORD" "$FTP_HOST" -e "set cmd:fail-exit yes; set ftp:ssl-allow yes; set ssl:verify-certificate no; set net:max-retries 2; set net:timeout 20; mkdir -p -f $FTP_DIR; mirror -R --verbose www $FTP_DIR; mirror -R --verbose strona/meshspeed/apk $FTP_DIR/apk; bye"
-          LIST=$(lftp -u "$FTP_USER","$FTP_PASSWORD" "$FTP_HOST" -e "set cmd:fail-exit yes; set ftp:ssl-allow yes; set ssl:verify-certificate no; cls -1a $FTP_DIR; bye" | tr '\n' ' ')
+          lftp -u "$FTP_USER","$FTP_PASSWORD" "$FTP_HOST" -e "set cmd:fail-exit yes; set ftp:ssl-force yes; set ftp:ssl-protect-data yes; set ssl:verify-certificate yes; set net:max-retries 2; set net:timeout 20; mkdir -p -f $FTP_DIR; mirror -R --verbose www $FTP_DIR; mirror -R --verbose strona/meshspeed/apk $FTP_DIR/apk; bye"
+          LIST=$(lftp -u "$FTP_USER","$FTP_PASSWORD" "$FTP_HOST" -e "set cmd:fail-exit yes; set ftp:ssl-force yes; set ftp:ssl-protect-data yes; set ssl:verify-certificate yes; cls -1a $FTP_DIR; bye" | tr '\n' ' ')
           echo "::notice::Wysłano wersję WWW i stronę APK do $FTP_DIR — na serwerze: $LIST"

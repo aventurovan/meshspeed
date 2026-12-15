@@ -1,8 +1,9 @@
 # Filtry czatów, licznik przy „wstecz”, nowa rozmowa, ustawienia listy, trasa odwrotna, zapomnij advert, strefa czasowa i wyłączenie radia
 import subprocess, time, sys
+import os; os.makedirs('/tmp/ms-shots', exist_ok=True)  # katalog na zrzuty ekranu z testu
 from playwright.sync_api import sync_playwright
 srv = subprocess.Popen([sys.executable, '-m', 'http.server', '8787', '-d', 'www'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1)
-err = []; S = '/tmp/claude-0/-home-claude/0d2ac63f-18f2-5dd7-b3b7-6525ceda78e7/scratchpad/'
+err = []; S = '/tmp/ms-shots/'
 PUB = 'ch:8b3387e9c5cdea6ac9e5edbaa115cd72'
 try:
     with sync_playwright() as p:

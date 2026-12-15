@@ -105,13 +105,15 @@ const st = () => {
   const s = sess(pk);
   if (!s.set) {
     const c = (store.get('rptSet', {}) || {})[pk] || {};
+    if (c.v && ('guest' in c.v || 'rop' in c.v)) { delete c.v.guest; delete c.v.rop; const all = store.get('rptSet', {}) || {}; all[pk] = c; store.set('rptSet', all); } // sprzątanie po starszych wersjach
     s.set = { v: c.v || {}, miss: c.miss || {}, err: {}, pend: {}, regions: c.regions ?? null, secAt: c.secAt || {}, open: c.open || [], busy: {}, temp: c.temp || { f: 869.618, bw: '62.5', sf: 8, cr: 8, min: 30 } };
   }
   return s.set;
 };
 function persist(P = pk, X = S) {
   const all = store.get('rptSet', {}) || {};
-  all[P] = { v: { ...X.v, pass: undefined }, miss: X.miss, regions: X.regions, secAt: X.secAt, open: X.open, temp: X.temp };
+  all[P] = { v: { ...X.v, pass: undefined, guest: undefined, rop: undefined }, // żadne hasło repeatera nie zostaje w pamięci aplikacji
+    miss: X.miss, regions: X.regions, secAt: X.secAt, open: X.open, temp: X.temp };
   store.set('rptSet', all);
 }
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -364,7 +366,7 @@ document.addEventListener('click', async (e) => {
     const c = R.contacts.get(pk), name = ((c && c.name) || 'repeater').replace(/[^\p{L}\p{N}_-]+/gu, '_');
     const text = JSON.stringify({ app: 'MeshSpeed', kind: 'repeater-key', name: (c && c.name) || '', pubKey: S.v.pub || pk, prvKey: strip(r).toLowerCase(), created: new Date().toISOString() }, null, 1);
     try { const w = await saveFile(`klucz-${name}-${new Date().toISOString().slice(0, 10)}.json`, text, 'application/json', 'Klucz repeatera'); if (w === 'downloaded') toast('Klucz zapisany w pobranych'); if (w === 'shared') toast('Wybierz, gdzie zapisać klucz'); }
-    catch { try { await navigator.clipboard.writeText(strip(r)); toast('Klucz skopiowany do schowka'); } catch { toast('Nie udało się zapisać klucza'); } }
+    catch { toast('Nie udało się zapisać klucza'); } // klucza prywatnego nie kopiujemy do schowka — czytają go inne aplikacje
     return;
   }
   if (id === 'key') {

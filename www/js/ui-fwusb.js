@@ -13,7 +13,8 @@ const PLAT = { esp32: 'ESP32', nrf52: 'nRF52', rp2040: 'RP2040', stm32: 'STM32' 
 const ESP_APP = 0x10000, ESP_OTADATA = 0xe000, ESP_OTADATA_SIZE = 0x2000;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const base = (p) => String(p || '').split('/').pop();
-const sha256 = async (buf) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', buf))].map((x) => x.toString(16).padStart(2, '0')).join('');
+const sha256 = async (buf) => { if (!crypto.subtle) throw new Error('nie da się sprawdzić sumy SHA-256 pliku'); return sha256raw(buf); };
+const sha256raw = async (buf) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', buf))].map((x) => x.toString(16).padStart(2, '0')).join('');
 const binStr = (u8) => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return s; };
 
 /* ---------- pliki firmware w telefonie (IndexedDB) ---------- */
@@ -59,8 +60,10 @@ async function download() {
     for (const f of F.plan.files) {
       const r = await fetch(FLASHER + f, { cache: 'no-store' });
       if (!r.ok) throw new Error(`nie udało się pobrać ${base(f)} (HTTP ${r.status})`);
-      const buf = await r.arrayBuffer(), want = f === F.plan.fw.zip ? F.plan.fw.zip_sha256 : '';
-      if (want && crypto.subtle && (await sha256(buf)) !== want) throw new Error('pobrany plik jest uszkodzony (zła suma SHA-256)');
+      // suma z manifestu dla każdego pliku: nRF52 .zip, ESP32 .bin (update/full), RP2040 .uf2 — gdy manifest ją podaje
+      const key = Object.keys(F.plan.fw).find((k) => F.plan.fw[k] === f && !k.endsWith('_sha256'));
+      const buf = await r.arrayBuffer(), want = (key && F.plan.fw[key + '_sha256']) || '';
+      if (want && (await sha256(buf)) !== want) throw new Error('pobrany plik jest uszkodzony (zła suma SHA-256)');
       const rec = { buf, sha: !!want, at: Date.now(), name: base(f) };
       F.blobs[f] = rec; await fwPut(f, rec);
     }

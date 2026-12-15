@@ -19,7 +19,7 @@ export function interp(mv, pts) {
   if (!mv) return null;
   const p = [...pts].sort((a, b) => a[0] - b[0]);
   if (mv <= p[0][0]) return p[0][1];
-  for (let i = 1; i < p.length; i++) if (mv <= p[i][0]) { const [v0, q0] = p[i - 1], [v1, q1] = p[i]; return Math.round(q0 + ((mv - v0) * (q1 - q0)) / (v1 - v0)); }
+  for (let i = 1; i < p.length; i++) if (mv <= p[i][0]) { const [v0, q0] = p[i - 1], [v1, q1] = p[i]; return v1 === v0 ? Math.max(q0, q1) : Math.round(q0 + ((mv - v0) * (q1 - q0)) / (v1 - v0)); } // dwa punkty o tym samym napięciu
   return p[p.length - 1][1];
 }
 /* napięcie dla procentu (odwrotność — do wypełnienia tabeli z krzywej) */

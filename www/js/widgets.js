@@ -71,8 +71,15 @@ function push(force = false) {
 
 /* ---------- akcje z widżetów, powiadomienia, kafelków i skrótów ---------- */
 let go = () => {}, toast = () => {};
-async function act(a) {
+/* Link meshspeed:// może otworzyć dowolna strona WWW. Nawigacja i rzeczy nieszkodliwe (discovery, zatrzymanie mapowania)
+   idą od razu; advert z pozycją, start mapowania i rozłączenie z linku wymagają potwierdzenia. Widżety Androida
+   idą własnym kanałem (MeshCar) i nie pytają. */
+const ASK = { advert: 'Wysłać advert (z Twoją pozycją, jeśli ją udostępniasz)?', mapperStart: 'Uruchomić mapowanie? Aplikacja zacznie wysyłać pozycję na mapę zasięgu.', disconnect: 'Rozłączyć radio?' };
+const KNOWN = ['discovery', 'advert', 'mapper', 'mapperStart', 'mapperStop', 'czaty', 'repeatery', 'pulpit', 'disconnect'];
+async function act(a, fromLink = false) {
   if (!a) return;
+  if (fromLink && !a.startsWith('conv:') && !KNOWN.includes(a)) return;
+  if (fromLink && ASK[a] && !confirm(ASK[a])) return;
   if (a.startsWith('conv:')) { const k = a.slice(5); if (C.convs.has(k)) openConversation(k); else go('czaty'); return; }
   try {
     if (a === 'discovery') {
@@ -94,12 +101,15 @@ async function act(a) {
   push(true);
 }
 
+/* link meshspeed://… otwarty z zewnątrz (przeglądarka, inna aplikacja, przycisk Live Activity) */
+export function handleAppUrl(url) {
+  try { const u = new URL(url); if (u.protocol !== 'meshspeed:') return; return act(decodeURIComponent((u.host + u.pathname).replace(/\/$/, '').replace(/^conv\//, 'conv:')), true); } catch { /* zły link */ }
+}
+
 export function initWidgets(o) {
   ({ go, toast } = o);
   if (Car) Car.addListener('action', (e) => { if (e.type === 'w') act(e.data && e.data.a); });
-  if (AppP) AppP.addListener('appUrlOpen', (e) => {
-    try { const u = new URL(e.url); if (u.protocol !== 'meshspeed:') return; act(decodeURIComponent((u.host + u.pathname).replace(/\/$/, '').replace(/^conv\//, 'conv:'))); } catch { /* zły link */ }
-  });
+  if (AppP) AppP.addListener('appUrlOpen', (e) => handleAppUrl(e.url));
   if (Live) Live.addListener('mapper', (e) => act(e && e.action === 'start' ? 'mapperStart' : 'mapperStop'));
   if (!Car && !Live) return;
   watchState.on('change', () => push());

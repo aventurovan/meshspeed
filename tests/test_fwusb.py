@@ -1,5 +1,6 @@
 # Funkcje testowe: „Wgraj firmware (USB)” (atrapa wtyczki USB z emulatorem bootloadera nRF52) i „Bootloader OTAFIX (Bluetooth)”
 import subprocess, time, sys, json, hashlib, io, zipfile
+import os; os.makedirs('/tmp/ms-shots', exist_ok=True)  # katalog na zrzuty ekranu z testu
 from playwright.sync_api import sync_playwright
 PORT = 8816
 srv = subprocess.Popen([sys.executable, '-m', 'http.server', str(PORT), '-d', 'www'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -84,7 +85,7 @@ try:
         pg = ctx.new_page(); pg.on('dialog', lambda d: d.accept())
         pg.on('pageerror', lambda e: errors.append(str(e))); pg.on('console', lambda m: errors.append(m.text) if m.type == 'error' and 'Failed to load resource' not in m.text and 'ERR_FAILED' not in m.text else None)
         T = lambda sel: pg.inner_text(sel).replace('\n', ' ')
-        SH = '/tmp/claude-0/-home-claude/0d2ac63f-18f2-5dd7-b3b7-6525ceda78e7/scratchpad/'
+        SH = '/tmp/ms-shots/'
         pg.goto(f'http://localhost:{PORT}/index.html'); pg.wait_for_selector('.dev'); pg.click('.dev >> nth=0'); pg.wait_for_timeout(4500)
         pg.click('#tabs [data-go=narzedzia]'); pg.wait_for_timeout(300)
         ok('bez „Funkcji testowych” narzędzi nie widać', pg.locator('[data-tool=fwusb]').count() == 0 and pg.locator('[data-tool=otafix]').count() == 0)

@@ -1,6 +1,7 @@
 # Mapper etap 3: mapa — kratki z nową tabelą i suwakiem, filtry, legenda, warstwy (mapa cieplna, SF8),
 # karta kratki, karta repeatera (Trace, zasięg, tylko ten repeater), pamięć pomiarów w telefonie
 import subprocess, time, sys, json, random
+import os; os.makedirs('/tmp/ms-shots', exist_ok=True)  # katalog na zrzuty ekranu z testu
 from playwright.sync_api import sync_playwright
 PORT = 8813
 srv = subprocess.Popen([sys.executable, '-m', 'http.server', str(PORT), '-d', 'www'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -52,7 +53,7 @@ try:
         tap(pg, *main['at']); t = pg.inner_text('#mpCard').replace('\n', ' ')
         ok('karta kratki: podsumowanie i repeatery', pg.is_visible('#mpCard') and 'Kratka pomiarów' in t and 'ok. 45 m' in t and '+8,5' in t and 'Repeater Skrzyczne' in t and '14 pingów' in t and 'RPT Klimczok' in t and '5 pingów' in t and 'Auto RPT' not in t and 'Sylwia_SP9' in t, t[:230])
         ok('karta kratki: linie do repeaterów, pasek mapowania schowany', DBG(pg, 'links()') == 2 and not pg.is_visible('#mpBarB') and not pg.is_visible('#mpLegend'), f"linii {DBG(pg, 'links()')}")
-        pg.screenshot(path='/tmp/claude-0/-home-claude/0d2ac63f-18f2-5dd7-b3b7-6525ceda78e7/scratchpad/k1.png')
+        pg.screenshot(path='/tmp/ms-shots/k1.png')
         pg.click('[data-mc-lines]'); pg.wait_for_timeout(200); ok('„Linie do repeaterów” wyłącza linie', DBG(pg, 'links()') == 0)
         pg.click('[data-mc-prof]'); pg.wait_for_timeout(900)
         ok('„Profil terenu” → LOS z gotowym repeaterem i punktem', pg.is_visible('#scr-los') and 'Skrzyczne' in pg.input_value('#losRpt') and pg.locator('#losPts [data-lp]').count() == 1, pg.input_value('#losRpt'))
@@ -64,7 +65,7 @@ try:
         tap(pg, 49.6845, 19.0303); t = pg.inner_text('#mpCard').replace('\n', ' ')
         ok('karta repeatera: pingi, maks. i praktyczny zasięg', 'Repeater Skrzyczne' in t and '7C02 444B' in t and 'Pingi 35' in t and 'Maks. zasięg 41 km' in t and 'Praktyczny' in t and ' km' in t.split('Praktyczny')[1][:9], t[:200])
         ok('karta repeatera: linie do miejsc, gdzie był słyszany; kratki schowane', DBG(pg, 'links()') > 10)
-        pg.screenshot(path='/tmp/claude-0/-home-claude/0d2ac63f-18f2-5dd7-b3b7-6525ceda78e7/scratchpad/k2.png')
+        pg.screenshot(path='/tmp/ms-shots/k2.png')
         pg.click('[data-mc-far]'); pg.wait_for_timeout(700); ok('„Pokaż najdalszy punkt”: linia z odległością', DBG(pg, 'links()') == 2 and '41 km' in pg.inner_text('#mapMap'), pg.inner_text('#mapMap .map-label >> nth=-1') if pg.locator('#mapMap .map-label').count() else '')
         pg.click('#mpCard [data-tr]'); pg.wait_for_timeout(600); ok('Trace z karty repeatera', pg.is_visible('#scr-trace') and '7C02' in pg.inner_text('#scr-trace'))
         pg.click('#scr-trace [data-go=back]'); pg.wait_for_timeout(500)
@@ -75,12 +76,12 @@ try:
         pg.click('[data-mc-only]'); pg.wait_for_timeout(500); DBG(pg, 'view(49.8652, 18.9959, 14)'); pg.wait_for_timeout(500)
         cells = DBG(pg, 'cells()'); main = max(cells, key=lambda c: c['n'])
         ok('„Pokaż tylko ten repeater”: filtr, obrys, znacznik nad legendą', main['n'] == 14 and not any(c['best'] is None for c in cells) and DBG(pg, 'cov()') == 1 and 'Repeater Skrzyczne' in pg.inner_text('#mpLegend') and not pg.is_visible('#mpCard'), f"główna {main['n']} pkt, obrys {DBG(pg, 'cov()')}")
-        pg.screenshot(path='/tmp/claude-0/-home-claude/0d2ac63f-18f2-5dd7-b3b7-6525ceda78e7/scratchpad/k3.png')
+        pg.screenshot(path='/tmp/ms-shots/k3.png')
         pg.click('#mpFiltX'); pg.wait_for_timeout(500); ok('✕ nad legendą wyłącza filtry', max(c['n'] for c in DBG(pg, 'cells()')) == 21 and DBG(pg, 'cov()') == 0)
         # warstwy
         pg.click('#mpLayBtn'); pg.wait_for_timeout(250); t = pg.inner_text('#mpLayers')
         ok('okno Warstwy: 6 pozycji', all(x in t for x in ['Repeatery', 'Nazwy repeaterów', 'Pomiary (kratki)', 'Linie i obrysy zasięgu', 'Mapa cieplna zasięgu', 'Repeatery SF8', 'MeshCore Polska']) and pg.get_attribute('[data-ly=covheat]', 'aria-checked') == 'false' and pg.get_attribute('[data-ly=sf8]', 'aria-checked') == 'false')
-        pg.screenshot(path='/tmp/claude-0/-home-claude/0d2ac63f-18f2-5dd7-b3b7-6525ceda78e7/scratchpad/k4.png')
+        pg.screenshot(path='/tmp/ms-shots/k4.png')
         pg.click('[data-ly=data]'); pg.wait_for_timeout(400); ok('warstwa pomiarów wyłączona → brak kratek z bazy', len(DBG(pg, 'cells()')) == 0)
         pg.click('[data-ly=data]'); pg.click('[data-ly=covheat]'); pg.wait_for_timeout(500); ok('mapa cieplna zasięgu', DBG(pg, 'heat()') == 1)
         pg.click('[data-ly=covheat]'); pg.click('[data-ly=sf8]'); pg.wait_for_timeout(900)
@@ -96,7 +97,7 @@ try:
         pg.select_option('#umMetric', 'rssi'); pg.select_option('#umDays', '7'); pg.select_option('#umProf', 'a1'); pg.click('#umBase [data-b=std]'); pg.click('#umMiss'); pg.wait_for_timeout(300)
         ok('filtry: okres 7 dni + antena wbudowana → 5 pomiarów; legenda RSSI', '5 pomiarów' in pg.inner_text('#umLegN') and 'RSSI' in pg.inner_text('#umLegT') and '−125 dBm' in pg.inner_text('#umLegMin'), pg.inner_text('#umLegN'))
         ok('lista filtra Repeater: tylko słyszane, bez CAR', pg.locator('#umRep option').count() == 3, pg.inner_text('#umRep').replace('\n', ' | '))
-        pg.screenshot(path='/tmp/claude-0/-home-claude/0d2ac63f-18f2-5dd7-b3b7-6525ceda78e7/scratchpad/k5.png', full_page=True)
+        pg.screenshot(path='/tmp/ms-shots/k5.png', full_page=True)
         pg.click('#scr-ustmapper [data-go=back]'); pg.wait_for_timeout(700)
         cells = DBG(pg, 'cells()')
         ok('mapa po zmianach: kratki 130 m, tylko profil a1, podkład standardowy, legenda RSSI + filtry', len(cells) == 1 and cells[0]['sz'] == 130 and cells[0]['n'] == 5 and pg.evaluate("document.getElementById('mapMap').classList.contains('base-std')") and '−125 dBm' in pg.inner_text('#mpLegend') and '7 dni' in pg.inner_text('#mpLegend'), json.dumps(cells)[:120])
