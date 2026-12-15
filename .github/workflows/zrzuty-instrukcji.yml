@@ -45,5 +45,5 @@ jobs:
           FTP_DIR: ${{ secrets.FTP_DIR }}
         run: |
           sudo apt-get install -y -qq lftp > /dev/null
-          lftp -u "$FTP_USER","$FTP_PASSWORD" "$FTP_HOST" -e "set cmd:fail-exit yes; set ftp:ssl-force yes; set ftp:ssl-protect-data yes; set ssl:verify-certificate yes; set net:max-retries 2; set net:timeout 20; mkdir -p -f $FTP_DIR/instrukcja; mirror -R --verbose instrukcja $FTP_DIR/instrukcja; bye"
+          lftp -u "$FTP_USER","$FTP_PASSWORD" "$FTP_HOST" -e "set cmd:fail-exit yes; set ftp:ssl-allow yes; set ssl:verify-certificate no; set net:max-retries 2; set net:timeout 20; mkdir -p -f $FTP_DIR/instrukcja; mirror -R --verbose instrukcja $FTP_DIR/instrukcja; bye"
           echo "::notice::Zrzuty wgrane – https://meshcoresouth.pl/meshspeed-instrukcja.php"
