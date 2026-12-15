@@ -38,6 +38,12 @@ try:
         pg.click('#nbShDel'); pg.wait_for_timeout(2500)
         ok('usunięto jednego', pg.locator(f'#rpNb [data-nbp="{first}"]').count() == 0 and f'neighbor.remove {first}' in pg.evaluate("window.__cliLog.join('|')"))
         pg.wait_for_selector('#rpNbDisc', state='hidden', timeout=80000)
+        # zakończenie wykrywania przed czasem
+        pg.click('[data-nba=disc]'); pg.wait_for_selector('#rpNbDisc:not([hidden])', timeout=20000)
+        ok('wykrywanie: przycisk „Zakończ teraz”', pg.is_visible('[data-nba=end]'))
+        pg.locator('#rpNbCard').screenshot(path='/tmp/ms-shots/nb_end.png')
+        t0 = time.time(); pg.click('[data-nba=end]'); pg.wait_for_selector('#rpNbDisc', state='hidden', timeout=15000)
+        ok('zakończono od razu, przyciski znów aktywne', time.time() - t0 < 15 and pg.is_enabled('[data-nba=disc]') and 'Wykryj' in pg.inner_text('[data-nba=disc]'), f'{time.time() - t0:.1f} s · ' + pg.inner_text('#toast'))
         ok('po 60 s wykrywanie się kończy', not pg.is_disabled('[data-nba=clear]'))
         pg.click('[data-nba=clear]'); pg.wait_for_function("document.querySelectorAll('#rpNb [data-nbp]').length === 0", timeout=30000)
         ok('usuń wszystkich: pusty klucz', 'neighbor.remove |' in pg.evaluate("window.__cliLog.join('|') + '|'") and 'Repeater nie słyszał' in pg.inner_text('#rpNb'))

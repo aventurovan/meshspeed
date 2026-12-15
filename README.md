@@ -17,7 +17,7 @@ Działa z każdą siecią MeshCore — mapper włącza się tylko przy presecie 
 
 Potrzebne radio z firmware MeshCore **companion (Bluetooth)**, np. Heltec V3/V4, RAK4631, T-Echo, ThinkNode, XIAO.
 
-**Aktualna wersja: 0.57.0** · instrukcja z ekranami aplikacji: [meshcoresouth.pl/meshspeed-instrukcja.php](https://meshcoresouth.pl/meshspeed-instrukcja.php)
+**Aktualna wersja: 0.58.0** · instrukcja z ekranami aplikacji: [meshcoresouth.pl/meshspeed-instrukcja.php](https://meshcoresouth.pl/meshspeed-instrukcja.php)
 
 ## Co potrafi
 
@@ -71,6 +71,9 @@ zostają zakładki **Kontakty**, **Czaty** i **Ustawienia**. Zakładki Pulpit, N
 - **Konsola radia** — polecenia tekstowe do połączonego radia (firmware 1.18+).
 - **Kopia konfiguracji** — zapis do pliku (kanały z kluczami, kontakty, parametry radia, region, ustawienia
   aplikacji) i przywracanie z pliku albo wklejonej treści, z ekranem potwierdzenia zmian.
+  Opcjonalnie: **nazwa radia** i **klucz prywatny (tożsamość)** — do przeniesienia się na inne radio; obie pozycje
+  są domyślnie wyłączone, klucz wymaga potwierdzenia i firmware, które go wydaje. Stare radio trzeba potem wyłączyć
+  albo nadać mu nowy klucz.
 - **Zrzut danych z trackera** SF6 Mapper.
 
 **Zasięg i teren** (model samej rzeźby terenu, bez zabudowy i lasu)
@@ -86,7 +89,7 @@ zostają zakładki **Kontakty**, **Czaty** i **Ustawienia**. Zakładki Pulpit, N
 ### Moje repeatery
 - Zapisane hasła (bezpieczny magazyn telefonu), status, telemetria, CLI, odczyt raz na dobę albo na żądanie.
   Po zalogowaniu widać rolę: Admin, Tylko odczyt (hasło tylko do odczytu, MeshCore 1.19), Odczyt i zapis albo Gość.
-- **Sąsiedzi:** lista albo mapa (linie do sąsiadów w kolorze SNR); jako administrator **Wykryj sąsiadów**
+- **Sąsiedzi:** lista albo mapa (linie do sąsiadów w kolorze SNR); jako administrator **Wykryj sąsiadów** (z przyciskiem **Zakończ teraz**, gdy nie chcesz czekać 60 s)
   (zapytanie 0-hop, lista odświeża się sama przez 60 s, nowi oznaczeni), usuwanie jednego albo wszystkich.
 - **Obserwuj baterię i temperaturę** (MeshCore 1.19): repeater sam wysyła odczyt przy zmianie (subskrypcja telemetrii, odnawiana co godzinę), opcjonalny alarm słabej baterii.
 - Jako administrator: **Ustawienia** — wszystkie ustawienia repeatera przez sieć (nazwa, lokalizacja, radio, moc,

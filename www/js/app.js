@@ -34,14 +34,14 @@ import { openConversation } from './ui-chat.js';
 import { initObserwator, renderObserwator } from './ui-obserwator.js';
 import { initSignal, renderSignal } from './signal.js';
 import { initORadiu, openORadiu } from './ui-oradiu.js';
-import { initRadioMore, openKonsola, regionShort, loadRegion } from './ui-radiomore.js';
+import { initRadioMore, openKonsola, openKopia, regionShort, loadRegion } from './ui-radiomore.js';
 import { initMapCfg, renderUstMapper } from './ui-mapcfg.js';
 import { initWyglad, renderWyglad, wallName } from './ui-wyglad.js';
 import { myBattPct, curveName } from './battcal.js';
 import { initBattCal, kalbatEnter } from './ui-battcal.js';
 import { initWifiUi, renderPairWifi, renderUstWifi, wifiShort } from './ui-wifi.js';
 
-export const VERSION = '0.57.0';
+export const VERSION = '0.58.0';
 
 /* ---------- ikony (jedna ścieżka SVG każda) ---------- */
 const I = {
@@ -155,6 +155,7 @@ function show(name, push = true) {
   if (name === 'oradiu') openORadiu();
   if (name === 'ustmapper') renderUstMapper();
   if (name === 'konsola') openKonsola();
+  if (name === 'kopia') openKopia();
   if (name === 'ustwezly') renderUstWezly();
   if (name === 'ustnarz') renderUstNarz();
   if (name === 'narzedzia') renderNarzedzia();

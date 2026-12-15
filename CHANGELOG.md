@@ -1,5 +1,11 @@
 # MeshSpeed — historia zmian
 
+## 0.58.0 — 2026-12-15
+
+- **Kopia konfiguracji: nazwa radia i klucz prywatny.** Przy zapisie nowa opcja „Dołącz klucz prywatny” (domyślnie wyłączona, z dodatkowym potwierdzeniem; plik dostaje dopisek `-z-kluczem`). Gdy radio nie wydaje klucza, opcja jest wyszarzona. Przy odczycie dwie nowe pozycje, obie domyślnie odznaczone: „Nazwa radia” i „Klucz prywatny (tożsamość)”. Przed przeniesieniem klucza arkusz pokazuje tożsamość „teraz” i „po zmianie” oraz ostrzeżenie o starym radiu. Klucz jest wgrywany na końcu (po kanałach i kontaktach), po nim radio się restartuje. Kopia z kluczem nie trafia do schowka.
+- **Sąsiedzi repeatera: „Zakończ teraz”.** Wykrywanie 0-hop nie wymaga już czekania 60 s — przycisk od razu pobiera listę i odblokowuje przyciski.
+- Testy: `test_kopia_klucz.py`, rozszerzony `test_sasiedzi.py`.
+
 ## 0.57.0
 Poprawki po audycie bezpieczeństwa i kodu wersji 0.56.1.
 

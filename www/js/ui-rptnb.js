@@ -39,7 +39,7 @@ export function renderNb(pk, s, { admin, busy }) {
   if (d) {
     const left = Math.max(0, Math.ceil((d.at + DISC_MS - Date.now()) / 1000)), pct = Math.min(100, ((Date.now() - d.at) / DISC_MS) * 100);
     $('rpNbDisc').hidden = false;
-    $('rpNbDisc').innerHTML = `<div class="nb-disc"><b><i class="spin"></i>Repeater wysłał zapytanie 0-hop</b><small>Sąsiedzi odpowiadają do 60 s — lista odświeży się sama${d.fresh.size ? ` · nowi: ${d.fresh.size}` : ''}</small><div class="nb-prog"><i style="width:${pct.toFixed(0)}%"></i></div></div>`;
+    $('rpNbDisc').innerHTML = `<div class="nb-disc"><b><i class="spin"></i>Repeater wysłał zapytanie 0-hop</b><small>Sąsiedzi odpowiadają do 60 s — lista odświeży się sama${d.fresh.size ? ` · nowi: ${d.fresh.size}` : ''}</small><div class="nb-prog"><i style="width:${pct.toFixed(0)}%"></i></div><button class="btn nb-end" data-nba="end" ${d.ending ? 'disabled' : ''}>${d.ending ? 'Pobieram listę…' : 'Zakończ teraz'}</button></div>`;
     $('rpNbDisc').dataset.left = left;
   } else $('rpNbDisc').hidden = true;
   const nw = fresh.get(pk) || new Set();
@@ -117,7 +117,10 @@ async function discover(pk) {
       rpt.emit('change', pk);
     };
     disc.timers = [20000, 40000, DISC_MS].map((ms) => setTimeout(pull, ms));
-    disc.timers.push(setTimeout(() => { const n = disc ? disc.fresh.size : 0; disc = null; rpt.emit('change', pk); toast(n ? `Wykryto nowych sąsiadów: ${n}` : 'Wykrywanie zakończone — bez nowych sąsiadów'); }, DISC_MS + 4000));
+    const d0 = disc;
+    d0.finish = () => { if (disc !== d0) return; d0.timers.forEach(clearTimeout); const n = d0.fresh.size; disc = null; rpt.emit('change', pk); toast(n ? `Wykryto nowych sąsiadów: ${n}` : 'Wykrywanie zakończone — bez nowych sąsiadów'); };
+    d0.pull = pull;
+    disc.timers.push(setTimeout(d0.finish, DISC_MS + 4000));
     const tick = setInterval(() => { if (!disc || disc.pk !== pk) clearInterval(tick); else if (cur() === pk) renderTick(); }, 1000);
   } catch (e) { toast('Wykrywanie: ' + e.message); }
   nbBusy = ''; rpt.emit('change', pk);
@@ -156,6 +159,7 @@ document.addEventListener('click', async (e) => {
   const a = e.target.closest('[data-nba]');
   if (a && pk) {
     if (a.dataset.nba === 'disc') discover(pk);
+    if (a.dataset.nba === 'end' && disc && disc.pk === pk && !disc.ending) { const d = disc; d.ending = true; d.timers.forEach(clearTimeout); rpt.emit('change', pk); await d.pull(); d.finish(); } // nie czekamy 60 s — bierzemy to, co repeater już zebrał
     if (a.dataset.nba === 'clear' && confirm('Usunąć wszystkich sąsiadów z listy repeatera? Repeater zbuduje ją od nowa z kolejnych advertów.')) clearAll(pk);
     return;
   }
