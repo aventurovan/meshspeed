@@ -28,7 +28,7 @@ jobs:
           pip install -q playwright pillow
           python -m playwright install --with-deps chromium
           # skrypt przypięty do konkretnej wersji (ten job ma dostęp do haseł FTP) — po zmianie skryptu w meshcore-sf6-firmware podbij ZRZUTY_SHA
-          ZRZUTY_SHA=914072d39ad717aba9c9c151580ea92c3e5bdd98
+          ZRZUTY_SHA=92bddafa5e90c155fd37ec4ca07ac63d261bf06d
           curl -fsSL https://raw.githubusercontent.com/aventurovan/meshcore-sf6-firmware/$ZRZUTY_SHA/scripts/meshspeed_zrzuty.py -o /tmp/zrzuty.py
       - name: Zrzuty ekranów
         run: python3 /tmp/zrzuty.py --ms . --out instrukcja
